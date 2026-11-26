@@ -53,6 +53,16 @@ services:
     depends_on:
       - backend
 
+  frontend-v2:
+    image: thelibrary-frontend-v2
+    build:
+      context: ../gamelog-frontend-v2
+    container_name: thelibrary-frontend-v2
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+
 volumes:
   pgdata:
     external: true
