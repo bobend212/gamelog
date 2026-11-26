@@ -22,6 +22,6 @@ class GameUpdateRequest {
     private Optional<@DecimalMin("0.0") @DecimalMax("10.0") Double> rating;
     private Optional<String> notes;
     private Optional<LocalDate> completedAt;
-    private Boolean favourite;
+    private Boolean favorite;
     private Optional<@PositiveOrZero Integer> playTime;
 }

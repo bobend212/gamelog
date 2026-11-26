@@ -84,7 +84,7 @@ const gameService = {
         rating: updateData.rating || null,
         notes: updateData.notes || null,
         completedAt: updateData.completedAt || null,
-        favourite: updateData.favourite || false,
+        favorite: updateData.favorite || false,
         playTime: updateData.playTime ?? null,
       };
       const response = await axios.patch(

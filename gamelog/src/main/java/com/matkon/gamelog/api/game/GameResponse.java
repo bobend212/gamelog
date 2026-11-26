@@ -17,7 +17,7 @@ class GameResponse {
     private Double rating;
     private String notes;
     private String platform;
-    private boolean favourite;
+    private boolean favorite;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
     private LocalDate completedAt;

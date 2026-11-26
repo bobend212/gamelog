@@ -116,9 +116,9 @@ const GameCard = ({ game, onUpdate, showStatus = true }) => {
             </div>
           </div>
 
-          {(game.rating || game.favourite) && (
+          {(game.rating || game.favorite) && (
             <div className="top-left-badges">
-              {(game.rating || game.favourite) && (
+              {(game.rating || game.favorite) && (
                 <div
                   className={`rating-badge ${game.rating >= 4.5
                     ? 'excellent'
@@ -136,8 +136,8 @@ const GameCard = ({ game, onUpdate, showStatus = true }) => {
                     </>
                   )}
 
-                  {game.favourite && (
-                    <span className="favourite-icon">♥</span>
+                  {game.favorite && (
+                    <span className="favorite-icon">♥</span>
                   )}
                 </div>
               )}

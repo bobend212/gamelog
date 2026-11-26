@@ -42,7 +42,7 @@ public class GameEntity {
     private String platform;
 
     @Column(nullable = false)
-    private boolean favourite;
+    private boolean favorite;
 
     @Column(name = "created_at")
     private OffsetDateTime createdAt;

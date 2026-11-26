@@ -198,7 +198,7 @@ class GameControllerTest {
                   "notes": "Amazing game after patches!",
                   "rating": 9.0,
                   "status": "COMPLETED",
-                  "favourite": true,
+                  "favorite": true,
                   "platform": "PC"
                 }
                 """;
@@ -222,7 +222,7 @@ class GameControllerTest {
                 () -> assertEquals("Amazing game after patches!", updatedGameEntity.getNotes(), "Notes do not match"),
                 () -> assertEquals(9.0, updatedGameEntity.getRating(), "Rating does not match"),
                 () -> assertEquals(GameStatus.COMPLETED, updatedGameEntity.getStatus(), "Status does not match"),
-                () -> assertTrue(updatedGameEntity.isFavourite(), "Favourite flag should be true")
+                () -> assertTrue(updatedGameEntity.isFavorite(), "Favorite flag should be true")
         );
     }
 
@@ -254,7 +254,7 @@ class GameControllerTest {
         GameEntity updated = gameJpaRepository.findById(witcher.getId()).orElseThrow();
         assertAll(
                 () -> assertEquals(7.5, updated.getRating()),
-                () -> assertTrue(updated.isFavourite(), "Favourite must not be reset by a partial update"),
+                () -> assertTrue(updated.isFavorite(), "Favorite must not be reset by a partial update"),
                 () -> assertEquals("PC", updated.getPlatform()),
                 () -> assertEquals(GameStatus.COMPLETED, updated.getStatus())
         );
@@ -275,7 +275,7 @@ class GameControllerTest {
         assertAll(
                 () -> assertNull(updated.getRating()),
                 () -> assertNull(updated.getPlatform()),
-                () -> assertTrue(updated.isFavourite()),
+                () -> assertTrue(updated.isFavorite()),
                 () -> assertEquals(GameStatus.COMPLETED, updated.getStatus())
         );
     }
@@ -576,14 +576,14 @@ class GameControllerTest {
     }
 
     private GameEntity createGame(Long igdbId, String title, GameStatus status, Double rating,
-                                  LocalDate releaseDate, boolean favourite) {
+                                  LocalDate releaseDate, boolean favorite) {
         GameEntity gameEntity = new GameEntity();
         gameEntity.setIgdbId(igdbId);
         gameEntity.setTitle(title);
         gameEntity.setStatus(status);
         gameEntity.setRating(rating);
         gameEntity.setReleaseDate(releaseDate);
-        gameEntity.setFavourite(favourite);
+        gameEntity.setFavorite(favorite);
         gameEntity.setImageUrl("https://example.com/" + title.toLowerCase().replace(" ", "-") + ".jpg");
         gameEntity.setPlatform("PC");
         return gameEntity;

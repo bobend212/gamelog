@@ -20,7 +20,7 @@ public class GameUpdate {
     private Optional<Double> rating;
     private Optional<String> notes;
     private Optional<LocalDate> completedAt;
-    private Boolean favourite;
+    private Boolean favorite;
     private Optional<Integer> playTime;
 
     public void applyTo(Game game) {
@@ -29,7 +29,7 @@ public class GameUpdate {
         applyIfPresent(rating, game::setRating);
         applyIfPresent(notes, game::setNotes);
         applyIfPresent(completedAt, game::setCompletedAt);
-        Optional.ofNullable(favourite).ifPresent(game::setFavourite);
+        Optional.ofNullable(favorite).ifPresent(game::setFavorite);
         applyIfPresent(playTime, game::setPlayTime);
     }
 
