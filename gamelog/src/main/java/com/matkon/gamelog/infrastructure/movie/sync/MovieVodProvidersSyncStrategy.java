@@ -1,40 +1,41 @@
 package com.matkon.gamelog.infrastructure.movie.sync;
 
 import com.matkon.gamelog.domain.common.sync.FieldDifference;
-import com.matkon.gamelog.domain.common.sync.SyncUtils;
 import com.matkon.gamelog.domain.movie.model.Movie;
 import com.matkon.gamelog.domain.movie.sync.MovieFieldSyncStrategy;
 
-import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public class MovieVodProvidersSyncStrategy implements MovieFieldSyncStrategy {
-
     @Override
     public Optional<FieldDifference> syncField(Movie localMovie, Movie latestData) {
-        if (SyncUtils.areStringListsDifferent(localMovie.getVodProviders(), latestData.getVodProviders())) {
-            List<String> oldProviders = localMovie.getVodProviders().stream()
-                    .map(s -> {
-                        String[] parts = s.split(";", 2);
-                        return parts.length > 1 ? parts[1] : parts[0];
-                    }).toList();
+        Set<String> oldProviders = localMovie.getVodProviders().stream()
+                .map(this::extractProviderName).collect(Collectors.toSet());
 
-            List<String> newProviders = latestData.getVodProviders().stream()
-                    .map(s -> {
-                        String[] parts = s.split(";", 2);
-                        return parts.length > 1 ? parts[1] : parts[0];
-                    }).toList();
+        Set<String> newProviders = latestData.getVodProviders().stream()
+                .map(this::extractProviderName).collect(Collectors.toSet());
 
-            FieldDifference diff = FieldDifference.builder()
+        if (!oldProviders.equals(newProviders)) {
+            FieldDifference diff = FieldDifference
+                    .builder()
                     .title(latestData.getTitle())
                     .fieldName("VOD Providers")
                     .oldValue(String.valueOf(oldProviders))
                     .newValue(String.valueOf(newProviders))
                     .build();
+
             localMovie.setVodProviders(latestData.getVodProviders());
+
             return Optional.of(diff);
         }
 
         return Optional.empty();
+    }
+
+    private String extractProviderName(String provider) {
+        String[] parts = provider.split(";", 2);
+        return parts.length > 1 ? parts[1] : parts[0];
     }
 }
