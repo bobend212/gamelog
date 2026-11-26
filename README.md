@@ -1,8 +1,8 @@
 # The Library (previously "Gamelog") 🎬 🎮
 > *A unified library management system for Movies, TV Shows, and Video Games.*
 
-[![Java](https://img.shields.io/badge/Java-17%2B-orange?logo=java)](https://www.oracle.com/java/)
-[![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.x-green?logo=springboot)](https://spring.io/projects/spring-boot)
+[![Java](https://img.shields.io/badge/Java-21-orange?logo=java)](https://www.oracle.com/java/)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.x-green?logo=springboot)](https://spring.io/projects/spring-boot)
 [![React](https://img.shields.io/badge/React-18-blue?logo=react)](https://reactjs.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker)](https://www.docker.com/)
@@ -17,7 +17,7 @@ This project is an architectural playground designed to master Hexagonal Archite
 > ⚠️ Designed as a continuous learning platform, this project is used to prototype new technologies, reinforce industry standards, and iteratively improve software design skills.
 
 ## 🏗 Architecture & Design
-The backend is built with **Java 17** and **Spring Boot**, adhering to **Hexagonal Architecture (Ports and Adapters)** principles. This ensures that the core domain logic remains isolated from external concerns like database implementations and third-party APIs.
+The backend is built with **Java 21** and **Spring Boot**, adhering to **Hexagonal Architecture (Ports and Adapters)** principles. This ensures that the core domain logic remains isolated from external concerns like database implementations and third-party APIs.
 
 - **Domain Layer:** Contains pure business logic and entities, independent of frameworks.
 - **Infrastructure Layer:** Handles database persistence (Spring Data JPA) and external API clients.
@@ -27,8 +27,8 @@ The backend is built with **Java 17** and **Spring Boot**, adhering to **Hexagon
 ## 🛠 Tech Stack
 
 ### Backend
-- **Language:** Java 17
-- **Framework:** Spring Boot 3 (Web, Data JPA)
+- **Language:** Java 21
+- **Framework:** Spring Boot 4 (Web, Data JPA)
 - **Database:** PostgreSQL
 - **Migration:** Flyway
 - **Testing:** JUnit 5, Mockito, TestContainers, WireMock, ArchUnit, JsonAssert

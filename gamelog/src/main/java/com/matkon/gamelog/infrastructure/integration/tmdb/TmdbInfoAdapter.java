@@ -1,8 +1,5 @@
 package com.matkon.gamelog.infrastructure.integration.tmdb;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.matkon.gamelog.common.exception.ItemNotFoundException;
 import com.matkon.gamelog.domain.movie.model.Movie;
 import com.matkon.gamelog.domain.movie.ports.out.MovieInfoPort;
@@ -16,6 +13,8 @@ import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbTVShowSearchRe
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.text.MessageFormat;
 import java.time.LocalDate;
@@ -105,12 +104,7 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
                 .body(String.class);
 
         ObjectMapper objectMapper = new ObjectMapper();
-        JsonNode root;
-        try {
-            root = objectMapper.readTree(response);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
-        }
+        JsonNode root = objectMapper.readTree(response);
 
         JsonNode results = root.path("results");
         if (results.isMissingNode() || !results.isArray()) {
@@ -119,7 +113,7 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
 
         JsonNode plNode = null;
         for (JsonNode countryNode : results) {
-            if ("PL".equals(countryNode.path("iso_3166_1").asText())) {
+            if ("PL".equals(countryNode.path("iso_3166_1").asString())) {
                 plNode = countryNode;
                 break;
             }
@@ -144,7 +138,7 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
             return null;
         }
 
-        String releaseDateStr = releaseDateNode.path("release_date").asText(null);
+        String releaseDateStr = releaseDateNode.path("release_date").asString(null);
         if (releaseDateStr == null) {
             return null;
         }
@@ -167,12 +161,7 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
 
     private static Set<String> extractVodProviders(String response) {
         ObjectMapper objectMapper = new ObjectMapper();
-        JsonNode root = null;
-        try {
-            root = objectMapper.readTree(response);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
-        }
+        JsonNode root = objectMapper.readTree(response);
         JsonNode providersForCountry = root.path("results").path("PL");
 
         Set<String> providerNames = new HashSet<>();
@@ -180,8 +169,8 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
             JsonNode flatrateArray = providersForCountry.get("flatrate");
             if (flatrateArray.isArray()) {
                 for (JsonNode provider : flatrateArray) {
-                    String name = provider.path("provider_name").asText();
-                    String logoPath = provider.path("logo_path").asText();
+                    String name = provider.path("provider_name").asString();
+                    String logoPath = provider.path("logo_path").asString();
                     if (!name.isEmpty() && !logoPath.isEmpty()) {
                         providerNames.add(MessageFormat.format("{0};{1}", logoPath, name));
                     }

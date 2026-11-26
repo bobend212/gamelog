@@ -1,6 +1,5 @@
 package com.matkon.gamelog.api.game;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.matkon.gamelog.IntegrationTest;
 import com.matkon.gamelog.domain.game.model.GameStatus;
 import com.matkon.gamelog.infrastructure.game.database.GameEntity;
@@ -13,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
 import java.util.List;

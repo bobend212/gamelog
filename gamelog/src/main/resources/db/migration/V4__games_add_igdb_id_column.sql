@@ -1,1 +1,0 @@
-ALTER TABLE games ADD COLUMN igdb_id BIGINT;

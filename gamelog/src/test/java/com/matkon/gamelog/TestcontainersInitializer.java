@@ -3,17 +3,16 @@ package com.matkon.gamelog;
 import org.springframework.boot.test.util.TestPropertyValues;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 class TestcontainersInitializer implements
         ApplicationContextInitializer<ConfigurableApplicationContext> {
 
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:15-alpine")
+    static PostgreSQLContainer postgres =
+            new PostgreSQLContainer("postgres:15-alpine")
                     .withDatabaseName("thelibrarydb")
                     .withUsername("test")
                     .withPassword("test")
-                    .withInitScript("docker-init/init-test-db.sql")
                     .withReuse(true);
 
     static {
