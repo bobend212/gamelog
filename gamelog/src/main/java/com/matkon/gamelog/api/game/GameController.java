@@ -1,15 +1,24 @@
 package com.matkon.gamelog.api.game;
 
+import com.matkon.gamelog.api.common.PageResponse;
 import com.matkon.gamelog.api.game.dashboard.DashboardResponse;
-import com.matkon.gamelog.domain.game.model.GameStatus;
 import com.matkon.gamelog.domain.game.model.GameSort;
+import com.matkon.gamelog.domain.game.model.GameStatus;
 import com.matkon.gamelog.domain.game.model.GameUpdate;
-import com.matkon.gamelog.domain.game.service.GameService;
+import com.matkon.gamelog.domain.game.ports.in.DeleteGameUseCase;
+import com.matkon.gamelog.domain.game.ports.in.GetGameDashboardUseCase;
+import com.matkon.gamelog.domain.game.ports.in.GetGameDetailsUseCase;
+import com.matkon.gamelog.domain.game.ports.in.GetGamesUseCase;
+import com.matkon.gamelog.domain.game.ports.in.SaveGameUseCase;
+import com.matkon.gamelog.domain.game.ports.in.SearchGamesUseCase;
+import com.matkon.gamelog.domain.game.ports.in.UpdateGameUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.AllArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -31,7 +40,15 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 class GameController {
 
-    private final GameService gameService;
+    private static final String ALL_STATUSES = "ALL";
+
+    private final SearchGamesUseCase searchGamesUseCase;
+    private final GetGamesUseCase getGamesUseCase;
+    private final SaveGameUseCase saveGameUseCase;
+    private final DeleteGameUseCase deleteGameUseCase;
+    private final UpdateGameUseCase updateGameUseCase;
+    private final GetGameDashboardUseCase getGameDashboardUseCase;
+    private final GetGameDetailsUseCase getGameDetailsUseCase;
     private final GameApiMapper gameApiMapper;
 
     @GetMapping("/test")
@@ -45,7 +62,7 @@ class GameController {
     public ResponseEntity<DashboardResponse> dashboard() {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(gameApiMapper.mapDashboardDtoToDashboardResponse(
-                        gameService.getDashboard()));
+                        getGameDashboardUseCase.getDashboard()));
     }
 
     @GetMapping("/details/{id}")
@@ -54,35 +71,37 @@ class GameController {
     public ResponseEntity<GameDetailsResponse> getGameDetails(@PathVariable Long id) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(gameApiMapper.mapGameDetailsToGameDetailsResponse(
-                        gameService.getGameDetails(id)));
+                        getGameDetailsUseCase.getGameDetails(id)));
     }
 
     @GetMapping()
     @Operation(summary = "Get ALL games - by status and search query")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved")
-    public ResponseEntity<Page<GameResponse>> getGames(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "8") int size,
-            @RequestParam(defaultValue = "ALL") String status,
+    public ResponseEntity<PageResponse<GameResponse>> getGames(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "8") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = ALL_STATUSES) String status,
             @RequestParam(defaultValue = "") String search,
             @RequestParam(defaultValue = "DEFAULT") GameSort sortBy,
             @RequestParam(defaultValue = "DESC") String sortDirection) {
         return ResponseEntity.status(HttpStatus.OK)
-                .body(gameService.getGames(page, size, status, search, sortBy, sortDirection)
-                        .map(gameApiMapper::mapGameToGameResponse));
+                .body(PageResponse.from(
+                        getGamesUseCase.getGames(page, size, parseStatus(status), search, sortBy, sortDirection),
+                        gameApiMapper::mapGameToGameResponse));
     }
 
     @GetMapping("/wishlist")
     @Operation(summary = "Get only WISHLIST games - by search query")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved")
-    public ResponseEntity<Page<GameWishlistResponse>> getWishlistGames(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "8") int size,
+    public ResponseEntity<PageResponse<GameWishlistResponse>> getWishlistGames(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "8") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "") String search
     ) {
         return ResponseEntity.status(HttpStatus.OK)
-                .body(gameService.getGames(page, size, GameStatus.WISHLIST.name(), search, GameSort.DEFAULT, "DESC")
-                        .map(gameApiMapper::mapGameToGameWishlistResponse));
+                .body(PageResponse.from(
+                        getGamesUseCase.getGames(page, size, GameStatus.WISHLIST, search, GameSort.DEFAULT, "DESC"),
+                        gameApiMapper::mapGameToGameWishlistResponse));
     }
 
     @GetMapping("/search")
@@ -93,7 +112,7 @@ class GameController {
     })
     public ResponseEntity<List<GameSearchResponse>> searchGames(@RequestParam String query) {
         return ResponseEntity.status(HttpStatus.OK)
-                .body(gameService.searchGames(query)
+                .body(searchGamesUseCase.searchGames(query)
                         .stream().map(gameApiMapper::mapGameToGameSearchResponse).toList());
     }
 
@@ -107,7 +126,7 @@ class GameController {
     public ResponseEntity<GameResponse> saveGame(@PathVariable Long externalId, @RequestParam(defaultValue = "BACKLOG") GameStatus gameStatus) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(gameApiMapper.mapGameToGameResponse(
-                        gameService.saveGame(externalId, gameStatus)));
+                        saveGameUseCase.saveGame(externalId, gameStatus)));
     }
 
     @DeleteMapping("/{id}")
@@ -117,7 +136,7 @@ class GameController {
             @ApiResponse(responseCode = "404", description = "Not found - The game was not found.")
     })
     public ResponseEntity<Void> deleteGame(@PathVariable Long id) {
-        gameService.deleteGame(id);
+        deleteGameUseCase.deleteGame(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
@@ -127,12 +146,23 @@ class GameController {
             @ApiResponse(responseCode = "200", description = "Successfully updated the game."),
             @ApiResponse(responseCode = "404", description = "Not found - The game was not found."),
     })
-    public ResponseEntity<GameResponse> updateGame(@PathVariable Long id, @RequestBody GameUpdateRequest gameUpdateRequest) {
+    public ResponseEntity<GameResponse> updateGame(@PathVariable Long id, @Valid @RequestBody GameUpdateRequest gameUpdateRequest) {
 
         GameUpdate gameUpdate = gameApiMapper.mapGameUpdateRequestToGameUpdate(gameUpdateRequest);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(gameApiMapper.mapGameToGameResponse(
-                        gameService.updateGame(id, gameUpdate)));
+                        updateGameUseCase.updateGame(id, gameUpdate)));
 
+    }
+
+    private static GameStatus parseStatus(String status) {
+        if (status == null || status.isBlank() || ALL_STATUSES.equals(status)) {
+            return null;
+        }
+        try {
+            return GameStatus.valueOf(status.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid status: " + status);
+        }
     }
 }

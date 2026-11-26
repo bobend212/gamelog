@@ -4,10 +4,9 @@ import com.github.tomakehurst.wiremock.client.WireMock;
 import com.matkon.gamelog.IntegrationTest;
 import com.matkon.gamelog.domain.game.model.Game;
 import com.matkon.gamelog.domain.game.model.GameStatus;
-import com.matkon.gamelog.domain.game.sync.GameSyncStrategy;
+import com.matkon.gamelog.domain.game.ports.out.GamePersistencePort;
 import com.matkon.gamelog.infrastructure.game.database.GameEntity;
 import com.matkon.gamelog.infrastructure.game.database.GameJpaRepository;
-import com.matkon.gamelog.infrastructure.game.database.GameMapper;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,10 +64,7 @@ class GameControllerTest {
     GameJpaRepository gameJpaRepository;
 
     @Autowired
-    GameMapper gameMapper;
-
-    @Autowired
-    GameSyncStrategy gameSyncStrategy;
+    GamePersistencePort gamePersistencePort;
 
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
@@ -377,16 +373,16 @@ class GameControllerTest {
     }
 
     @Test
-    void syncShouldNotOverwriteConcurrentUserChangesNorUpdatedAt() {
-        stubIgdbGames("where id = (1003);", "wiremock/igdb_sync_game_response.json");
+    void updateSyncedFieldsShouldNotOverwriteConcurrentUserChangesNorUpdatedAt() {
         GameEntity entity = gameJpaRepository.findByIgdbId(1003L).orElseThrow();
-        Game staleSnapshot = gameMapper.mapGameEntityToGame(entity);
+        Game staleSnapshot = gamePersistencePort.findById(entity.getId()).orElseThrow();
 
         entity.setNotes("Edited while sync was running");
         gameJpaRepository.save(entity);
         OffsetDateTime updatedAtBeforeSync = gameJpaRepository.findById(entity.getId()).orElseThrow().getUpdatedAt();
 
-        gameSyncStrategy.sync(List.of(staleSnapshot));
+        staleSnapshot.setImageUrl("https://images.igdb.com/igdb/image/upload/t_1080p/co670h.jpg");
+        gamePersistencePort.updateSyncedFields(staleSnapshot);
 
         GameEntity afterSync = gameJpaRepository.findById(entity.getId()).orElseThrow();
         assertAll(
@@ -443,6 +439,45 @@ class GameControllerTest {
 
         mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "slow response"))
                 .andExpect(status().isBadGateway());
+    }
+
+    @Test
+    void getGameDetailsTest() throws Exception {
+        GameEntity witcher = findByTitle("The Witcher 3").orElseThrow();
+        stubIgdbGames("where id = 1001;", "wiremock/igdb_game_details_response.json");
+
+        mockMvc.perform(get(GAMES_API_URL + "/details/{id}", witcher.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.game.title").value("The Witcher 3"))
+                .andExpect(jsonPath("$.details.summary").value("Open world action RPG."))
+                .andExpect(jsonPath("$.details.igdbLastUpdated").value("2023-11-14"))
+                .andExpect(jsonPath("$.details.additionalImageUrl").value("https://images.igdb.com/igdb/image/upload/t_1080p/sc8oqa.jpg"))
+                .andExpect(jsonPath("$.details.releaseDates[0].platform").value("PC (Microsoft Windows)"))
+                .andExpect(jsonPath("$.details.releaseDates[1].platform").value("PlayStation 4"))
+                .andExpect(jsonPath("$.details.releaseDates[0].releases[0].date").value("2015-05-19"))
+                .andExpect(jsonPath("$.details.releaseDates[0].releases[0].status").value("FULL_RELEASE"));
+    }
+
+    @Test
+    void getGamesTest_tooLargePageSizeShouldReturnBadRequest() throws Exception {
+        mockMvc.perform(get(GAMES_API_URL).param("size", "1000"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void updateGameTest_invalidValuesShouldReturnBadRequest() throws Exception {
+        GameEntity witcher = findByTitle("The Witcher 3").orElseThrow();
+
+        mockMvc.perform(patch(GAMES_API_URL + "/{id}", witcher.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"rating": 11, "playTime": -1}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        GameEntity unchanged = gameJpaRepository.findById(witcher.getId()).orElseThrow();
+        assertEquals(9.5, unchanged.getRating());
     }
 
     @Test

@@ -10,29 +10,8 @@
       "imageUrl": "https://example.com/baldur's-gate-3.jpg"
     }
   ],
-  "pageable": {
-    "pageNumber": 0,
-    "pageSize": 10,
-    "sort": {
-      "empty": true,
-      "sorted": false,
-      "unsorted": true
-    },
-    "offset": 0,
-    "paged": true,
-    "unpaged": false
-  },
-  "last": true,
-  "totalPages": 1,
-  "totalElements": 1,
+  "page": 0,
   "size": 10,
-  "number": 0,
-  "sort": {
-    "empty": true,
-    "sorted": false,
-    "unsorted": true
-  },
-  "numberOfElements": 1,
-  "first": true,
-  "empty": false
+  "totalElements": 1,
+  "totalPages": 1
 }

@@ -43,6 +43,16 @@ public class ArchTestConfiguration {
             .because("infrastructure should be free from api, except integration packages")
             .allowEmptyShould(true);
 
+    public static final ArchRule GAME_DOMAIN_SHOULD_BE_FREE_FROM_SPRING_DATA = noClasses()
+            .that().resideInAPackage("com.matkon.gamelog.domain.game..")
+            .should().dependOnClassesThat().resideInAPackage("org.springframework.data..")
+            .because("domain ports should use PageResult instead of Spring Data types");
+
+    public static final ArchRule GAME_API_SHOULD_DEPEND_ON_USE_CASES_NOT_SERVICES = noClasses()
+            .that().resideInAPackage("com.matkon.gamelog.api.game..")
+            .should().dependOnClassesThat().resideInAPackage("com.matkon.gamelog.domain..service..")
+            .because("controllers should depend on use case ports, not on their implementations");
+
     public static final ArchRule DTO_SHOULD_BE_FREE_FROM_DOMAIN_AND_INFRASTRUCTURE = noClasses()
             .that().resideInAPackage(API_PACKAGE)
             .and(new DescribedPredicate<>("class does not contain 'DtoMapper'") {

@@ -1,7 +1,7 @@
 package com.matkon.gamelog.api.sync;
 
 import com.matkon.gamelog.domain.game.model.GameStatus;
-import com.matkon.gamelog.domain.game.service.GameService;
+import com.matkon.gamelog.domain.game.ports.in.SyncGamesUseCase;
 import com.matkon.gamelog.domain.movie.service.MovieService;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.service.TVShowService;
@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @CrossOrigin(origins = "*")
 public class SyncController {
 
-    private final GameService gameService;
+    private final SyncGamesUseCase syncGamesUseCase;
     private final MovieService movieService;
     private final TVShowService tvShowService;
     private final SyncApiMapper syncApiMapper;
@@ -34,7 +34,7 @@ public class SyncController {
     public ResponseEntity<SyncResponse> syncGames(@RequestParam(defaultValue = "WISHLIST") GameStatus status) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(syncApiMapper.mapSyncResultToSyncResponse(
-                        gameService.syncGamesByStatus(status)));
+                        syncGamesUseCase.syncGamesByStatus(status)));
     }
 
     @PatchMapping("/movies")

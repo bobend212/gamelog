@@ -1,27 +1,37 @@
 package com.matkon.gamelog.domain.game.ports.out;
 
-import com.matkon.gamelog.domain.common.sync.SyncResult;
+import com.matkon.gamelog.domain.common.model.PageResult;
 import com.matkon.gamelog.domain.game.model.Game;
-import com.matkon.gamelog.domain.game.model.GameDetailsDto;
-import com.matkon.gamelog.domain.game.model.GameStatus;
 import com.matkon.gamelog.domain.game.model.GameSort;
-import com.matkon.gamelog.domain.game.model.GameUpdate;
-import com.matkon.gamelog.domain.game.model.dashboard.DashboardDto;
-import org.springframework.data.domain.Page;
+import com.matkon.gamelog.domain.game.model.GameStatus;
+import com.matkon.gamelog.domain.game.model.dashboard.RecentGameDto;
+import com.matkon.gamelog.domain.game.model.dashboard.YearCompletionStatDto;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 public interface GamePersistencePort {
 
-    Page<Game> getGames(int page, int size, String status, String searchTerm, GameSort sortBy, String sortDirection);
+    PageResult<Game> findGames(int page, int size, GameStatus status, String searchTerm, GameSort sortBy, String sortDirection);
 
-    Game saveGame(Long externalId, GameStatus gameStatus);
+    Optional<Game> findById(Long id);
 
-    void deleteGame(Long gameId);
+    List<Game> findByStatus(GameStatus status);
 
-    Game updateGame(Long id, GameUpdate updateRequest);
+    boolean existsById(Long id);
 
-    SyncResult syncGamesByStatus(GameStatus gameStatus);
+    boolean existsByIgdbId(Long igdbId);
 
-    DashboardDto getDashboard();
+    Game save(Game game);
 
-    GameDetailsDto getGameDetails(Long gameId);
+    void deleteById(Long id);
+
+    void updateSyncedFields(Game game);
+
+    Map<GameStatus, Long> countByStatus();
+
+    List<YearCompletionStatDto> findCompletionsPerYear();
+
+    List<RecentGameDto> findRecentlyUpdated(int limit);
 }

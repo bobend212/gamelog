@@ -21,6 +21,8 @@ public interface GameJpaRepository extends JpaRepository<GameEntity, Long> {
 
     Optional<GameEntity> findByIgdbId(Long igdbId);
 
+    boolean existsByIgdbId(Long igdbId);
+
     Optional<GameEntity> findById(Long id);
 
     List<GameEntity> findByStatus(GameStatus status);
