@@ -11,5 +11,7 @@ public interface GameInfoPort {
 
     Game getGame(Long externalId);
 
+    List<Game> getGames(List<Long> externalIds);
+
     GameDetails getGameDetails(Long externalId);
 }

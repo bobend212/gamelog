@@ -346,7 +346,7 @@ class GameControllerTest {
 
     @Test
     void syncGamesTest() throws Exception {
-        stubIgdbGames("where id = 1003;", "wiremock/igdb_sync_game_response.json");
+        stubIgdbGames("where id = (1003);", "wiremock/igdb_sync_game_response.json");
 
         MvcResult mvcResult = mockMvc.perform(patch("/api/sync/games")
                         .param("status", "WISHLIST"))
@@ -362,8 +362,23 @@ class GameControllerTest {
     }
 
     @Test
+    void syncGamesTest_shouldFetchAllGamesInSingleIgdbRequest() throws Exception {
+        stubIgdbGames("where id = (", "wiremock/igdb_sync_completed_games_response.json");
+
+        mockMvc.perform(patch("/api/sync/games")
+                        .param("status", "COMPLETED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itemsProcessed").value(2))
+                .andExpect(jsonPath("$.itemsUpdated").value(2));
+
+        wireMockServer.verify(1, WireMock.postRequestedFor(urlEqualTo(IGDB_API_PATH + "/games")));
+        assertEquals("https://images.igdb.com/igdb/image/upload/t_1080p/co2mjs.jpg",
+                gameJpaRepository.findByIgdbId(1002L).orElseThrow().getImageUrl());
+    }
+
+    @Test
     void syncShouldNotOverwriteConcurrentUserChangesNorUpdatedAt() {
-        stubIgdbGames("where id = 1003;", "wiremock/igdb_sync_game_response.json");
+        stubIgdbGames("where id = (1003);", "wiremock/igdb_sync_game_response.json");
         GameEntity entity = gameJpaRepository.findByIgdbId(1003L).orElseThrow();
         Game staleSnapshot = gameMapper.mapGameEntityToGame(entity);
 
@@ -428,6 +443,25 @@ class GameControllerTest {
 
         mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "slow response"))
                 .andExpect(status().isBadGateway());
+    }
+
+    @Test
+    void dashboardTest() throws Exception {
+        gameJpaRepository.saveAll(List.of(
+                createGame(2001L, "Hades", GameStatus.PLAYING, null, null, false),
+                createGame(2002L, "Celeste", GameStatus.PLAYING, null, null, false),
+                createGame(2003L, "Inside", GameStatus.PLAYING, null, null, false)));
+
+        mockMvc.perform(get(GAMES_API_URL + "/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stats.totalGames").value(7))
+                .andExpect(jsonPath("$.stats.wishlisted").value(1))
+                .andExpect(jsonPath("$.stats.backlog").value(1))
+                .andExpect(jsonPath("$.stats.playing").value(3))
+                .andExpect(jsonPath("$.stats.completed").value(2))
+                .andExpect(jsonPath("$.stats.dropped").value(0))
+                .andExpect(jsonPath("$.stats.online").value(0))
+                .andExpect(jsonPath("$.recentlyUpdated.length()").value(6));
     }
 
     // -- HELPERS --

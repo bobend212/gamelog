@@ -33,7 +33,7 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
                        OR LOWER(m.originalTitle) LIKE LOWER(CONCAT('%', :search, '%'))
                        OR LOWER(g) LIKE LOWER(CONCAT('%', :search, '%'))
                        OR LOWER(vp) LIKE LOWER(CONCAT('%', :search, '%'))
-                    ORDER BY m.releaseDate DESC
+                    ORDER BY m.releaseDate DESC, m.createdAt DESC
                     """,
             countQuery = """
                      SELECT COUNT(DISTINCT m)

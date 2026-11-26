@@ -12,6 +12,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -34,12 +38,17 @@ public class DefaultGameSyncStrategy implements GameSyncStrategy {
     @Override
     public SyncResult sync(List<Game> gameEntities) {
         int updatedCount = 0;
-        int counter = 1;
         List<FieldDifference> changes = new ArrayList<>();
 
+        List<Long> igdbIds = gameEntities.stream()
+                .map(Game::getIgdbId)
+                .filter(Objects::nonNull)
+                .toList();
+        Map<Long, Game> latestDataByIgdbId = gameInfoPort.getGames(igdbIds).stream()
+                .collect(Collectors.toMap(Game::getIgdbId, Function.identity(), (first, second) -> first));
+
         for (Game localGame : gameEntities) {
-            log.info("Syncing games progress: {} of {}", counter, gameEntities.size());
-            Game latestData = gameInfoPort.getGame(localGame.getIgdbId());
+            Game latestData = latestDataByIgdbId.get(localGame.getIgdbId());
             if (latestData == null) continue;
 
             boolean changed = false;
@@ -50,18 +59,15 @@ public class DefaultGameSyncStrategy implements GameSyncStrategy {
                 changed = changed || thisChanged;
             }
 
-
             if (changed) {
                 log.info("Updating game: {}", localGame.getTitle());
                 gameJpaRepository.updateSyncedFields(localGame.getId(), localGame.getTitle(),
                         localGame.getReleaseDate(), localGame.getImageUrl());
                 updatedCount++;
             }
-            counter++;
         }
 
-        log.info("Syncing games completed: updated={}", changes.size());
+        log.info("Syncing games completed: processed={}, updated={}", gameEntities.size(), updatedCount);
         return new SyncResult(gameEntities.size(), updatedCount, changes);
     }
 }
-

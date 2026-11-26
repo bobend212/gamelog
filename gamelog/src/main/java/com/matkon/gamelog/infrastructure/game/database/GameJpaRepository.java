@@ -23,6 +23,8 @@ public interface GameJpaRepository extends JpaRepository<GameEntity, Long> {
 
     Optional<GameEntity> findById(Long id);
 
+    List<GameEntity> findByStatus(GameStatus status);
+
     @Transactional
     @Modifying
     @Query("""
@@ -78,15 +80,12 @@ public interface GameJpaRepository extends JpaRepository<GameEntity, Long> {
             Pageable pageable
     );
 
-    @Query("SELECT COUNT(g) FROM GameEntity g")
-    long countTotal();
-
     @Query("""
-            SELECT COUNT(g)
+            SELECT new com.matkon.gamelog.infrastructure.game.database.GameStatusCount(g.status, COUNT(g))
             FROM GameEntity g
-            WHERE g.status = :status
+            GROUP BY g.status
             """)
-    long countByStatus(@Param("status") GameStatus status);
+    List<GameStatusCount> countGamesByStatus();
 
     @Query("""
             SELECT new com.matkon.gamelog.domain.game.model.dashboard.YearCompletionStatDto(
@@ -112,7 +111,6 @@ public interface GameJpaRepository extends JpaRepository<GameEntity, Long> {
             )
             FROM GameEntity g
             ORDER BY g.updatedAt DESC
-            LIMIT 5
             """)
     List<RecentGameDto> recentlyUpdated(Pageable pageable);
 }

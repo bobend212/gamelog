@@ -13,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -31,7 +30,7 @@ public class MoviePersistencePortImpl implements MoviePersistencePort {
 
     @Override
     public Page<Movie> getMovies(int page, int size, String search) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = PageRequest.of(page, size);
         Page<MovieEntity> movies = movieJpaRepository.findMovies(pageable, search);
         return movies.map(movieMapper::mapMovieEntityToMovie);
     }
@@ -43,7 +42,6 @@ public class MoviePersistencePortImpl implements MoviePersistencePort {
                 new ItemNotFoundException("Movie with ID '%s' not found in the database".formatted(id)));
 
         Movie movie = movieMapper.mapMovieEntityToMovie(movieEntity);
-        movie.setReleaseDatePL(movieInfoPort.getReleaseDatePL(movie.getTmdbId()));
 
         return movieInfoPort.getSingleMovieDetails(movie);
     }
@@ -66,8 +64,6 @@ public class MoviePersistencePortImpl implements MoviePersistencePort {
         Movie movie = Optional.ofNullable(movieInfoPort.getSaveMovieDetails(tmdbId))
                 .orElseThrow(() -> new ItemNotFoundException(
                         "Movie with ID '%s' not found in external API".formatted(tmdbId)));
-
-        movie.setVodProviders(movieInfoPort.getMovieVodProviders(tmdbId));
 
         MovieEntity savedMovie = movieJpaRepository.save(movieMapper.mapMovieToMovieEntity(movie));
 

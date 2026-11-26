@@ -69,6 +69,7 @@ class MovieControllerTest {
 
     @BeforeEach
     void setUp() {
+        wireMockServer.resetAll();
         movieJpaRepository.deleteAll();
 
         MovieEntity me1 = createMovie(1L, "Wiedźmin", "The Wither", LocalDate.of(2015, 5, 19),
@@ -105,12 +106,8 @@ class MovieControllerTest {
 
     @Test
     void getSingleMovieTest() throws Exception {
-        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+/release_dates"))
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withBodyFile("wiremock/tmdb_get_movie_release_dates.json")));
-
         wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
+                .withQueryParam("append_to_response", equalTo("release_dates"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBodyFile("wiremock/tmdb_get_movie_details.json")));
@@ -125,6 +122,7 @@ class MovieControllerTest {
         String expectedResponse = readJsonFile(RESPONSE_FILES_PATH, "getSingleMovie_response.json");
 
         JSONAssert.assertEquals(expectedResponse, actualResponse, JSONCompareMode.LENIENT);
+        wireMockServer.verify(1, WireMock.getRequestedFor(urlPathMatching("/movie/.*")));
     }
 
     @Test
@@ -165,15 +163,10 @@ class MovieControllerTest {
         Long tmdbId = 5001L;
 
         wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
+                .withQueryParam("append_to_response", equalTo("watch/providers"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBodyFile("wiremock/tmdb_get_movie_save_response.json")));
-
-        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+/watch/providers"))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBodyFile("wiremock/tmdb_vod_providers_save_response.json")));
-
 
         MvcResult mvcResult = mockMvc.perform(post(MOVIES_API_URL + "/{tmdbId}", tmdbId))
                 .andExpect(status().isCreated())
@@ -183,6 +176,7 @@ class MovieControllerTest {
         String expectedResponse = readJsonFile(RESPONSE_FILES_PATH, "saveMovie_response.json");
 
         JSONAssert.assertEquals(expectedResponse, actualResponse, JSONCompareMode.LENIENT);
+        wireMockServer.verify(1, WireMock.getRequestedFor(urlPathMatching("/movie/.*")));
     }
 
     @Test

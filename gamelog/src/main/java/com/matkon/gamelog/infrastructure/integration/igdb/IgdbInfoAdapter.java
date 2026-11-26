@@ -9,11 +9,15 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Component
 public class IgdbInfoAdapter implements GameInfoPort {
+
+    private static final int MAX_RESULTS_PER_REQUEST = 500;
 
     private final RestClient restClient;
     private final IgdbMapper mapper;
@@ -64,6 +68,32 @@ public class IgdbInfoAdapter implements GameInfoPort {
         }
 
         return mapper.magIgdbGameResponseToGame(response[0]);
+    }
+
+    @Override
+    public List<Game> getGames(List<Long> externalIds) {
+        List<Game> games = new ArrayList<>();
+        for (int from = 0; from < externalIds.size(); from += MAX_RESULTS_PER_REQUEST) {
+            List<Long> chunk = externalIds.subList(from, Math.min(from + MAX_RESULTS_PER_REQUEST, externalIds.size()));
+            String query = """
+                    fields id, name, release_dates.date, release_dates.status.name, release_dates.release_region, cover.image_id;
+                    where id = (%s);
+                    limit %d;
+                    """.formatted(chunk.stream().map(String::valueOf).collect(Collectors.joining(",")), chunk.size());
+
+            IgdbGame[] response = restClient.post()
+                    .uri("/games")
+                    .body(query)
+                    .retrieve()
+                    .body(IgdbGame[].class);
+
+            if (response != null) {
+                Arrays.stream(response)
+                        .map(mapper::magIgdbGameResponseToGame)
+                        .forEach(games::add);
+            }
+        }
+        return games;
     }
 
     @Override

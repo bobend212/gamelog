@@ -19,7 +19,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -35,6 +34,7 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
     private final TVShowSyncStrategy tvShowSyncStrategy;
 
     @Override
+    @Transactional(readOnly = true)
     public Page<TVShow> getAllTVShows(int page, int size, String search, TrackingType trackingType) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt"));
         Page<TVShowEntity> tvShows = tvShowJpaRepository.findAllBySearchAndTrackingType(search, trackingType, pageable);
@@ -62,7 +62,6 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
                 .orElseThrow(() -> new ItemNotFoundException(
                         "TV Show with ID '%s' not found in external API".formatted(tmdbId)));
 
-        tvShow.setVodProviders(tvShowInfoPort.getTVShowVodProviders(tmdbId));
         tvShow.setTrackingType(trackingType);
         tvShow.setUpdatedAt(LocalDateTime.now());
 
@@ -131,10 +130,8 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
 
     @Override
     public SyncResult syncTVShowsByTrackingType(TrackingType trackingType) {
-        List<TVShowEntity> tvShows = tvShowJpaRepository.findAll()
-                .stream()
-                .filter(tvShow -> tvShow.getTrackingType() == trackingType)
-                .toList();
-        return tvShowSyncStrategy.sync(tvShows.stream().map(tvShowMapper::mapTVShowEntityToTVShow).toList());
+        return tvShowSyncStrategy.sync(tvShowJpaRepository.findByTrackingType(trackingType).stream()
+                .map(tvShowMapper::mapTVShowEntityToTVShow)
+                .toList());
     }
 }

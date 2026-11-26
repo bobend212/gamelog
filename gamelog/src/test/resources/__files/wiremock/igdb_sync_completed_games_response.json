@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1001,
+    "name": "The Witcher 3",
+    "release_dates": [
+      {
+        "date": 1431993600,
+        "status": {
+          "id": 6,
+          "name": "Full Release"
+        },
+        "release_region": 8
+      }
+    ],
+    "cover": {
+      "image_id": "co1wyy"
+    }
+  },
+  {
+    "id": 1002,
+    "name": "Cyberpunk 2077",
+    "release_dates": [
+      {
+        "date": 1607558400,
+        "status": {
+          "id": 6,
+          "name": "Full Release"
+        },
+        "release_region": 8
+      }
+    ],
+    "cover": {
+      "image_id": "co2mjs"
+    }
+  }
+]

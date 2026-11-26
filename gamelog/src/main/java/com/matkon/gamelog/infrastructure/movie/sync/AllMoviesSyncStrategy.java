@@ -7,6 +7,7 @@ import com.matkon.gamelog.domain.movie.ports.out.MovieInfoPort;
 import com.matkon.gamelog.domain.movie.sync.MovieFieldSyncStrategy;
 import com.matkon.gamelog.domain.movie.sync.MovieSyncContext;
 import com.matkon.gamelog.domain.movie.sync.MovieSyncStrategy;
+import com.matkon.gamelog.infrastructure.common.ParallelFetcher;
 import com.matkon.gamelog.infrastructure.movie.database.MovieJpaRepository;
 import com.matkon.gamelog.infrastructure.movie.database.MovieMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +15,8 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Slf4j
 @Component
@@ -55,9 +58,15 @@ public class AllMoviesSyncStrategy implements MovieSyncStrategy {
                 .map(movieMapper::mapMovieEntityToMovie)
                 .toList();
 
+        Map<Long, Set<String>> vodProvidersByTmdbId = ParallelFetcher.fetchAll(
+                movies.stream().map(Movie::getTmdbId).toList(),
+                movieInfoPort::getMovieVodProviders);
+
         for (Movie localMovie : movies) {
-            Movie latestMovieData = movieInfoPort.getSaveMovieDetails(localMovie.getTmdbId());
-            latestMovieData.setVodProviders(movieInfoPort.getMovieVodProviders(localMovie.getTmdbId()));
+            Movie latestMovieData = Movie.builder()
+                    .title(localMovie.getTitle())
+                    .vodProviders(vodProvidersByTmdbId.get(localMovie.getTmdbId()))
+                    .build();
 
             boolean changed = false;
             for (MovieFieldSyncStrategy fieldSyncStrategy : movieFieldSyncStrategies) {

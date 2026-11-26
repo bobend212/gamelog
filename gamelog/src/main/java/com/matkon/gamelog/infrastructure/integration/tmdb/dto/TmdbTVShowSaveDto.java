@@ -1,7 +1,9 @@
 package com.matkon.gamelog.infrastructure.integration.tmdb.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
+import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -19,4 +21,6 @@ public class TmdbTVShowSaveDto {
     private int number_of_episodes;
     private int number_of_seasons;
     private LocalDate last_air_date;
+    @JsonProperty("watch/providers")
+    private JsonNode watchProviders;
 }

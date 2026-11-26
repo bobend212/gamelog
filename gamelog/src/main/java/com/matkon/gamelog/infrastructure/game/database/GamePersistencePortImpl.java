@@ -22,7 +22,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -109,23 +111,26 @@ class GamePersistencePortImpl implements GamePersistencePort {
     @Override
     public SyncResult syncGamesByStatus(GameStatus status) {
         log.info("Syncing games with status: {}", status);
-        List<GameEntity> games = gameJpaRepository.findAll()
-                .stream()
-                .filter(game -> game.getStatus() == status)
-                .toList();
-        return syncStrategy.sync(games.stream().map(gameMapper::mapGameEntityToGame).toList());
+        return syncStrategy.sync(gameJpaRepository.findByStatus(status).stream()
+                .map(gameMapper::mapGameEntityToGame)
+                .toList());
     }
 
     @Override
     public DashboardDto getDashboard() {
         log.info("Getting dashboard");
+        Map<GameStatus, Long> countsByStatus = new HashMap<>();
+        gameJpaRepository.countGamesByStatus()
+                .forEach(statusCount -> countsByStatus.put(statusCount.status(), statusCount.count()));
+
         GameStatsDto stats = new GameStatsDto(
-                gameJpaRepository.countTotal(),
-                gameJpaRepository.countByStatus(GameStatus.WISHLIST),
-                gameJpaRepository.countByStatus(GameStatus.PLAYING),
-                gameJpaRepository.countByStatus(GameStatus.COMPLETED),
-                gameJpaRepository.countByStatus(GameStatus.DROPPED),
-                gameJpaRepository.countByStatus(GameStatus.ONLINE)
+                countsByStatus.values().stream().mapToLong(Long::longValue).sum(),
+                countsByStatus.getOrDefault(GameStatus.WISHLIST, 0L),
+                countsByStatus.getOrDefault(GameStatus.BACKLOG, 0L),
+                countsByStatus.getOrDefault(GameStatus.PLAYING, 0L),
+                countsByStatus.getOrDefault(GameStatus.COMPLETED, 0L),
+                countsByStatus.getOrDefault(GameStatus.DROPPED, 0L),
+                countsByStatus.getOrDefault(GameStatus.ONLINE, 0L)
         );
 
         return new DashboardDto(

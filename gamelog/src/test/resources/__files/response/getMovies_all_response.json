@@ -61,9 +61,9 @@
     "pageNumber": 0,
     "pageSize": 10,
     "sort": {
-      "empty": false,
-      "sorted": true,
-      "unsorted": false
+      "empty": true,
+      "sorted": false,
+      "unsorted": true
     },
     "offset": 0,
     "paged": true,
@@ -75,9 +75,9 @@
   "size": 10,
   "number": 0,
   "sort": {
-    "empty": false,
-    "sorted": true,
-    "unsorted": false
+    "empty": true,
+    "sorted": false,
+    "unsorted": true
   },
   "numberOfElements": 4,
   "first": true,

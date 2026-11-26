@@ -14,7 +14,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 
 import java.text.MessageFormat;
 import java.time.LocalDate;
@@ -28,6 +27,9 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
 
     private static final String LANGUAGE_EN = "en-US";
     private static final String LANGUAGE_PL = "pl-PL";
+    private static final String APPEND_TO_RESPONSE = "append_to_response";
+    private static final String WATCH_PROVIDERS = "watch/providers";
+    private static final String RELEASE_DATES = "release_dates";
 
     RestClient restClient;
     TmdbMapper tmdbMapper;
@@ -63,6 +65,7 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
                 .uri(uriBuilder -> uriBuilder
                         .path("/movie/" + movie.getTmdbId())
                         .queryParam("language", LANGUAGE_PL)
+                        .queryParam(APPEND_TO_RESPONSE, RELEASE_DATES)
                         .build())
                 .retrieve()
                 .body(TmdbMovieInfoDto.class);
@@ -72,7 +75,9 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
                     "Movie with following ID '%s' does not exist in the API".formatted(movie.getTmdbId()));
         }
 
-        return tmdbMapper.mapTmdbMovieInfoDtoToMovie(movie, response);
+        Movie movieDetails = tmdbMapper.mapTmdbMovieInfoDtoToMovie(movie, response);
+        movieDetails.setReleaseDatePL(extractReleaseDatePL(response.getReleaseDates()));
+        return movieDetails;
     }
 
     @Override
@@ -81,6 +86,7 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
                 .uri(uriBuilder -> uriBuilder
                         .path("/movie/" + tmdbId)
                         .queryParam("language", LANGUAGE_PL)
+                        .queryParam(APPEND_TO_RESPONSE, WATCH_PROVIDERS)
                         .build())
                 .retrieve()
                 .body(TmdbMovieSaveDto.class);
@@ -90,23 +96,30 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
                     "Movie with following ID '%s' does not exist in the API".formatted(tmdbId));
         }
 
-        return tmdbMapper.mapTmdbMovieSaveDtoToMovie(response);
+        Movie movie = tmdbMapper.mapTmdbMovieSaveDtoToMovie(response);
+        movie.setVodProviders(extractVodProviders(response.getWatchProviders()));
+        return movie;
     }
 
     @Override
-    public LocalDate getReleaseDatePL(Long tmdbId) {
-        String response = restClient.get()
+    public Set<String> getMovieVodProviders(Long tmdbId) {
+        JsonNode response = restClient.get()
                 .uri(uriBuilder -> uriBuilder
-                        .path("/movie/" + tmdbId + "/release_dates")
+                        .path("/movie/" + tmdbId + "/watch/providers")
                         .queryParam("language", LANGUAGE_PL)
                         .build())
                 .retrieve()
-                .body(String.class);
+                .body(JsonNode.class);
 
-        ObjectMapper objectMapper = new ObjectMapper();
-        JsonNode root = objectMapper.readTree(response);
+        return extractVodProviders(response);
+    }
 
-        JsonNode results = root.path("results");
+    private static LocalDate extractReleaseDatePL(JsonNode releaseDates) {
+        if (releaseDates == null) {
+            return null;
+        }
+
+        JsonNode results = releaseDates.path("results");
         if (results.isMissingNode() || !results.isArray()) {
             return null;
         }
@@ -123,10 +136,10 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
             return null;
         }
 
-        JsonNode releaseDates = plNode.path("release_dates");
+        JsonNode plReleaseDates = plNode.path("release_dates");
         JsonNode releaseDateNode = null;
-        if (releaseDates.isArray()) {
-            for (JsonNode rd : releaseDates) {
+        if (plReleaseDates.isArray()) {
+            for (JsonNode rd : plReleaseDates) {
                 if (rd.path("type").asInt(-1) == 3) {
                     releaseDateNode = rd;
                     break;
@@ -146,26 +159,14 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
         return OffsetDateTime.parse(releaseDateStr).toLocalDate();
     }
 
-    @Override
-    public Set<String> getMovieVodProviders(Long tmdbId) {
-        String response = restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/movie/" + tmdbId + "/watch/providers")
-                        .queryParam("language", LANGUAGE_PL)
-                        .build())
-                .retrieve()
-                .body(String.class);
-
-        return extractVodProviders(response);
-    }
-
-    private static Set<String> extractVodProviders(String response) {
-        ObjectMapper objectMapper = new ObjectMapper();
-        JsonNode root = objectMapper.readTree(response);
-        JsonNode providersForCountry = root.path("results").path("PL");
-
+    private static Set<String> extractVodProviders(JsonNode watchProviders) {
         Set<String> providerNames = new HashSet<>();
-        if (providersForCountry != null && providersForCountry.has("flatrate")) {
+        if (watchProviders == null) {
+            return providerNames;
+        }
+
+        JsonNode providersForCountry = watchProviders.path("results").path("PL");
+        if (providersForCountry.has("flatrate")) {
             JsonNode flatrateArray = providersForCountry.get("flatrate");
             if (flatrateArray.isArray()) {
                 for (JsonNode provider : flatrateArray) {
@@ -207,6 +208,7 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
                 .uri(uriBuilder -> uriBuilder
                         .path("/tv/" + tmdbId)
                         .queryParam("language", LANGUAGE_EN)
+                        .queryParam(APPEND_TO_RESPONSE, WATCH_PROVIDERS)
                         .build())
                 .retrieve()
                 .body(TmdbTVShowSaveDto.class);
@@ -216,19 +218,8 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
                     "TV Show with following ID '%s' does not exist in the API".formatted(tmdbId));
         }
 
-        return tmdbMapper.mapTmdbTVShowSaveDtoToTVShow(response);
-    }
-
-    @Override
-    public Set<String> getTVShowVodProviders(Long tmdbId) {
-        String response = restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/tv/" + tmdbId + "/watch/providers")
-                        .queryParam("language", LANGUAGE_EN)
-                        .build())
-                .retrieve()
-                .body(String.class);
-
-        return extractVodProviders(response);
+        TVShow tvShow = tmdbMapper.mapTmdbTVShowSaveDtoToTVShow(response);
+        tvShow.setVodProviders(extractVodProviders(response.getWatchProviders()));
+        return tvShow;
     }
 }

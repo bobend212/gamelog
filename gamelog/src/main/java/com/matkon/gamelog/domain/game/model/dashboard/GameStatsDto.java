@@ -3,6 +3,7 @@ package com.matkon.gamelog.domain.game.model.dashboard;
 public record GameStatsDto(
         long totalGames,
         long wishlisted,
+        long backlog,
         long playing,
         long completed,
         long dropped,

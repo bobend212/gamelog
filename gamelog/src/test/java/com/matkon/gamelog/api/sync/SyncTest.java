@@ -28,7 +28,6 @@ import java.util.HashSet;
 import java.util.List;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static com.matkon.gamelog.IntegrationTestHelper.startWireMock;
@@ -40,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @IntegrationTest
@@ -100,15 +100,7 @@ class SyncTest {
         movie.setTitle("Fight Club");
         movie.setVodProviders(new HashSet<>());
         movieJpaRepository.save(movie);
-
-        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBodyFile("wiremock/tmdb_get_movie_save_response.json")));
-        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+/watch/providers"))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBodyFile("wiremock/tmdb_vod_providers_save_response.json")));
+        stubMovieVodProviders();
 
         Cache cache = cacheManager.getCache("single_movie");
         cache.put(movie.getId(), "stale");
@@ -117,6 +109,28 @@ class SyncTest {
                 .andExpect(status().isOk());
 
         assertNull(cache.get(movie.getId()));
+    }
+
+    @Test
+    void syncAllMovies_shouldFetchOnlyVodProvidersForEveryMovie() throws Exception {
+        for (long tmdbId = 600; tmdbId < 603; tmdbId++) {
+            MovieEntity movie = new MovieEntity();
+            movie.setTmdbId(tmdbId);
+            movie.setTitle("Movie " + tmdbId);
+            movie.setVodProviders(new HashSet<>());
+            movieJpaRepository.save(movie);
+        }
+        stubMovieVodProviders();
+
+        mockMvc.perform(patch("/api/sync/movies"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itemsProcessed").value(3))
+                .andExpect(jsonPath("$.itemsUpdated").value(3));
+
+        wireMockServer.verify(3, WireMock.getRequestedFor(urlPathMatching("/movie/\\d+/watch/providers")));
+        wireMockServer.verify(0, WireMock.getRequestedFor(urlPathMatching("/movie/\\d+")));
+        movieJpaRepository.findAll()
+                .forEach(movie -> assertEquals(2, movie.getVodProviders().size()));
     }
 
     @Test
@@ -151,8 +165,6 @@ class SyncTest {
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBodyFile("wiremock/tmdb_tv_show_sync_response.json")));
-        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1399/watch/providers"))
-                .willReturn(okJson("{\"results\": {}}")));
 
         transactionTemplate.executeWithoutResult(status -> tvShowSyncStrategy.sync(List.of(staleSnapshot)));
 
@@ -162,5 +174,12 @@ class SyncTest {
                 () -> assertEquals(TrackingType.COMPLETED, afterSync.getTrackingType()),
                 () -> assertEquals(updatedAt, afterSync.getUpdatedAt())
         );
+    }
+
+    private void stubMovieVodProviders() {
+        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+/watch/providers"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile("wiremock/tmdb_vod_providers_save_response.json")));
     }
 }

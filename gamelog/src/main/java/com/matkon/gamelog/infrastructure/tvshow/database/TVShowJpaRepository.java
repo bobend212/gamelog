@@ -3,11 +3,13 @@ package com.matkon.gamelog.infrastructure.tvshow.database;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -20,6 +22,9 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
     Optional<TVShowEntity> findById(@Param("id") Long id);
 
     Optional<TVShowEntity> findByTmdbId(Long tmdbId);
+
+    @EntityGraph(attributePaths = {"seasons", "vodProviders"})
+    List<TVShowEntity> findByTrackingType(TrackingType trackingType);
 
     @Query(value = "SELECT DISTINCT t FROM TVShowEntity t " +
             "LEFT JOIN t.vodProviders vp " +
