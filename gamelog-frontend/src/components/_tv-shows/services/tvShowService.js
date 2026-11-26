@@ -1,15 +1,12 @@
 import axios from "axios";
 
-const API_BASE = "http://localhost:8080/api/tv-shows";
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
+const API_BASE = `${API_URL}/api/tv-shows`;
 
 const tvShowService = {
     saveTVShow: async (tmdbId, trackingType) => {
-        try {
-            const response = await axios.post(`${API_BASE}/${tmdbId}?trackingType=${trackingType}`);
-            return response.data;
-        } catch (error) {
-            throw new Error("Failed to add TV Show");
-        }
+        const response = await axios.post(`${API_BASE}/${tmdbId}?trackingType=${trackingType}`);
+        return response.data;
     },
 
     updateTrackingType: async (tvShowId, trackingType) => {
@@ -89,7 +86,7 @@ const tvShowService = {
     syncTVShows: async (trackingType) => {
         try {
             const response = await axios.patch(
-                `http://localhost:8080/api/sync/tv-shows`,
+                `${API_URL}/api/sync/tv-shows`,
                 null,
                 {
                     params: { trackingType: trackingType },

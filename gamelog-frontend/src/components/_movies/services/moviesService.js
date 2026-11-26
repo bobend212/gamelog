@@ -1,15 +1,12 @@
 import axios from "axios";
 
-const API_BASE = "http://localhost:8080/api/movies";
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
+const API_BASE = `${API_URL}/api/movies`;
 
 const moviesService = {
     saveMovie: async (tmdbId) => {
-        try {
-            const response = await axios.post(`${API_BASE}/${tmdbId}`);
-            return response.data;
-        } catch (error) {
-            throw new Error("Failed to add movie");
-        }
+        const response = await axios.post(`${API_BASE}/${tmdbId}`);
+        return response.data;
     },
 
     getAllMovies: async (page = 0, size = 10, search = "") => {
@@ -55,7 +52,7 @@ const moviesService = {
 
     syncMovies: async () => {
         try {
-            const response = await axios.patch(`http://localhost:8080/api/sync/movies`);
+            const response = await axios.patch(`${API_URL}/api/sync/movies`);
             return response.data;
         } catch (error) {
             throw new Error("Failed to sync library");
@@ -64,7 +61,7 @@ const moviesService = {
 
     syncMovieById: async (movieId) => {
         try {
-            const response = await axios.patch(`http://localhost:8080/api/sync/movies/${movieId}`);
+            const response = await axios.patch(`${API_URL}/api/sync/movies/${movieId}`);
             return response.data;
         } catch (error) {
             throw new Error("Failed to sync library");

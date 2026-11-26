@@ -22,22 +22,19 @@ const Library = () => {
   const [pageSize] = useState(12);
 
   useEffect(() => {
+    if (searchTerm === debouncedSearchTerm) return;
+
     const timer = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
+      setCurrentPage(0);
     }, 400);
 
     return () => clearTimeout(timer);
-  }, [searchTerm]);
+  }, [searchTerm, debouncedSearchTerm]);
 
   useEffect(() => {
     loadLibraryGames(currentPage);
   }, [currentPage, debouncedSearchTerm, statusFilter]);
-
-  useEffect(() => {
-    if (currentPage !== 0) {
-      setCurrentPage(0);
-    }
-  }, [debouncedSearchTerm, statusFilter]);
 
   const loadLibraryGames = async (page) => {
     try {
@@ -82,6 +79,7 @@ const Library = () => {
 
   const handleStatusChange = (e) => {
     setStatusFilter(e.target.value);
+    setCurrentPage(0);
   };
 
   const clearFilters = () => {

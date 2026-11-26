@@ -155,28 +155,32 @@ const TVShowDetails = () => {
         try {
             const tvShow = await tvShowService.getTVShowById(tvShowId);
             setTVShow(tvShow);
+        } catch (error) {
+            toast.error('Failed to load TV Show');
         } finally {
             setLoading(false);
         }
     };
 
-    const handleIncrement = async (tvShowId, seasonId, count) => {
-        await tvShowService.setWatchedCount(seasonId, count + 1);
-        await loadDetails(tvShowId);
+    const updateWatchedCount = async (tvShowId, seasonId, count) => {
+        try {
+            await tvShowService.setWatchedCount(seasonId, count);
+            await loadDetails(tvShowId);
+        } catch (error) {
+            toast.error('Failed to update watched count');
+        }
     };
 
-    const handleAllWatched = async (tvShowId, seasonId, count) => {
-        await tvShowService.setWatchedCount(seasonId, count);
-        await loadDetails(tvShowId);
-    };
+    const handleIncrement = (tvShowId, seasonId, count) => updateWatchedCount(tvShowId, seasonId, count + 1);
+
+    const handleAllWatched = (tvShowId, seasonId, count) => updateWatchedCount(tvShowId, seasonId, count);
 
     const handleSetWatchedCount = async (tvShowId, seasonId) => {
         const input = window.prompt("Enter number of watched episodes:");
         if (input !== null) {
             const count = parseInt(input, 10);
             if (!isNaN(count) && count >= 0) {
-                await tvShowService.setWatchedCount(seasonId, count);
-                await loadDetails(tvShowId);
+                await updateWatchedCount(tvShowId, seasonId, count);
             } else {
                 alert("Please enter a valid non-negative number.");
             }
@@ -185,9 +189,13 @@ const TVShowDetails = () => {
 
     const handleUpdateTrackingType = async (trackingType) => {
         if (tvShow) {
-            await tvShowService.updateTrackingType(tvShow.id, trackingType);
-            setDialogOpen(false);
-            await loadDetails(tvShow.id);
+            try {
+                await tvShowService.updateTrackingType(tvShow.id, trackingType);
+                setDialogOpen(false);
+                await loadDetails(tvShow.id);
+            } catch (error) {
+                toast.error('Failed to update tracking type');
+            }
         }
     };
 

@@ -100,20 +100,20 @@ const TVShowSearch = ({ onTVShowAdded }) => {
         try {
             const result = await tvShowService.saveTVShow(tmdbId, trackingType);
 
-            if (result.alreadyExists) {
-                checkIfAlreadyExist();
-            } else {
-                if (onTVShowAdded) {
-                    onTVShowAdded();
-                }
-                toast.success(`"${name}" added to Library! 🟢`);
+            if (onTVShowAdded) {
+                onTVShowAdded();
+            }
+            toast.success(`"${name}" added to Library! 🟢`);
 
-                if (result && result.id) {
-                    navigate(`/tv-shows/${result.id}`);
-                }
+            if (result && result.id) {
+                navigate(`/tv-shows/${result.id}`);
             }
         } catch (err) {
-            console.error(err);
+            if (err.response?.status === 409) {
+                checkIfAlreadyExist();
+            } else {
+                console.error(err);
+            }
         }
     };
 

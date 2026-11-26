@@ -42,16 +42,15 @@ const MovieSearch = () => {
 
     const handleAddMovie = async (movieTmdbId) => {
         try {
-            const result = await moviesService.saveMovie(movieTmdbId);
-            if (result.alreadyExists) {
+            await moviesService.saveMovie(movieTmdbId);
+            toast.success(`Movie added successfully!`);
+        } catch (error) {
+            if (error.response?.status === 409) {
                 toast.warning(`Movie is already in the database!`);
             } else {
-                toast.success(`Movie added successfully!`);
+                alert("Failed to add movie.");
+                console.error(error);
             }
-
-        } catch (error) {
-            alert("Failed to add movie.");
-            console.error(error);
         }
     };
 
@@ -132,7 +131,7 @@ const MovieSearch = () => {
                 {/* Movies grid */}
                 <Grid container spacing={2}>
                     {displayedResults.map((movie) => (
-                        <Grid size={{ xs: 12, sm: 8, md: 2.4 }} key={movie.id}>
+                        <Grid size={{ xs: 12, sm: 8, md: 2.4 }} key={movie.tmdbId}>
                             <Paper
                                 elevation={2}
                                 sx={{

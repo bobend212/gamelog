@@ -11,6 +11,7 @@ const Dashboard = () => {
   const [stats, setStats] = useState({
     totalLibrary: 0,
     totalWishlist: 0,
+    backlogGames: 0,
     completedGames: 0,
     currentlyPlaying: 0,
     droppedGames: 0,
@@ -36,6 +37,7 @@ const Dashboard = () => {
       setStats({
         totalLibrary: dashboard.stats.totalGames,
         totalWishlist: dashboard.stats.wishlisted,
+        backlogGames: dashboard.stats.backlog,
         completedGames: dashboard.stats.completed,
         currentlyPlaying: dashboard.stats.playing,
         droppedGames: dashboard.stats.dropped,
@@ -122,6 +124,12 @@ const Dashboard = () => {
               value={stats.totalWishlist}
               icon="❤️"
               color="#ef4444"
+            />
+            <StatCard
+              title="Backlog"
+              value={stats.backlogGames}
+              icon="⏳"
+              color="#f59e0b"
             />
             <StatCard
               title="Playing"
