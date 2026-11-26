@@ -38,7 +38,7 @@ const gameService = {
       return response.data;
     } catch (error) {
       const status = error.response?.status || 0;
-      const msg = error.response?.data?.message || '';
+      const msg = error.response?.data?.detail || '';
       throw { message: msg, status };
     }
   },

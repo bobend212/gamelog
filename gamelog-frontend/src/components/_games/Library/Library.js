@@ -51,7 +51,7 @@ const Library = () => {
         debouncedSearchTerm
       );
 
-      const totalCountResponse = await gameService.getGames(0, 2000);
+      const totalCountResponse = await gameService.getGames(0, 1);
 
       setGames(response.content || []);
       setTotalPages(response.totalPages || 0);
