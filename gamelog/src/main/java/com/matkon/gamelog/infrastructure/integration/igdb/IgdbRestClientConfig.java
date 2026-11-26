@@ -39,10 +39,13 @@ public class IgdbRestClientConfig {
     }
 
     private ClientHttpRequestFactory createRequestFactory(IgdbClientProperties properties) {
-        return new JdkClientHttpRequestFactory(
+        Duration timeout = Duration.ofSeconds(properties.getTimeoutInSeconds());
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder()
-                        .connectTimeout(Duration.ofSeconds(properties.getTimeoutInSeconds()))
+                        .connectTimeout(timeout)
                         .build()
         );
+        factory.setReadTimeout(timeout);
+        return factory;
     }
 }

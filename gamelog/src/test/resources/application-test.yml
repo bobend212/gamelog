@@ -7,3 +7,11 @@ spring:
 tmdb:
   api:
     key: dummy-key
+
+igdb:
+  api:
+    client-id: dummy-client-id
+    timeoutInSeconds: 1
+  auth:
+    client-id: dummy-client-id
+    client-secret: dummy-client-secret

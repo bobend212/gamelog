@@ -81,6 +81,7 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     }
 
     @Override
+    @CacheEvict(value = "single_tvShow", allEntries = true)
     public SyncResult syncTVShowsByTrackingType(TrackingType trackingType) {
         return tvShowPersistencePort.syncTVShowsByTrackingType(trackingType);
     }

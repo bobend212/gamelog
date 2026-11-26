@@ -38,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @IntegrationTest
@@ -200,6 +201,17 @@ class MovieControllerTest {
         mockMvc.perform(post(MOVIES_API_URL + "/{tmdbId}", 1L))
                 .andExpect(status().isConflict())
                 .andReturn();
+    }
+
+    @Test
+    void saveMovieTest_shouldReturnNotFoundWhenTmdbReturns404() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/movie/999999"))
+                .willReturn(aResponse().withStatus(404)));
+
+        mockMvc.perform(post(MOVIES_API_URL + "/{tmdbId}", 999999L))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.detail").value("Item not found in external API."));
     }
 
     @Test

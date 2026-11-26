@@ -1,34 +1,58 @@
 package com.matkon.gamelog.api.game;
 
+import com.github.tomakehurst.wiremock.client.WireMock;
 import com.matkon.gamelog.IntegrationTest;
+import com.matkon.gamelog.domain.game.model.Game;
 import com.matkon.gamelog.domain.game.model.GameStatus;
+import com.matkon.gamelog.domain.game.sync.GameSyncStrategy;
 import com.matkon.gamelog.infrastructure.game.database.GameEntity;
 import com.matkon.gamelog.infrastructure.game.database.GameJpaRepository;
+import com.matkon.gamelog.infrastructure.game.database.GameMapper;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
+import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.matkon.gamelog.IntegrationTestHelper.GAMES_API_URL;
+import static com.matkon.gamelog.IntegrationTestHelper.IGDB_API_PATH;
+import static com.matkon.gamelog.IntegrationTestHelper.IGDB_TOKEN_PATH;
 import static com.matkon.gamelog.IntegrationTestHelper.RESPONSE_FILES_PATH;
 import static com.matkon.gamelog.IntegrationTestHelper.readJsonFile;
+import static com.matkon.gamelog.IntegrationTestHelper.startWireMock;
+import static com.matkon.gamelog.IntegrationTestHelper.stopWireMock;
+import static com.matkon.gamelog.IntegrationTestHelper.wireMockServer;
+import static com.matkon.gamelog.IntegrationTestHelper.wiremockProperties;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @IntegrationTest
@@ -38,13 +62,37 @@ class GameControllerTest {
     MockMvc mockMvc;
 
     @Autowired
-    private ObjectMapper objectMapper;
+    GameJpaRepository gameJpaRepository;
 
     @Autowired
-    GameJpaRepository gameJpaRepository;
+    GameMapper gameMapper;
+
+    @Autowired
+    GameSyncStrategy gameSyncStrategy;
+
+    @DynamicPropertySource
+    static void configure(DynamicPropertyRegistry registry) {
+        wiremockProperties(registry);
+    }
+
+    @BeforeAll
+    static void beforeAll() {
+        startWireMock();
+    }
+
+    @AfterAll
+    static void afterAll() {
+        stopWireMock();
+    }
 
     @BeforeEach
     void setUp() {
+        wireMockServer.resetAll();
+        wireMockServer.stubFor(WireMock.post(urlPathEqualTo(IGDB_TOKEN_PATH))
+                .willReturn(okJson("""
+                        {"access_token": "test-token", "expires_in": 3600, "token_type": "bearer"}
+                        """)));
+
         gameJpaRepository.deleteAll();
 
         GameEntity gameEntity1 = createGame(1001L, "The Witcher 3", GameStatus.COMPLETED, 9.5,
@@ -133,7 +181,10 @@ class GameControllerTest {
 
         // when & then
         mockMvc.perform(delete(GAMES_API_URL + "/{id}", nonExistentId))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.detail").value("Game with ID '99999' not found in the database"));
     }
 
     @Test
@@ -142,17 +193,20 @@ class GameControllerTest {
         GameEntity gameEntityToUpdate = findByTitle("Cyberpunk 2077").orElseThrow();
         Long gameId = gameEntityToUpdate.getId();
 
-        GameUpdateRequest updateRequest = new GameUpdateRequest();
-        updateRequest.setNotes("Amazing game after patches!");
-        updateRequest.setRating(9.0);
-        updateRequest.setStatus(GameStatus.COMPLETED);
-        updateRequest.setFavourite(true);
-        updateRequest.setPlatform("PC");
+        String updateRequest = """
+                {
+                  "notes": "Amazing game after patches!",
+                  "rating": 9.0,
+                  "status": "COMPLETED",
+                  "favourite": true,
+                  "platform": "PC"
+                }
+                """;
 
         // when
         MvcResult result = mockMvc.perform(patch(GAMES_API_URL + "/{id}", gameId)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateRequest)))
+                        .content(updateRequest))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -176,14 +230,54 @@ class GameControllerTest {
     void updateGameTest_shouldReturnNotFound() throws Exception {
         // given
         Long nonExistentId = 99999L;
-        GameUpdateRequest updateRequest = new GameUpdateRequest();
-        updateRequest.setNotes("This should fail");
 
         // when & then
         mockMvc.perform(patch(GAMES_API_URL + "/{id}", nonExistentId)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateRequest)))
+                        .content("""
+                                {"notes": "This should fail"}
+                                """))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void updateGameTest_partialUpdateKeepsOmittedFields() throws Exception {
+        GameEntity witcher = findByTitle("The Witcher 3").orElseThrow();
+
+        mockMvc.perform(patch(GAMES_API_URL + "/{id}", witcher.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"rating": 7.5}
+                                """))
+                .andExpect(status().isOk());
+
+        GameEntity updated = gameJpaRepository.findById(witcher.getId()).orElseThrow();
+        assertAll(
+                () -> assertEquals(7.5, updated.getRating()),
+                () -> assertTrue(updated.isFavourite(), "Favourite must not be reset by a partial update"),
+                () -> assertEquals("PC", updated.getPlatform()),
+                () -> assertEquals(GameStatus.COMPLETED, updated.getStatus())
+        );
+    }
+
+    @Test
+    void updateGameTest_explicitNullClearsField() throws Exception {
+        GameEntity witcher = findByTitle("The Witcher 3").orElseThrow();
+
+        mockMvc.perform(patch(GAMES_API_URL + "/{id}", witcher.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"rating": null, "platform": null}
+                                """))
+                .andExpect(status().isOk());
+
+        GameEntity updated = gameJpaRepository.findById(witcher.getId()).orElseThrow();
+        assertAll(
+                () -> assertNull(updated.getRating()),
+                () -> assertNull(updated.getPlatform()),
+                () -> assertTrue(updated.isFavourite()),
+                () -> assertEquals(GameStatus.COMPLETED, updated.getStatus())
+        );
     }
 
     @Test
@@ -194,7 +288,157 @@ class GameControllerTest {
                 .andReturn();
     }
 
+    @Test
+    void searchGamesTest() throws Exception {
+        stubIgdbGames("search \"witcher\";", "wiremock/igdb_search_games_response.json");
+
+        MvcResult mvcResult = mockMvc.perform(get(GAMES_API_URL + "/search")
+                        .param("query", "witcher"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String actualResponse = mvcResult.getResponse().getContentAsString();
+        String expectedResponse = readJsonFile(RESPONSE_FILES_PATH, "searchGame_response.json");
+
+        JSONAssert.assertEquals(expectedResponse, actualResponse, JSONCompareMode.STRICT);
+    }
+
+    @Test
+    void searchGamesTest_shouldStripQuotesAndBackslashesFromQuery() throws Exception {
+        stubIgdbGames("search \"witcher 3; limit 500\";", "wiremock/igdb_search_games_response.json");
+
+        mockMvc.perform(get(GAMES_API_URL + "/search")
+                        .param("query", "witcher\" 3; limit 500\\"))
+                .andExpect(status().isOk());
+
+        wireMockServer.verify(WireMock.postRequestedFor(urlEqualTo(IGDB_API_PATH + "/games"))
+                .withRequestBody(containing("search \"witcher 3; limit 500\";")));
+    }
+
+    @Test
+    void saveGameTest() throws Exception {
+        stubIgdbGames("where id = 5001;", "wiremock/igdb_get_game_response.json");
+
+        MvcResult mvcResult = mockMvc.perform(post(GAMES_API_URL + "/{externalId}", 5001L)
+                        .param("gameStatus", GameStatus.PLAYING.name()))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String actualResponse = mvcResult.getResponse().getContentAsString();
+        String expectedResponse = readJsonFile(RESPONSE_FILES_PATH, "saveGame_response.json");
+
+        JSONAssert.assertEquals(expectedResponse, actualResponse, JSONCompareMode.LENIENT);
+        assertTrue(gameJpaRepository.findByIgdbId(5001L).isPresent());
+    }
+
+    @Test
+    void saveGameTest_shouldReturnNotFoundWhenMissingInIgdb() throws Exception {
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
+                .withRequestBody(containing("where id = 5005;"))
+                .willReturn(okJson("[]")));
+
+        mockMvc.perform(post(GAMES_API_URL + "/{externalId}", 5005L)
+                        .param("gameStatus", GameStatus.PLAYING.name()))
+                .andExpect(status().isNotFound());
+
+        assertFalse(gameJpaRepository.findByIgdbId(5005L).isPresent());
+    }
+
+    @Test
+    void syncGamesTest() throws Exception {
+        stubIgdbGames("where id = 1003;", "wiremock/igdb_sync_game_response.json");
+
+        MvcResult mvcResult = mockMvc.perform(patch("/api/sync/games")
+                        .param("status", "WISHLIST"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String actualResponse = mvcResult.getResponse().getContentAsString();
+        String expectedResponse = readJsonFile(RESPONSE_FILES_PATH, "syncGames_response.json");
+
+        JSONAssert.assertEquals(expectedResponse, actualResponse, JSONCompareMode.STRICT);
+        assertEquals("https://images.igdb.com/igdb/image/upload/t_1080p/co670h.jpg",
+                gameJpaRepository.findByIgdbId(1003L).orElseThrow().getImageUrl());
+    }
+
+    @Test
+    void syncShouldNotOverwriteConcurrentUserChangesNorUpdatedAt() {
+        stubIgdbGames("where id = 1003;", "wiremock/igdb_sync_game_response.json");
+        GameEntity entity = gameJpaRepository.findByIgdbId(1003L).orElseThrow();
+        Game staleSnapshot = gameMapper.mapGameEntityToGame(entity);
+
+        entity.setNotes("Edited while sync was running");
+        gameJpaRepository.save(entity);
+        OffsetDateTime updatedAtBeforeSync = gameJpaRepository.findById(entity.getId()).orElseThrow().getUpdatedAt();
+
+        gameSyncStrategy.sync(List.of(staleSnapshot));
+
+        GameEntity afterSync = gameJpaRepository.findById(entity.getId()).orElseThrow();
+        assertAll(
+                () -> assertEquals("Edited while sync was running", afterSync.getNotes()),
+                () -> assertEquals("https://images.igdb.com/igdb/image/upload/t_1080p/co670h.jpg", afterSync.getImageUrl()),
+                () -> assertTrue(updatedAtBeforeSync.isEqual(afterSync.getUpdatedAt()), "Sync must not bump updatedAt")
+        );
+    }
+
+    @Test
+    void databaseShouldRejectDuplicateIgdbId() {
+        GameEntity duplicate = createGame(1001L, "The Witcher 3 duplicate", GameStatus.BACKLOG, null, null, false);
+
+        assertThrows(DataIntegrityViolationException.class, () -> gameJpaRepository.saveAndFlush(duplicate));
+    }
+
+    @Test
+    void getGamesTest_invalidStatusShouldReturnBadRequest() throws Exception {
+        mockMvc.perform(get(GAMES_API_URL).param("status", "FOO"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Invalid status: FOO"));
+    }
+
+    @Test
+    void getGamesTest_negativePageShouldReturnBadRequest() throws Exception {
+        mockMvc.perform(get(GAMES_API_URL).param("page", "-1"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getGamesTest_invalidSortShouldReturnBadRequest() throws Exception {
+        mockMvc.perform(get(GAMES_API_URL).param("sortBy", "FOO"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void saveGameTest_igdbServerErrorShouldReturnBadGateway() throws Exception {
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
+                .willReturn(aResponse().withStatus(500)));
+
+        mockMvc.perform(post(GAMES_API_URL + "/{externalId}", 5001L))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.detail").value("External API call failed."));
+    }
+
+    @Test
+    void searchGamesTest_igdbTimeoutShouldReturnBadGateway() throws Exception {
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
+                .willReturn(aResponse()
+                        .withFixedDelay(3000)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("[]")));
+
+        mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "slow response"))
+                .andExpect(status().isBadGateway());
+    }
+
     // -- HELPERS --
+
+    private void stubIgdbGames(String queryFragment, String bodyFile) {
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
+                .withRequestBody(containing(queryFragment))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile(bodyFile)));
+    }
 
     private GameEntity createGame(Long igdbId, String title, GameStatus status, Double rating,
                                   LocalDate releaseDate, boolean favourite) {

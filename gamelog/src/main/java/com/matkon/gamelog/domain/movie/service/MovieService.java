@@ -63,6 +63,7 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     }
 
     @Override
+    @CacheEvict(value = "single_movie", allEntries = true)
     public SyncResult syncAllMovies() {
         return moviePersistencePort.syncAllMovies();
     }

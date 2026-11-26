@@ -29,7 +29,7 @@ public class IgdbInfoAdapter implements GameInfoPort {
                 search "%s";
                 fields id, name, release_dates.date, release_dates.status.name, release_dates.release_region, cover.image_id;
                 where version_parent = null;
-                """.formatted(title);
+                """.formatted(title.replace("\\", "").replace("\"", ""));
 
         IgdbGame[] response = restClient.post()
                 .uri("/games")

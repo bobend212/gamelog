@@ -23,5 +23,6 @@ public interface TVShowMapper {
     @Mapping(target = "seasons", ignore = true)
     @Mapping(target = "vodProviders", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "trackingType", ignore = true)
     void updateEntityFromDomain(TVShow domain, @MappingTarget TVShowEntity entity);
 }

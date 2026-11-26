@@ -1,0 +1,19 @@
+[
+  {
+    "id": 5001,
+    "name": "Hades II",
+    "release_dates": [
+      {
+        "date": 1758758400,
+        "status": {
+          "id": 6,
+          "name": "Full Release"
+        },
+        "release_region": 8
+      }
+    ],
+    "cover": {
+      "image_id": "co9h2k"
+    }
+  }
+]

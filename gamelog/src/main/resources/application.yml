@@ -19,6 +19,13 @@ spring:
   jackson:
     time-zone: Europe/Warsaw
     use-jackson2-defaults: true
+  http:
+    clients:
+      connect-timeout: 10s
+      read-timeout: 10s
+  cache:
+    caffeine:
+      spec: maximumSize=500,expireAfterWrite=1h
 
 server:
   port: 8080

@@ -7,17 +7,18 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @Setter
 class GameUpdateRequest {
-    private String platform;
+    private Optional<String> platform;
     private GameStatus status;
-    private Double rating;
-    private String notes;
-    private LocalDate completedAt;
-    private boolean favourite;
-    private Integer playTime;
+    private Optional<Double> rating;
+    private Optional<String> notes;
+    private Optional<LocalDate> completedAt;
+    private Boolean favourite;
+    private Optional<Integer> playTime;
 }

@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 @Slf4j
 @Component
@@ -94,13 +95,13 @@ class GamePersistencePortImpl implements GamePersistencePort {
         GameEntity existingGameEntity = gameJpaRepository.findById(id)
                 .orElseThrow(() -> new ItemNotFoundException("Game not found with id: " + id));
 
-        Optional.ofNullable(updateRequest.getPlatform()).ifPresent(existingGameEntity::setPlatform);
+        applyIfPresent(updateRequest.getPlatform(), existingGameEntity::setPlatform);
         Optional.ofNullable(updateRequest.getStatus()).ifPresent(existingGameEntity::setStatus);
-        Optional.ofNullable(updateRequest.getRating()).ifPresent(existingGameEntity::setRating);
-        Optional.ofNullable(updateRequest.getNotes()).ifPresent(existingGameEntity::setNotes);
-        Optional.ofNullable(updateRequest.getCompletedAt()).ifPresent(existingGameEntity::setCompletedAt);
+        applyIfPresent(updateRequest.getRating(), existingGameEntity::setRating);
+        applyIfPresent(updateRequest.getNotes(), existingGameEntity::setNotes);
+        applyIfPresent(updateRequest.getCompletedAt(), existingGameEntity::setCompletedAt);
         Optional.ofNullable(updateRequest.getFavourite()).ifPresent(existingGameEntity::setFavourite);
-        Optional.ofNullable(updateRequest.getPlayTime()).ifPresent(existingGameEntity::setPlayTime);
+        applyIfPresent(updateRequest.getPlayTime(), existingGameEntity::setPlayTime);
 
         return gameMapper.mapGameEntityToGame(existingGameEntity);
     }
@@ -151,4 +152,9 @@ class GamePersistencePortImpl implements GamePersistencePort {
         return new GameDetailsDto(game, externalDetails);
     }
 
+    private static <T> void applyIfPresent(Optional<T> value, Consumer<T> setter) {
+        if (value != null) {
+            setter.accept(value.orElse(null));
+        }
+    }
 }

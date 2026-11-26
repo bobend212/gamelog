@@ -99,6 +99,7 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
                 .orElseThrow(() -> new ItemNotFoundException("TV Show with ID '%s' not found in the database".formatted(tvShowId)));
 
         existingTVShow.setTrackingType(trackingType);
+        existingTVShow.setUpdatedAt(LocalDateTime.now());
     }
 
     @Override

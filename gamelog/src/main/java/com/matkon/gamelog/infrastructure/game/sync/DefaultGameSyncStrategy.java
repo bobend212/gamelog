@@ -7,7 +7,6 @@ import com.matkon.gamelog.domain.game.ports.out.GameInfoPort;
 import com.matkon.gamelog.domain.game.sync.FieldSyncStrategy;
 import com.matkon.gamelog.domain.game.sync.GameSyncStrategy;
 import com.matkon.gamelog.infrastructure.game.database.GameJpaRepository;
-import com.matkon.gamelog.infrastructure.game.database.GameMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -21,12 +20,10 @@ public class DefaultGameSyncStrategy implements GameSyncStrategy {
     private final GameInfoPort gameInfoPort;
     private final GameJpaRepository gameJpaRepository;
     private final List<FieldSyncStrategy> fieldSyncStrategies;
-    private final GameMapper gameMapper;
 
-    public DefaultGameSyncStrategy(GameInfoPort gameInfoPort, GameJpaRepository repository, GameMapper gameMapper) {
+    public DefaultGameSyncStrategy(GameInfoPort gameInfoPort, GameJpaRepository repository) {
         this.gameInfoPort = gameInfoPort;
         this.gameJpaRepository = repository;
-        this.gameMapper = gameMapper;
         this.fieldSyncStrategies = List.of(
                 new ReleaseDateSyncStrategy(),
                 new TitleSyncStrategy(),
@@ -56,7 +53,8 @@ public class DefaultGameSyncStrategy implements GameSyncStrategy {
 
             if (changed) {
                 log.info("Updating game: {}", localGame.getTitle());
-                gameJpaRepository.save(gameMapper.mapGameToGameEntity(localGame));
+                gameJpaRepository.updateSyncedFields(localGame.getId(), localGame.getTitle(),
+                        localGame.getReleaseDate(), localGame.getImageUrl());
                 updatedCount++;
             }
             counter++;

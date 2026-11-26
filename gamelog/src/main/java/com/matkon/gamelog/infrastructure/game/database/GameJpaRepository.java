@@ -6,10 +6,13 @@ import com.matkon.gamelog.domain.game.model.dashboard.YearCompletionStatDto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,6 +22,18 @@ public interface GameJpaRepository extends JpaRepository<GameEntity, Long> {
     Optional<GameEntity> findByIgdbId(Long igdbId);
 
     Optional<GameEntity> findById(Long id);
+
+    @Transactional
+    @Modifying
+    @Query("""
+            UPDATE GameEntity g
+            SET g.title = :title, g.releaseDate = :releaseDate, g.imageUrl = :imageUrl
+            WHERE g.id = :id
+            """)
+    int updateSyncedFields(@Param("id") Long id,
+                           @Param("title") String title,
+                           @Param("releaseDate") LocalDate releaseDate,
+                           @Param("imageUrl") String imageUrl);
 
     @Query("""
             SELECT g
