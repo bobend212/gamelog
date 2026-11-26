@@ -7,6 +7,7 @@ import com.matkon.gamelog.domain.game.model.GameStatus;
 import com.matkon.gamelog.domain.game.ports.out.GamePersistencePort;
 import com.matkon.gamelog.infrastructure.game.database.GameEntity;
 import com.matkon.gamelog.infrastructure.game.database.GameJpaRepository;
+import com.matkon.gamelog.infrastructure.integration.igdb.IgdbTokenService;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,6 +66,9 @@ class GameControllerTest {
 
     @Autowired
     GamePersistencePort gamePersistencePort;
+
+    @Autowired
+    IgdbTokenService igdbTokenService;
 
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
@@ -439,6 +443,68 @@ class GameControllerTest {
 
         mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "slow response"))
                 .andExpect(status().isBadGateway());
+    }
+
+    @Test
+    void igdbTokenShouldBeRequestedWithCredentialsInFormBody() {
+        igdbTokenService.invalidate(igdbTokenService.getValidToken());
+        wireMockServer.resetRequests();
+
+        assertEquals("test-token", igdbTokenService.getValidToken());
+
+        wireMockServer.verify(1, WireMock.postRequestedFor(urlEqualTo(IGDB_TOKEN_PATH))
+                .withHeader("Content-Type", containing("application/x-www-form-urlencoded"))
+                .withRequestBody(containing("client_secret=dummy-client-secret"))
+                .withRequestBody(containing("grant_type=client_credentials")));
+    }
+
+    @Test
+    void searchGamesTest_shouldRefreshTokenAndRetryOnceOnUnauthorized() throws Exception {
+        igdbTokenService.invalidate(igdbTokenService.getValidToken());
+        assertEquals("test-token", igdbTokenService.getValidToken());
+
+        wireMockServer.stubFor(WireMock.post(urlPathEqualTo(IGDB_TOKEN_PATH))
+                .willReturn(okJson("""
+                        {"access_token": "refreshed-token", "expires_in": 3600, "token_type": "bearer"}
+                        """)));
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
+                .withHeader("Authorization", WireMock.equalTo("Bearer test-token"))
+                .willReturn(aResponse().withStatus(401)));
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
+                .withHeader("Authorization", WireMock.equalTo("Bearer refreshed-token"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile("wiremock/igdb_search_games_response.json")));
+
+        mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "token refresh"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        wireMockServer.verify(2, WireMock.postRequestedFor(urlEqualTo(IGDB_API_PATH + "/games")));
+    }
+
+    @Test
+    void searchGamesTest_persistentUnauthorizedShouldReturnBadGatewayAfterOneRetry() throws Exception {
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
+                .willReturn(aResponse().withStatus(401)));
+
+        mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "always unauthorized"))
+                .andExpect(status().isBadGateway());
+
+        wireMockServer.verify(2, WireMock.postRequestedFor(urlEqualTo(IGDB_API_PATH + "/games")));
+    }
+
+    @Test
+    void searchGamesTest_invalidTokenResponseShouldReturnBadGateway() throws Exception {
+        igdbTokenService.invalidate(igdbTokenService.getValidToken());
+        wireMockServer.stubFor(WireMock.post(urlPathEqualTo(IGDB_TOKEN_PATH))
+                .willReturn(okJson("""
+                        {"token_type": "bearer"}
+                        """)));
+
+        mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "broken token"))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.detail").value("External API call failed."));
     }
 
     @Test

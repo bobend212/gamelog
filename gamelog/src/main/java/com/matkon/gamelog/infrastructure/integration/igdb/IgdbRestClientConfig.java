@@ -4,7 +4,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
@@ -31,8 +33,17 @@ public class IgdbRestClientConfig {
                 .requestInterceptor((request, body, execution) -> {
 
                     request.getHeaders().set(CLIENT_ID, properties.getClientId());
-                    request.getHeaders().set(AUTHORIZATION, BEARER_ + tokenService.getValidToken());
+                    String token = tokenService.getValidToken();
+                    request.getHeaders().set(AUTHORIZATION, BEARER_ + token);
 
+                    ClientHttpResponse response = execution.execute(request, body);
+                    if (!response.getStatusCode().isSameCodeAs(HttpStatus.UNAUTHORIZED)) {
+                        return response;
+                    }
+
+                    response.close();
+                    tokenService.invalidate(token);
+                    request.getHeaders().set(AUTHORIZATION, BEARER_ + tokenService.getValidToken());
                     return execution.execute(request, body);
                 })
                 .build();
