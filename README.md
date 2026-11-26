@@ -1,115 +1,140 @@
-# The Library (previously "Gamelog") 🎬 🎮
-> *A unified library management system for Movies, TV Shows, and Video Games.*
+# The Library 🎬 🎮
 
-[![Java](https://img.shields.io/badge/Java-21-orange?logo=java)](https://www.oracle.com/java/)
-[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.x-green?logo=springboot)](https://spring.io/projects/spring-boot)
-[![React](https://img.shields.io/badge/React-18-blue?logo=react)](https://reactjs.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql)](https://www.postgresql.org/)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker)](https://www.docker.com/)
+A personal tracker for **games**, **TV shows** and **movies** in one place.
 
-## 💡 Project Overview
-**The Library** is a custom full-stack solution designed to centralize media tracking, solving the challenge of fragmented watchlists by unifying **Game** progress and **TV Show** and **Movies** activity into one cohesive platform.
+[![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4-green?logo=springboot)](https://spring.io/projects/spring-boot)
+[![React](https://img.shields.io/badge/React-19-blue?logo=react)](https://react.dev/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?logo=postgresql)](https://www.postgresql.org/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)](https://docs.docker.com/compose/)
 
-This project is an architectural playground designed to master Hexagonal Architecture (Ports & Adapters) and related technologies. It features complex state management for granular tracking (seasons/episodes) and a hybrid synchronization strategy - persisting metadata locally for performance while manually syncing with external APIs (IGDB/TMDB) on demand to ensure data freshness.
+Full-stack app and a learning playground for **Hexagonal Architecture** (Ports & Adapters). Metadata comes from [IGDB](https://api-docs.igdb.com/) (games) and [TMDB](https://www.themoviedb.org/) (movies, TV shows), is stored locally and refreshed on demand.
 
-> ⚠️ This project is under active development. New features and technologies are being added regularly.
+> Work in progress. New features and technologies are added as the project evolves.
 
-> ⚠️ Designed as a continuous learning platform, this project is used to prototype new technologies, reinforce industry standards, and iteratively improve software design skills.
+## Contents
 
-## 🏗 Architecture & Design
-The backend is built with **Java 21** and **Spring Boot**, adhering to **Hexagonal Architecture (Ports and Adapters)** principles. This ensures that the core domain logic remains isolated from external concerns like database implementations and third-party APIs.
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Tests](#tests)
 
-- **Domain Layer:** Contains pure business logic and entities, independent of frameworks.
-- **Infrastructure Layer:** Handles database persistence (Spring Data JPA) and external API clients.
-- **API Layer:** Exposes RESTful endpoints, documented via OpenAPI/Swagger.
-- **Frontend:** A modern, responsive SPA built with **React** and **Material UI**.
+## Features
 
-## 🛠 Tech Stack
+| | Games | TV Shows | Movies |
+|---|---|---|---|
+| Search external API and add in one click | ✅ | ✅ | ✅ |
+| Status tracking | Wishlist, Backlog, Playing, Completed, Dropped, Online | Watching, Up-to-Date, Completed, On Hold, Dropped, Wishlist | Wishlist |
+| Ratings and notes | ✅ | Per season | - |
+| Progress per season / episode | - | ✅ | - |
+| VOD providers | - | ✅ | ✅ |
+| Dashboard | ✅ | ✅ | ✅ |
+| Metadata sync | ✅ | ✅ | ✅ |
 
-### Backend
-- **Language:** Java 21
-- **Framework:** Spring Boot 4 (Web, Data JPA)
-- **Database:** PostgreSQL
-- **Migration:** Flyway
-- **Testing:** JUnit 5, Mockito, TestContainers, WireMock, ArchUnit, JsonAssert
-- **Tools:** Maven, Docker, Lombok, MapStruct
+**Sync** refreshes titles, release dates, posters, episode counts and VOD providers from the external APIs. Your ratings and progress are never overwritten.
 
-### Frontend
-- **Framework:** React 18
-- **Styling:** Material UI (MUI)
-- **HTTP Client:** Axios
+## Screenshots
 
-## 🔌 External APIs
-This project aggregates real-time metadata from industry-standard public APIs.
-- **Games:** Data provided by [IGDB](https://api-docs.igdb.com/).
-- **Movies & TV:** Data provided by [The Movie Database (TMDB)](https://www.themoviedb.org/).
+| Games dashboard | Games library | TV show details |
+|---|---|---|
+| ![Games dashboard](screenshots/games/games-dashboard.png) | ![Games library](screenshots/games/games-library.png) | ![TV show details](screenshots/tv-shows/tv-shows-details.png) |
 
-> *Note: You will need your own API keys from these services to run the project locally.*
+## Architecture
 
-## ✨ Features
-- **Unified Search:** Seamlessly search across IGDB and TMDB databases in real-time.
-- **Granular Tracking:**
-    - **Games:** Track status (Playing, Completed, Wishlist, Dropped). Rate played games, add notes.
-    - **TV Shows:** Track progress by specific seasons and episodes. Check VOD providers. Rate completed TV Shows.
-    - **Movies:** Track and manage wishlist movies.
-- **Synchronization:** On-demand sync refreshes local metadata (titles, release dates, posters, episode counts, VOD providers) from the external APIs without touching your ratings or progress.
+```
+gamelog/                  backend (Spring Boot)
+└── com.matkon.gamelog
+    ├── api               REST controllers, request/response DTOs
+    ├── domain            pure business logic, no framework code
+    │   └── game | tvshow | movie
+    │       ├── model
+    │       ├── service   domain services
+    │       └── ports
+    │           ├── in    use cases called by the api layer
+    │           └── out   persistence and external API ports
+    ├── infrastructure    adapters: JPA repositories, IGDB/TMDB clients, config
+    └── common
+gamelog-frontend/         React SPA
+```
 
-## 🎨 UI Showcase
+- Controllers depend only on **use case** interfaces (`ports/in`).
+- The domain talks to the outside world only through **ports** (`ports/out`), implemented in `infrastructure`.
+- Layer rules are enforced by **ArchUnit** tests.
 
-### Home Page
-*The central navigation hub.*
-![Home Page View](screenshots/homepage.png)
+## Tech stack
 
-## Games
+| Area | Technologies |
+|---|---|
+| Backend | Java 21, Spring Boot 4 (Web MVC, Data JPA, Validation, Cache), Caffeine, MapStruct, Lombok |
+| Database | PostgreSQL, Flyway |
+| API docs | springdoc-openapi (Swagger UI) |
+| Frontend | React 19, React Router, Material UI 7, Axios, React Toastify |
+| Testing | JUnit 5, Mockito, Testcontainers, WireMock, ArchUnit |
+| Build / CI | Maven, Docker Compose, GitHub Actions |
 
-### Dashboard
-*The central hub showing your latest gaming activity, wishlist games and library overview.*
-![Games Dashboard View](screenshots/games/games-dashboard.png)
+## Getting started
 
-### Library
-*Features include a paginated grid view of game cards, status-based filtering and a search bar for quick lookup. User can also edit game logs or remove entries directly from this interface to keep their library up to date.*
-![Games Library View](screenshots/games/games-library.png)
+### Prerequisites
 
-### Sync
-*Users can select specific status from a list and trigger a manual sync to update metadata (e.g. release date) from external API. The results are displayed immediately after completion.*
-![Games Sync View](screenshots/games/games-sync.png)
+- Docker with Docker Compose
+- IGDB credentials: Twitch **Client ID** and **Client Secret** ([how to get them](https://api-docs.igdb.com/#account-creation))
+- TMDB **API Read Access Token** ([settings](https://www.themoviedb.org/settings/api))
 
-### Search
-*A search interface that queries external public API. User can perform one-click actions to instantly add titles to their gamelog or wishlist.*
-![Games Search View](screenshots/games/games-search.png)
+### 1. Create `gamelog/.env`
 
-## TV Shows
+```env
+POSTGRES_USER=library
+POSTGRES_PASSWORD=library
 
-### Dashboard
-*A centralized TV show dashboard featuring search functionality and status-based filtering (Watching, Up-to-Date, Completed, On Hold, Dropped, Wishlist) to organize and track viewing progress.*
-![TV Shows Dashboard View](screenshots/tv-shows/tv-shows-dashboard.png)
+TMDB_API_URL=https://api.themoviedb.org/3
+TMDB_API_KEY=<tmdb-read-access-token>
 
-### Details
-*A deep-dive view for individual series. Users can update tracking status, rate seasons, and manually set watched counts to keep their progress bar accurate. The page also displays a "Next Episode" countdown and available VOD streaming providers.*
-![TV Shows Details View](screenshots/tv-shows/tv-shows-details.png)
+IGDB_API_URL=https://api.igdb.com/v4
+IGDB_AUTH_TOKEN_URL=https://id.twitch.tv/oauth2/token
+IGDB_CLIENT_ID=<twitch-client-id>
+IGDB_CLIENT_SECRET=<twitch-client-secret>
+```
 
-### Sync
-*Users can select specific tracking types (e.g., "Watching", "Wishlist") to target for updates. The system then pulls the latest data from external APIs and displays a real-time summary of the sync results, including which records were successfully updated.*
-![TV Shows Sync View](screenshots/tv-shows/tv-shows-sync.png)
+### 2. Run
 
-### Search
-*The central discovery hub for finding new TV shows. This interface queries the API in real-time, allowing users to browse results and instantly add a series to their personal library or wishlist.*
-![TV Shows Search View](screenshots/tv-shows/tv-shows-search.png)
+```bash
+cd gamelog
+docker volume create gamelog_pgdata
+docker compose up --build
+```
 
-## Movies
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:3000 |
+| Backend | http://localhost:8080 |
+| Swagger UI | http://localhost:8080/swagger-ui.html |
 
-### Dashboard
-*A centralized Movies dashboard featuring search functionality.*
-![Movies Dashboard View](screenshots/movies/movies-dashboard.png)
+The database schema is created by Flyway on first start.
 
-### Details
-*A comprehensive overview for individual films. This page displays key metadata, lists available VOD streaming services, and features a manual sync button to ensure release dates are always up to date with external API.*
-![Movies Details View](screenshots/movies/movies-details.png)
+### Run without Docker
 
-### Sync
-*A streamlined interface for refreshing all movie metadata. Users can trigger a one-click bulk synchronization with the API to update release dates, and other information across their entire movies-to-watch library.*
-![Movies Sync View](screenshots/movies/movies-sync.png)
+Backend (needs PostgreSQL on `localhost:5432` with database `thelibrarydb`, plus the variables from `.env` and `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD`):
 
-### Search
-*A search interface powered by the TMDB API. Users can search for films by title, view quick result cards, and instantly add movies to their 'Wishlist' for future viewing with a single click.*
-![Movies Search View](screenshots/movies/movies-search.png)
+```bash
+cd gamelog
+./mvnw spring-boot:run
+```
+
+Frontend (uses `http://localhost:8080` by default, override with `REACT_APP_API_URL`):
+
+```bash
+cd gamelog-frontend
+npm install
+npm start
+```
+
+## Tests
+
+```bash
+cd gamelog
+./mvnw test
+```
+
+Integration tests use Testcontainers, so Docker must be running. GitHub Actions runs the test suite on every push to `master`.
