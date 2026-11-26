@@ -4,12 +4,12 @@ import com.github.tomakehurst.wiremock.client.WireMock;
 import com.matkon.gamelog.IntegrationTest;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
-import com.matkon.gamelog.domain.tvshow.sync.TVShowSyncStrategy;
+import com.matkon.gamelog.domain.tvshow.ports.out.TVShowPersistencePort;
 import com.matkon.gamelog.infrastructure.movie.database.MovieEntity;
 import com.matkon.gamelog.infrastructure.movie.database.MovieJpaRepository;
+import com.matkon.gamelog.infrastructure.tvshow.database.SeasonEntity;
 import com.matkon.gamelog.infrastructure.tvshow.database.TVShowEntity;
 import com.matkon.gamelog.infrastructure.tvshow.database.TVShowJpaRepository;
-import com.matkon.gamelog.infrastructure.tvshow.database.TVShowMapper;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,11 +21,14 @@ import org.springframework.cache.caffeine.CaffeineCacheManager;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
-import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -58,13 +61,7 @@ class SyncTest {
     TVShowJpaRepository tvShowJpaRepository;
 
     @Autowired
-    TVShowMapper tvShowMapper;
-
-    @Autowired
-    TVShowSyncStrategy tvShowSyncStrategy;
-
-    @Autowired
-    TransactionTemplate transactionTemplate;
+    TVShowPersistencePort tvShowPersistencePort;
 
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
@@ -146,7 +143,7 @@ class SyncTest {
     }
 
     @Test
-    void syncTVShows_shouldNotOverwriteConcurrentTrackingTypeNorUpdatedAt() {
+    void updateSyncedData_shouldNotOverwriteConcurrentTrackingTypeNorUpdatedAt() {
         LocalDateTime updatedAt = LocalDateTime.of(2020, 1, 1, 10, 0);
         TVShowEntity entity = new TVShowEntity();
         entity.setTmdbId(1399L);
@@ -155,24 +152,71 @@ class SyncTest {
         entity.setUpdatedAt(updatedAt);
         Long id = tvShowJpaRepository.save(entity).getId();
 
-        TVShow staleSnapshot = tvShowMapper.mapTVShowEntityToTVShow(tvShowJpaRepository.findById(id).orElseThrow());
+        TVShow staleSnapshot = tvShowPersistencePort.findById(id).orElseThrow();
 
         TVShowEntity userEdit = tvShowJpaRepository.findById(id).orElseThrow();
         userEdit.setTrackingType(TrackingType.COMPLETED);
         tvShowJpaRepository.save(userEdit);
 
-        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1399"))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBodyFile("wiremock/tmdb_tv_show_sync_response.json")));
-
-        transactionTemplate.executeWithoutResult(status -> tvShowSyncStrategy.sync(List.of(staleSnapshot)));
+        staleSnapshot.setName("Game of Thrones");
+        tvShowPersistencePort.updateSyncedData(staleSnapshot);
 
         TVShowEntity afterSync = tvShowJpaRepository.findById(id).orElseThrow();
         assertAll(
                 () -> assertEquals("Game of Thrones", afterSync.getName()),
                 () -> assertEquals(TrackingType.COMPLETED, afterSync.getTrackingType()),
                 () -> assertEquals(updatedAt, afterSync.getUpdatedAt())
+        );
+    }
+
+    @Test
+    void syncTVShows_shouldMergeSeasonsAndKeepUserProgress() throws Exception {
+        LocalDateTime updatedAt = LocalDateTime.of(2020, 1, 1, 10, 0);
+        TVShowEntity tvShow = new TVShowEntity();
+        tvShow.setTmdbId(1396L);
+        tvShow.setName("Breaking Bad");
+        tvShow.setPosterPath("/ggFHVNu6YYI5L9pCfOacjizRGt.jpg");
+        tvShow.setStatus("Ended");
+        tvShow.setFirstAirDate(LocalDate.of(2008, 1, 20));
+        tvShow.setLastAirDate(LocalDate.of(2013, 9, 29));
+        tvShow.setNumberOfEpisodes(7);
+        tvShow.setNumberOfSeasons(1);
+        tvShow.setTrackingType(TrackingType.WATCHING);
+        tvShow.setUpdatedAt(updatedAt);
+        tvShow.getVodProviders().add("/netflix.jpg;Netflix");
+        SeasonEntity firstSeason = new SeasonEntity();
+        firstSeason.setName("Season 1");
+        firstSeason.setSeasonNumber(1);
+        firstSeason.setAirDate(LocalDate.of(2008, 1, 20));
+        firstSeason.setEpisodeCount(6);
+        firstSeason.setWatchedCount(5);
+        firstSeason.setRating(4.0);
+        tvShow.addSeason(firstSeason);
+        Long id = tvShowJpaRepository.save(tvShow).getId();
+
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1396"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile("wiremock/tmdb_tv_show_with_seasons_response.json")));
+
+        mockMvc.perform(patch("/api/sync/tv-shows").param("trackingType", "WATCHING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itemsUpdated").value(1))
+                .andExpect(jsonPath("$.fieldChanges.length()").value(4))
+                .andExpect(jsonPath("$.fieldChanges[?(@.title == 'Breaking Bad - Season: 1')].fieldName").value("No. of episodes"))
+                .andExpect(jsonPath("$.fieldChanges[?(@.fieldName == 'Season 2')].title").value("Breaking Bad - New Season"));
+
+        TVShowEntity afterSync = tvShowJpaRepository.findById(id).orElseThrow();
+        Map<Integer, SeasonEntity> seasons = afterSync.getSeasons().stream()
+                .collect(Collectors.toMap(SeasonEntity::getSeasonNumber, Function.identity()));
+        assertAll(
+                () -> assertEquals(20, afterSync.getNumberOfEpisodes()),
+                () -> assertEquals(updatedAt, afterSync.getUpdatedAt()),
+                () -> assertEquals(Set.of(1, 2), seasons.keySet()),
+                () -> assertEquals(7, seasons.get(1).getEpisodeCount()),
+                () -> assertEquals(5, seasons.get(1).getWatchedCount()),
+                () -> assertEquals(4.0, seasons.get(1).getRating()),
+                () -> assertEquals(13, seasons.get(2).getEpisodeCount())
         );
     }
 

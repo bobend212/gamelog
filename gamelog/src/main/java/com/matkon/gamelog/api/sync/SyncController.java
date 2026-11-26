@@ -2,9 +2,10 @@ package com.matkon.gamelog.api.sync;
 
 import com.matkon.gamelog.domain.game.model.GameStatus;
 import com.matkon.gamelog.domain.game.ports.in.SyncGamesUseCase;
-import com.matkon.gamelog.domain.movie.service.MovieService;
+import com.matkon.gamelog.domain.movie.ports.in.SyncAllMoviesUseCase;
+import com.matkon.gamelog.domain.movie.ports.in.SyncSingleMovieUseCase;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
-import com.matkon.gamelog.domain.tvshow.service.TVShowService;
+import com.matkon.gamelog.domain.tvshow.ports.in.SyncTVShowsUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import lombok.AllArgsConstructor;
@@ -24,8 +25,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class SyncController {
 
     private final SyncGamesUseCase syncGamesUseCase;
-    private final MovieService movieService;
-    private final TVShowService tvShowService;
+    private final SyncAllMoviesUseCase syncAllMoviesUseCase;
+    private final SyncSingleMovieUseCase syncSingleMovieUseCase;
+    private final SyncTVShowsUseCase syncTVShowsUseCase;
     private final SyncApiMapper syncApiMapper;
 
     @PatchMapping("/games")
@@ -43,7 +45,7 @@ public class SyncController {
     public ResponseEntity<SyncResponse> syncMovies() {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(syncApiMapper.mapSyncResultToSyncResponse(
-                        movieService.syncAllMovies()));
+                        syncAllMoviesUseCase.syncAllMovies()));
     }
 
     @PatchMapping("/movies/{movieId}")
@@ -52,7 +54,7 @@ public class SyncController {
     public ResponseEntity<SyncResponse> syncSingleMovie(@PathVariable Long movieId) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(syncApiMapper.mapSyncResultToSyncResponse(
-                        movieService.syncSingleMovie(movieId)));
+                        syncSingleMovieUseCase.syncSingleMovie(movieId)));
     }
 
     @PatchMapping("/tv-shows")
@@ -61,6 +63,6 @@ public class SyncController {
     public ResponseEntity<SyncResponse> syncTVShows(@RequestParam(defaultValue = "WATCHING") TrackingType trackingType) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(syncApiMapper.mapSyncResultToSyncResponse(
-                        tvShowService.syncTVShowsByTrackingType(trackingType)));
+                        syncTVShowsUseCase.syncTVShowsByTrackingType(trackingType)));
     }
 }

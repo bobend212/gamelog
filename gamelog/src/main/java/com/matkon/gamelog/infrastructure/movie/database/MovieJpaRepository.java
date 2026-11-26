@@ -21,6 +21,8 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
 
     Optional<MovieEntity> findByTmdbId(Long tmdbId);
 
+    boolean existsByTmdbId(Long tmdbId);
+
     @EntityGraph(attributePaths = {"genres", "vodProviders"})
     @Query(
             value = """

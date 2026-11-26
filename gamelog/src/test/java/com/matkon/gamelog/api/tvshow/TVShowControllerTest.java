@@ -126,6 +126,18 @@ class TVShowControllerTest {
     }
 
     @Test
+    void seasonEndpoints_invalidValuesShouldReturnBadRequest() throws Exception {
+        Long seasonId = tvShowJpaRepository.findById(tvShowId).orElseThrow().getSeasons().iterator().next().getId();
+
+        mockMvc.perform(patch(TV_SHOWS_API_URL + "/season/{seasonId}/rate", seasonId).param("rating", "11"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(patch(TV_SHOWS_API_URL + "/season/{seasonId}/watched", seasonId).param("count", "-1"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("size", "1000"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void saveTVShowTest_shouldFetchDetailsAndVodProvidersInSingleRequest() throws Exception {
         wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1399"))
                 .withQueryParam("append_to_response", WireMock.equalTo("watch/providers"))

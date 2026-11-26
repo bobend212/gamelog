@@ -9,6 +9,7 @@ import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbMovieInfoDto;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbMovieSaveDto;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbMovieSearchResponse;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbTVShowSaveDto;
+import com.matkon.gamelog.infrastructure.common.ParallelFetcher;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbTVShowSearchResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
@@ -18,8 +19,10 @@ import tools.jackson.databind.JsonNode;
 import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Component
@@ -102,7 +105,11 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
     }
 
     @Override
-    public Set<String> getMovieVodProviders(Long tmdbId) {
+    public Map<Long, Set<String>> getMovieVodProviders(Collection<Long> tmdbIds) {
+        return ParallelFetcher.fetchAll(tmdbIds, this::fetchMovieVodProviders);
+    }
+
+    private Set<String> fetchMovieVodProviders(Long tmdbId) {
         JsonNode response = restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/movie/" + tmdbId + "/watch/providers")
@@ -221,5 +228,10 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
         TVShow tvShow = tmdbMapper.mapTmdbTVShowSaveDtoToTVShow(response);
         tvShow.setVodProviders(extractVodProviders(response.getWatchProviders()));
         return tvShow;
+    }
+
+    @Override
+    public Map<Long, TVShow> getTVShowsDetails(Collection<Long> tmdbIds) {
+        return ParallelFetcher.fetchAll(tmdbIds, this::getSaveTVShowDetails);
     }
 }

@@ -1,91 +1,59 @@
 package com.matkon.gamelog.infrastructure.movie.database;
 
-import com.matkon.gamelog.common.exception.ItemAlreadyExistsException;
-import com.matkon.gamelog.common.exception.ItemNotFoundException;
-import com.matkon.gamelog.domain.common.sync.SyncResult;
+import com.matkon.gamelog.domain.common.model.PageResult;
 import com.matkon.gamelog.domain.movie.model.Movie;
-import com.matkon.gamelog.domain.movie.ports.out.MovieInfoPort;
 import com.matkon.gamelog.domain.movie.ports.out.MoviePersistencePort;
-import com.matkon.gamelog.domain.movie.sync.MovieSyncContext;
-import com.matkon.gamelog.domain.movie.sync.MovieSyncStrategy;
+import com.matkon.gamelog.infrastructure.common.PageResults;
 import lombok.AllArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
 
-@Slf4j
 @Component
 @AllArgsConstructor
 public class MoviePersistencePortImpl implements MoviePersistencePort {
 
     private final MovieJpaRepository movieJpaRepository;
     private final MovieMapper movieMapper;
-    private final MovieInfoPort movieInfoPort;
-    private final List<MovieSyncStrategy> syncStrategies;
 
     @Override
-    public Page<Movie> getMovies(int page, int size, String search) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<MovieEntity> movies = movieJpaRepository.findMovies(pageable, search);
-        return movies.map(movieMapper::mapMovieEntityToMovie);
+    public PageResult<Movie> findMovies(int page, int size, String search) {
+        return PageResults.from(
+                movieJpaRepository.findMovies(PageRequest.of(page, size), search),
+                movieMapper::mapMovieEntityToMovie);
     }
 
     @Override
-    public Movie getSingleMovie(Long id) {
-        Optional<MovieEntity> movieOpt = movieJpaRepository.findById(id);
-        MovieEntity movieEntity = movieOpt.orElseThrow(() ->
-                new ItemNotFoundException("Movie with ID '%s' not found in the database".formatted(id)));
-
-        Movie movie = movieMapper.mapMovieEntityToMovie(movieEntity);
-
-        return movieInfoPort.getSingleMovieDetails(movie);
+    public Optional<Movie> findById(Long id) {
+        return movieJpaRepository.findById(id).map(movieMapper::mapMovieEntityToMovie);
     }
 
     @Override
-    public void deleteMovie(Long movieId) {
-        if (!movieJpaRepository.existsById(movieId)) {
-            throw new ItemNotFoundException("Movie with ID '%s' not found in the database".formatted(movieId));
-        }
-        movieJpaRepository.deleteById(movieId);
+    public List<Movie> findAll() {
+        return movieJpaRepository.findAll().stream()
+                .map(movieMapper::mapMovieEntityToMovie)
+                .toList();
     }
 
     @Override
-    public Movie saveMovie(Long tmdbId) {
-        movieJpaRepository.findByTmdbId(tmdbId)
-                .ifPresent(movie -> {
-                    throw new ItemAlreadyExistsException(tmdbId);
-                });
-
-        Movie movie = Optional.ofNullable(movieInfoPort.getSaveMovieDetails(tmdbId))
-                .orElseThrow(() -> new ItemNotFoundException(
-                        "Movie with ID '%s' not found in external API".formatted(tmdbId)));
-
-        MovieEntity savedMovie = movieJpaRepository.save(movieMapper.mapMovieToMovieEntity(movie));
-
-        return movieMapper.mapMovieEntityToMovie(savedMovie);
+    public boolean existsById(Long id) {
+        return movieJpaRepository.existsById(id);
     }
 
     @Override
-    public SyncResult syncSingleMovie(Long movieId) {
-        MovieSyncContext context = MovieSyncContext.singleMovie(movieId);
-        return findSyncStrategy(context).sync(context);
+    public boolean existsByTmdbId(Long tmdbId) {
+        return movieJpaRepository.existsByTmdbId(tmdbId);
     }
 
     @Override
-    public SyncResult syncAllMovies() {
-        MovieSyncContext context = MovieSyncContext.allMovies();
-        return findSyncStrategy(context).sync(context);
+    public Movie save(Movie movie) {
+        return movieMapper.mapMovieEntityToMovie(movieJpaRepository.save(movieMapper.mapMovieToMovieEntity(movie)));
     }
 
-    private MovieSyncStrategy findSyncStrategy(MovieSyncContext context) {
-        return syncStrategies.stream()
-                .filter(s -> s.supports(context))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("No strategy found for sync movies context"));
+    @Override
+    public void deleteById(Long id) {
+        movieJpaRepository.deleteById(id);
     }
 }

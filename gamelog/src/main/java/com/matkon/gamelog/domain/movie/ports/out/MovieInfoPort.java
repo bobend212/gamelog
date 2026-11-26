@@ -2,7 +2,9 @@ package com.matkon.gamelog.domain.movie.ports.out;
 
 import com.matkon.gamelog.domain.movie.model.Movie;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public interface MovieInfoPort {
@@ -13,5 +15,5 @@ public interface MovieInfoPort {
 
     Movie getSaveMovieDetails(Long tmdbId);
 
-    Set<String> getMovieVodProviders(Long tmdbId);
+    Map<Long, Set<String>> getMovieVodProviders(Collection<Long> tmdbIds);
 }

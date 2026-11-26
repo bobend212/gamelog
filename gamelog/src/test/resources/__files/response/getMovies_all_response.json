@@ -57,29 +57,8 @@
       ]
     }
   ],
-  "pageable": {
-    "pageNumber": 0,
-    "pageSize": 10,
-    "sort": {
-      "empty": true,
-      "sorted": false,
-      "unsorted": true
-    },
-    "offset": 0,
-    "paged": true,
-    "unpaged": false
-  },
-  "last": true,
-  "totalElements": 4,
-  "totalPages": 1,
+  "page": 0,
   "size": 10,
-  "number": 0,
-  "sort": {
-    "empty": true,
-    "sorted": false,
-    "unsorted": true
-  },
-  "numberOfElements": 4,
-  "first": true,
-  "empty": false
+  "totalElements": 4,
+  "totalPages": 1
 }

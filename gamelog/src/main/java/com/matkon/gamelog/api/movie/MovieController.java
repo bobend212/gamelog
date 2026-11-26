@@ -1,11 +1,17 @@
 package com.matkon.gamelog.api.movie;
 
-import com.matkon.gamelog.domain.movie.service.MovieService;
+import com.matkon.gamelog.api.common.PageResponse;
+import com.matkon.gamelog.domain.movie.ports.in.DeleteMovieUseCase;
+import com.matkon.gamelog.domain.movie.ports.in.GetMoviesUseCase;
+import com.matkon.gamelog.domain.movie.ports.in.GetSingleMovieUseCase;
+import com.matkon.gamelog.domain.movie.ports.in.SaveMovieUseCase;
+import com.matkon.gamelog.domain.movie.ports.in.SearchMoviesUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.AllArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -25,19 +31,24 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class MovieController {
 
-    private final MovieService movieService;
+    private final GetMoviesUseCase getMoviesUseCase;
+    private final GetSingleMovieUseCase getSingleMovieUseCase;
+    private final SearchMoviesUseCase searchMoviesUseCase;
+    private final SaveMovieUseCase saveMovieUseCase;
+    private final DeleteMovieUseCase deleteMovieUseCase;
     private final MovieApiMapper movieApiMapper;
 
     @GetMapping()
     @Operation(summary = "Get ALL movies - with search by title, originalTitle and genres")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved")
-    public ResponseEntity<Page<MovieListResponse>> getMovies(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
+    public ResponseEntity<PageResponse<MovieListResponse>> getMovies(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "") String search) {
         return ResponseEntity.status(HttpStatus.OK)
-                .body(movieService.getMovies(page, size, search)
-                        .map(movieApiMapper::mapMovieToMovieListResponse));
+                .body(PageResponse.from(
+                        getMoviesUseCase.getMovies(page, size, search),
+                        movieApiMapper::mapMovieToMovieListResponse));
     }
 
     @GetMapping("/{id}")
@@ -47,7 +58,7 @@ public class MovieController {
 
         return ResponseEntity.status(HttpStatus.OK)
                 .body(movieApiMapper.mapMovieToMovieResponse(
-                        movieService.getSingleMovie(id)));
+                        getSingleMovieUseCase.getSingleMovie(id)));
     }
 
     @GetMapping("/search")
@@ -58,7 +69,7 @@ public class MovieController {
     })
     public ResponseEntity<List<MovieSearchResponse>> searchMovies(@RequestParam String query) {
         return ResponseEntity.status(HttpStatus.OK)
-                .body(movieService.searchMovies(query)
+                .body(searchMoviesUseCase.searchMovies(query)
                         .stream().map(movieApiMapper::mapMovieToMovieSearchResponse).toList());
     }
 
@@ -72,7 +83,7 @@ public class MovieController {
     public ResponseEntity<MovieResponse> saveMovie(@PathVariable Long tmdbId) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(movieApiMapper.mapMovieToMovieResponse(
-                        movieService.saveMovie(tmdbId)));
+                        saveMovieUseCase.saveMovie(tmdbId)));
     }
 
     @DeleteMapping("/{movieId}")
@@ -82,7 +93,7 @@ public class MovieController {
             @ApiResponse(responseCode = "404", description = "Not found - The movie was not found.")
     })
     public ResponseEntity<Void> deleteMovie(@PathVariable Long movieId) {
-        movieService.deleteMovie(movieId);
+        deleteMovieUseCase.deleteMovie(movieId);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }

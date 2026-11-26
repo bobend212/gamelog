@@ -232,6 +232,12 @@ class MovieControllerTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void getMoviesTest_tooLargePageSizeShouldReturnBadRequest() throws Exception {
+        mockMvc.perform(get(MOVIES_API_URL).param("size", "1000"))
+                .andExpect(status().isBadRequest());
+    }
+
     // -- HELPERS --
 
     private MovieEntity createMovie(Long tmdbId, String title, String originalTitle,

@@ -23,6 +23,8 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
 
     Optional<TVShowEntity> findByTmdbId(Long tmdbId);
 
+    boolean existsByTmdbId(Long tmdbId);
+
     @EntityGraph(attributePaths = {"seasons", "vodProviders"})
     List<TVShowEntity> findByTrackingType(TrackingType trackingType);
 

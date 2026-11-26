@@ -1,0 +1,42 @@
+{
+  "id": 1396,
+  "name": "Breaking Bad",
+  "poster_path": "/ggFHVNu6YYI5L9pCfOacjizRGt.jpg",
+  "status": "Ended",
+  "first_air_date": "2008-01-20",
+  "last_air_date": "2013-09-29",
+  "number_of_episodes": 20,
+  "number_of_seasons": 2,
+  "seasons": [
+    {
+      "name": "Specials",
+      "season_number": 0,
+      "air_date": "2009-02-17",
+      "episode_count": 3
+    },
+    {
+      "name": "Season 1",
+      "season_number": 1,
+      "air_date": "2008-01-20",
+      "episode_count": 7
+    },
+    {
+      "name": "Season 2",
+      "season_number": 2,
+      "air_date": "2009-03-08",
+      "episode_count": 13
+    }
+  ],
+  "watch/providers": {
+    "results": {
+      "PL": {
+        "flatrate": [
+          {
+            "logo_path": "/netflix.jpg",
+            "provider_name": "Netflix"
+          }
+        ]
+      }
+    }
+  }
+}

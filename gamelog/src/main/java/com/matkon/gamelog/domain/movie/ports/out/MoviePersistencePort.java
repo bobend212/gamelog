@@ -1,20 +1,24 @@
 package com.matkon.gamelog.domain.movie.ports.out;
 
-import com.matkon.gamelog.domain.common.sync.SyncResult;
+import com.matkon.gamelog.domain.common.model.PageResult;
 import com.matkon.gamelog.domain.movie.model.Movie;
-import org.springframework.data.domain.Page;
+
+import java.util.List;
+import java.util.Optional;
 
 public interface MoviePersistencePort {
 
-    Page<Movie> getMovies(int page, int size, String search);
+    PageResult<Movie> findMovies(int page, int size, String search);
 
-    Movie getSingleMovie(Long id);
+    Optional<Movie> findById(Long id);
 
-    void deleteMovie(Long movieId);
+    List<Movie> findAll();
 
-    Movie saveMovie(Long tmdbId);
+    boolean existsById(Long id);
 
-    SyncResult syncSingleMovie(Long movieId);
+    boolean existsByTmdbId(Long tmdbId);
 
-    SyncResult syncAllMovies();
+    Movie save(Movie movie);
+
+    void deleteById(Long id);
 }
