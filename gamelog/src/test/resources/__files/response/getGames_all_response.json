@@ -6,7 +6,7 @@
     "platform" : "PC",
     "favourite" : false,
     "completedAt" : null,
-    "rawgId" : 1002,
+    "igdbId" : 1002,
     "title" : "Cyberpunk 2077",
     "releaseDate" : "2020-12-10",
     "imageUrl" : "https://example.com/cyberpunk-2077.jpg"
@@ -17,7 +17,7 @@
     "platform" : "PC",
     "favourite" : false,
     "completedAt" : null,
-    "rawgId" : 1004,
+    "igdbId" : 1004,
     "title" : "Elden Ring",
     "releaseDate" : "2022-02-25",
     "imageUrl" : "https://example.com/elden-ring.jpg"
@@ -28,7 +28,7 @@
     "platform" : "PC",
     "favourite" : false,
     "completedAt" : null,
-    "rawgId" : 1003,
+    "igdbId" : 1003,
     "title" : "Baldur's Gate 3",
     "releaseDate" : "2023-08-03",
     "imageUrl" : "https://example.com/baldur's-gate-3.jpg"
@@ -39,7 +39,7 @@
     "platform" : "PC",
     "favourite" : true,
     "completedAt" : null,
-    "rawgId" : 1001,
+    "igdbId" : 1001,
     "title" : "The Witcher 3",
     "releaseDate" : "2015-05-19",
     "imageUrl" : "https://example.com/the-witcher-3.jpg"

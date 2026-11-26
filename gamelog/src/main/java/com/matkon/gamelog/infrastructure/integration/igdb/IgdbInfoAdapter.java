@@ -6,7 +6,6 @@ import com.matkon.gamelog.domain.game.ports.out.GameInfoPort;
 import com.matkon.gamelog.infrastructure.integration.igdb.dto.IgdbGame;
 import com.matkon.gamelog.infrastructure.integration.igdb.dto.IgdbGameDetails;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -14,7 +13,6 @@ import java.util.Arrays;
 import java.util.List;
 
 @Component
-@Primary
 public class IgdbInfoAdapter implements GameInfoPort {
 
     private final RestClient restClient;
@@ -93,25 +91,5 @@ public class IgdbInfoAdapter implements GameInfoPort {
         }
 
         return mapper.mapIgdbGameDetailsDtoToGameDetails(response[0]);
-    }
-
-    public Game getGameById(Long igdbId) {
-
-        String query = """
-                fields id, name, first_release_date, cover.image_id;
-                where id = %d;
-                """.formatted(igdbId);
-
-        IgdbGame[] response = restClient.post()
-                .uri("/games")
-                .body(query)
-                .retrieve()
-                .body(IgdbGame[].class);
-
-        if (response == null || response.length == 0) {
-            return null;
-        }
-
-        return mapper.mapIgdbGameResponseToGameForMatcher(response[0]);
     }
 }

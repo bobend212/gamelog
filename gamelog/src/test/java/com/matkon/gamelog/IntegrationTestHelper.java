@@ -28,7 +28,6 @@ public final class IntegrationTestHelper {
 
     @DynamicPropertySource
     public static void wiremockProperties(DynamicPropertyRegistry registry) {
-        registry.add("rawg.api.url", () -> "http://localhost:" + wireMockServer.port() + "/api");
         registry.add("tmdb.api.url", () -> "http://localhost:" + wireMockServer.port());
     }
 

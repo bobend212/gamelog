@@ -19,7 +19,6 @@ CREATE SEQUENCE series_seq
 -- Create games table
 CREATE TABLE games (
     id BIGSERIAL PRIMARY KEY,
-    rawg_id BIGINT UNIQUE,
     title VARCHAR(255) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'BACKLOG',
     rating DOUBLE PRECISION,
@@ -98,7 +97,6 @@ CREATE TABLE tvseries_vod_providers (
 
 -- Create indexes for performance
 CREATE INDEX idx_games_status ON games(status);
-CREATE INDEX idx_games_rawg_id ON games(rawg_id);
 CREATE INDEX idx_games_title ON games(title);
 CREATE INDEX idx_games_updated_at ON games(updated_at);
 CREATE INDEX idx_movies_tmdb_id ON movies(tmdb_id);

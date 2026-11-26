@@ -10,7 +10,7 @@
 ## 💡 Project Overview
 **The Library** is a custom full-stack solution designed to centralize media tracking, solving the challenge of fragmented watchlists by unifying **Game** progress and **TV Show** and **Movies** activity into one cohesive platform.
 
-This project is an architectural playground designed to master Hexagonal Architecture (Ports & Adapters) and related technologies. It features complex state management for granular tracking (seasons/episodes) and a hybrid synchronization strategy—persisting metadata locally for performance while manually syncing with external APIs (RAWG/TMDB) on demand to ensure data freshness.
+This project is an architectural playground designed to master Hexagonal Architecture (Ports & Adapters) and related technologies. It features complex state management for granular tracking (seasons/episodes) and a hybrid synchronization strategy - persisting metadata locally for performance while manually syncing with external APIs (IGDB/TMDB) on demand to ensure data freshness.
 
 > ⚠️ This project is under active development. New features and technologies are being added regularly.
 
@@ -41,13 +41,13 @@ The backend is built with **Java 17** and **Spring Boot**, adhering to **Hexagon
 
 ## 🔌 External APIs
 This project aggregates real-time metadata from industry-standard public APIs.
-- **Games:** Data provided by [RAWG Video Games Database](https://rawg.io/apidocs).
+- **Games:** Data provided by [IGDB](https://api-docs.igdb.com/).
 - **Movies & TV:** Data provided by [The Movie Database (TMDB)](https://www.themoviedb.org/).
 
 > *Note: You will need your own API keys from these services to run the project locally.*
 
 ## ✨ Features
-- **Unified Search:** Seamlessly search across RAWG and TMDB databases in real-time.
+- **Unified Search:** Seamlessly search across IGDB and TMDB databases in real-time.
 - **Granular Tracking:**
     - **Games:** Track status (Playing, Completed, Wishlist, Dropped). Rate played games, add notes.
     - **TV Shows:** Track progress by specific seasons and episodes. Check VOD providers. Rate completed TV Shows.

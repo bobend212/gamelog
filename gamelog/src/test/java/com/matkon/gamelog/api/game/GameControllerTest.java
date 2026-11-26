@@ -1,41 +1,26 @@
 package com.matkon.gamelog.api.game;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.github.tomakehurst.wiremock.client.WireMock;
 import com.matkon.gamelog.IntegrationTest;
 import com.matkon.gamelog.domain.game.model.GameStatus;
 import com.matkon.gamelog.infrastructure.game.database.GameEntity;
 import com.matkon.gamelog.infrastructure.game.database.GameJpaRepository;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.skyscreamer.jsonassert.Customization;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
-import org.skyscreamer.jsonassert.comparator.CustomComparator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.matkon.gamelog.IntegrationTestHelper.GAMES_API_URL;
 import static com.matkon.gamelog.IntegrationTestHelper.RESPONSE_FILES_PATH;
 import static com.matkon.gamelog.IntegrationTestHelper.readJsonFile;
-import static com.matkon.gamelog.IntegrationTestHelper.startWireMock;
-import static com.matkon.gamelog.IntegrationTestHelper.stopWireMock;
-import static com.matkon.gamelog.IntegrationTestHelper.wireMockServer;
-import static com.matkon.gamelog.IntegrationTestHelper.wiremockProperties;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -57,21 +42,6 @@ class GameControllerTest {
 
     @Autowired
     GameJpaRepository gameJpaRepository;
-
-    @DynamicPropertySource
-    static void configure(DynamicPropertyRegistry registry) {
-        wiremockProperties(registry);
-    }
-
-    @BeforeAll
-    static void beforeAll() {
-        startWireMock();
-    }
-
-    @AfterAll
-    static void afterAll() {
-        stopWireMock();
-    }
 
     @BeforeEach
     void setUp() {
@@ -217,118 +187,19 @@ class GameControllerTest {
     }
 
     @Test
-    public void searchGamesTest() throws Exception {
-        wireMockServer.stubFor(WireMock.get(urlPathEqualTo(GAMES_API_URL))
-                .withQueryParam("key", equalTo("dummy-key"))
-                .withQueryParam("search", equalTo("witcher"))
-                .withQueryParam("page_size", equalTo("8"))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBodyFile("wiremock/rawg_search_games_response.json")));
-
-        MvcResult mvcResult = mockMvc.perform(MockMvcRequestBuilders.get(GAMES_API_URL + "/search")
-                        .param("query", "witcher"))
-                .andExpect(status().isOk())
-                .andReturn();
-
-        String actualResponse = mvcResult.getResponse().getContentAsString();
-        String expectedResponse = readJsonFile(RESPONSE_FILES_PATH, "searchGame_response.json");
-
-        JSONAssert.assertEquals(expectedResponse, actualResponse, JSONCompareMode.LENIENT);
-    }
-
-    @Test
-    public void searchGamesTest_shouldReturnNotFound() throws Exception {
-        wireMockServer.stubFor(WireMock.get(urlPathEqualTo(GAMES_API_URL))
-                .withQueryParam("key", equalTo("dummy-key"))
-                .withQueryParam("search", equalTo("non-existing-title"))
-                .withQueryParam("page_size", equalTo("8"))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBodyFile(null)));
-
-        mockMvc.perform(MockMvcRequestBuilders.get(GAMES_API_URL + "/search")
-                        .param("query", "non-existing-title"))
-                .andExpect(status().isNotFound())
-                .andReturn();
-    }
-
-    @Test
-    public void saveGameTest() throws Exception {
-        Long rawgId = 5001L;
-
-        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/api/games/" + rawgId))
-                .withQueryParam("key", equalTo("dummy-key"))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBodyFile("wiremock/rawg_get_game_response.json")));
-
-        MvcResult mvcResult = mockMvc.perform(post(GAMES_API_URL + "/{rawgId}", rawgId)
-                        .param("gameStatus", GameStatus.PLAYING.name()))
-                .andExpect(status().isCreated())
-                .andReturn();
-
-        String actualResponse = mvcResult.getResponse().getContentAsString();
-        String expectedResponse = readJsonFile(RESPONSE_FILES_PATH, "saveGame_response.json");
-
-        JSONAssert.assertEquals(expectedResponse, actualResponse, JSONCompareMode.LENIENT);
-    }
-
-    @Test
     public void saveGameTest_shouldThrowGameAlreadyExistException() throws Exception {
-        mockMvc.perform(post(GAMES_API_URL + "/{rawgId}", 1001L)
+        mockMvc.perform(post(GAMES_API_URL + "/{externalId}", 1001L)
                         .param("gameStatus", GameStatus.PLAYING.name()))
                 .andExpect(status().isConflict())
                 .andReturn();
     }
 
-    @Test
-    public void saveGameTest_shouldThrowGameNotFoundException() throws Exception {
-        Long rawgId = 5001L;
-
-        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/api/games/" + rawgId))
-                .withQueryParam("key", equalTo("dummy-key"))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBodyFile("wiremock/rawg_get_game_response.json")));
-
-        mockMvc.perform(post(GAMES_API_URL + "/{rawgId}", 5005L)
-                        .param("gameStatus", GameStatus.PLAYING.name()))
-                .andExpect(status().isNotFound())
-                .andReturn();
-    }
-
-    @Test
-    void syncGamesTest() throws Exception {
-        Long rawgId = 1003L;
-
-        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/api/games/" + rawgId))
-                .withQueryParam("key", equalTo("dummy-key"))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBodyFile("wiremock/rawg_get_game_response.json")));
-
-        MvcResult mvcResult = mockMvc.perform(patch("/api/sync/games")
-                        .param("status", "WISHLIST"))
-                .andExpect(status().isOk())
-                .andReturn();
-
-        String actualResponse = mvcResult.getResponse().getContentAsString();
-        String expectedResponse = readJsonFile(RESPONSE_FILES_PATH, "syncGames_response.json");
-
-        JSONAssert.assertEquals(expectedResponse, actualResponse,
-                new CustomComparator(JSONCompareMode.STRICT,
-                        new Customization("changes[0].mediaId", (o1, o2) -> true)
-                )
-        );
-    }
-
     // -- HELPERS --
 
-    private GameEntity createGame(Long rawgId, String title, GameStatus status, Double rating,
+    private GameEntity createGame(Long igdbId, String title, GameStatus status, Double rating,
                                   LocalDate releaseDate, boolean favourite) {
         GameEntity gameEntity = new GameEntity();
-        gameEntity.setRawgId(rawgId);
+        gameEntity.setIgdbId(igdbId);
         gameEntity.setTitle(title);
         gameEntity.setStatus(status);
         gameEntity.setRating(rating);

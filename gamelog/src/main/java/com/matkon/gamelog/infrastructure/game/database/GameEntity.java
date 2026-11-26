@@ -53,9 +53,6 @@ public class GameEntity {
     @Column(name = "completed_at")
     private LocalDate completedAt;
 
-    @Column(unique = true)
-    private Long rawgId;
-
     private Long igdbId;
 
     @NotBlank

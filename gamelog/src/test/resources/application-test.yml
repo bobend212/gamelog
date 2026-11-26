@@ -6,10 +6,6 @@ spring:
       hibernate:
         format_sql: false
 
-rawg:
-  api:
-    key: dummy-key
-
 tmdb:
   api:
     key: dummy-key

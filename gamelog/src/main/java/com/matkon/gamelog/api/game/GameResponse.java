@@ -21,7 +21,6 @@ class GameResponse {
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
     private LocalDate completedAt;
-    private Long rawgId;
     private Long igdbId;
     private String title;
     private LocalDate releaseDate;

@@ -33,12 +33,6 @@ public interface IgdbMapper {
     @Mapping(target = "imageUrl", source = "cover", qualifiedByName = "mapImageUrl")
     Game magIgdbGameResponseToGame(IgdbGame source);
 
-    @Mapping(target = "igdbId", source = "id")
-    @Mapping(target = "title", source = "name")
-    @Mapping(target = "releaseDate", source = "releaseDates", qualifiedByName = "mapFinalGameReleaseDate")
-    @Mapping(target = "imageUrl", source = "cover", qualifiedByName = "mapImageUrl")
-    Game mapIgdbGameResponseToGameForMatcher(IgdbGame response);
-
     @Mapping(target = "igdbUrl", source = "url")
     @Mapping(target = "igdbLastUpdated", source = "updatedAt", qualifiedByName = "mapToLocalDate")
     @Mapping(target = "additionalImageUrl", source = "screenshots", qualifiedByName = "mapFirstScreenshot")
