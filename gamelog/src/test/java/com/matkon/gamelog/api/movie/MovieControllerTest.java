@@ -18,7 +18,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -44,7 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @IntegrationTest
 class MovieControllerTest {
 
-    public static final LocalDateTime MOCK_DATE = LocalDateTime.of(2023, 2, 9, 10, 10, 10);
+    public static final OffsetDateTime MOCK_DATE = OffsetDateTime.of(2023, 2, 9, 10, 10, 10, 0, ZoneOffset.ofHours(1));
 
     @Autowired
     MockMvc mockMvc;

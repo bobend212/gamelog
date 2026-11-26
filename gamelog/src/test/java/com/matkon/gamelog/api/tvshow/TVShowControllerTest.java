@@ -15,7 +15,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -39,7 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TVShowControllerTest {
 
     private static final String TV_SHOWS_API_URL = "/api/tv-shows";
-    private static final LocalDateTime UPDATED_AT = LocalDateTime.of(2020, 1, 1, 10, 0);
+    private static final OffsetDateTime UPDATED_AT = OffsetDateTime.of(2020, 1, 1, 10, 0, 0, 0, ZoneOffset.UTC);
 
     @Autowired
     MockMvc mockMvc;

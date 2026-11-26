@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.Set;
 
 @Builder
@@ -27,7 +27,7 @@ public class Movie {
     private String poster;
     private Set<String> genres;
     private Set<String> vodProviders;
-    private LocalDateTime createdAt;
+    private OffsetDateTime createdAt;
     private String overview;
     private int runtime;
 }

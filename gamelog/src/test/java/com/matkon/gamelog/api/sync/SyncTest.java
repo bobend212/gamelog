@@ -23,7 +23,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -41,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -144,7 +146,7 @@ class SyncTest {
 
     @Test
     void updateSyncedData_shouldNotOverwriteConcurrentTrackingTypeNorUpdatedAt() {
-        LocalDateTime updatedAt = LocalDateTime.of(2020, 1, 1, 10, 0);
+        OffsetDateTime updatedAt = OffsetDateTime.of(2020, 1, 1, 10, 0, 0, 0, ZoneOffset.UTC);
         TVShowEntity entity = new TVShowEntity();
         entity.setTmdbId(1399L);
         entity.setName("Old name");
@@ -165,13 +167,13 @@ class SyncTest {
         assertAll(
                 () -> assertEquals("Game of Thrones", afterSync.getName()),
                 () -> assertEquals(TrackingType.COMPLETED, afterSync.getTrackingType()),
-                () -> assertEquals(updatedAt, afterSync.getUpdatedAt())
+                () -> assertTrue(updatedAt.isEqual(afterSync.getUpdatedAt()))
         );
     }
 
     @Test
     void syncTVShows_shouldMergeSeasonsAndKeepUserProgress() throws Exception {
-        LocalDateTime updatedAt = LocalDateTime.of(2020, 1, 1, 10, 0);
+        OffsetDateTime updatedAt = OffsetDateTime.of(2020, 1, 1, 10, 0, 0, 0, ZoneOffset.UTC);
         TVShowEntity tvShow = new TVShowEntity();
         tvShow.setTmdbId(1396L);
         tvShow.setName("Breaking Bad");
@@ -211,7 +213,7 @@ class SyncTest {
                 .collect(Collectors.toMap(SeasonEntity::getSeasonNumber, Function.identity()));
         assertAll(
                 () -> assertEquals(20, afterSync.getNumberOfEpisodes()),
-                () -> assertEquals(updatedAt, afterSync.getUpdatedAt()),
+                () -> assertTrue(updatedAt.isEqual(afterSync.getUpdatedAt())),
                 () -> assertEquals(Set.of(1, 2), seasons.keySet()),
                 () -> assertEquals(7, seasons.get(1).getEpisodeCount()),
                 () -> assertEquals(5, seasons.get(1).getWatchedCount()),

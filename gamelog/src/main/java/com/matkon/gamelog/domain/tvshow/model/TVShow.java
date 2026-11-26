@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.Set;
 
 @Builder
@@ -26,7 +26,7 @@ public class TVShow {
     private String posterPath;
     private LocalDate lastAirDate;
     private String status;
-    private LocalDateTime updatedAt;
+    private OffsetDateTime updatedAt;
     private TrackingType trackingType;
     private Set<Season> seasons;
     private Set<String> vodProviders;

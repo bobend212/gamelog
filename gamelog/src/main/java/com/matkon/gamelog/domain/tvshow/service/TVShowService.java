@@ -27,7 +27,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -94,7 +94,7 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
                         "TV Show with ID '%s' not found in external API".formatted(tmdbId)));
 
         tvShow.setTrackingType(trackingType);
-        tvShow.setUpdatedAt(LocalDateTime.now());
+        tvShow.setUpdatedAt(OffsetDateTime.now());
         tvShow.setSeasons(trackingType == TrackingType.WISHLIST
                 ? new LinkedHashSet<>()
                 : tvShow.getSeasons().stream()

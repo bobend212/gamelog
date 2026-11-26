@@ -12,7 +12,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -76,7 +76,7 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
     public void updateTrackingType(Long id, TrackingType trackingType) {
         tvShowJpaRepository.findById(id).ifPresent(tvShow -> {
             tvShow.setTrackingType(trackingType);
-            tvShow.setUpdatedAt(LocalDateTime.now());
+            tvShow.setUpdatedAt(OffsetDateTime.now());
         });
     }
 
@@ -90,7 +90,7 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
     public void updateSeasonRating(Long seasonId, Double rating) {
         seasonJpaRepository.findById(seasonId).ifPresent(season -> {
             season.setRating(rating);
-            season.getTvShow().setUpdatedAt(LocalDateTime.now());
+            season.getTvShow().setUpdatedAt(OffsetDateTime.now());
         });
     }
 
@@ -99,7 +99,7 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
     public void updateSeasonWatchedCount(Long seasonId, int watchedCount) {
         seasonJpaRepository.findById(seasonId).ifPresent(season -> {
             season.setWatchedCount(watchedCount);
-            season.getTvShow().setUpdatedAt(LocalDateTime.now());
+            season.getTvShow().setUpdatedAt(OffsetDateTime.now());
         });
     }
 
