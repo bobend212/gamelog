@@ -145,17 +145,17 @@ class MovieControllerTest {
     }
 
     @Test
-    public void searchMoviesTest_shouldReturnNotFound() throws Exception {
+    public void searchMoviesTest_shouldReturnEmptyListWhenNothingFound() throws Exception {
         wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/search/movie"))
                 .withQueryParam("query", equalTo("non-existing-title"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
-                        .withBodyFile(null)));
+                        .withBody("{\"page\": 1, \"results\": []}")));
 
         mockMvc.perform(MockMvcRequestBuilders.get(MOVIES_API_URL + "/search")
                         .param("query", "non-existing-title"))
-                .andExpect(status().isNotFound())
-                .andReturn();
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test

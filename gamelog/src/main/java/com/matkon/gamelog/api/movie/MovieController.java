@@ -14,7 +14,6 @@ import jakarta.validation.constraints.Min;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,7 +27,6 @@ import java.util.List;
 @RestController
 @AllArgsConstructor
 @RequestMapping("/api/movies")
-@CrossOrigin(origins = "*")
 public class MovieController {
 
     private final GetMoviesUseCase getMoviesUseCase;
@@ -63,10 +61,7 @@ public class MovieController {
 
     @GetMapping("/search")
     @Operation(summary = "[TMDB API] Search movies - by query")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Successfully retrieved"),
-            @ApiResponse(responseCode = "404", description = "Not found - Nothing found by query.")
-    })
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved")
     public ResponseEntity<List<MovieSearchResponse>> searchMovies(@RequestParam String query) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(searchMoviesUseCase.searchMovies(query)

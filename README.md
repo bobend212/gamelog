@@ -52,7 +52,7 @@ This project aggregates real-time metadata from industry-standard public APIs.
     - **Games:** Track status (Playing, Completed, Wishlist, Dropped). Rate played games, add notes.
     - **TV Shows:** Track progress by specific seasons and episodes. Check VOD providers. Rate completed TV Shows.
     - **Movies:** Track and manage wishlist movies.
-- **Synchronization:** Background sync ensures local data (ratings, release dates, episode counts) stays consistent with the APIs.
+- **Synchronization:** On-demand sync refreshes local metadata (titles, release dates, posters, episode counts, VOD providers) from the external APIs without touching your ratings or progress.
 
 ## 🎨 UI Showcase
 

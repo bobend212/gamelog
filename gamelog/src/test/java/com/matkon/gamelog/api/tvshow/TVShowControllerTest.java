@@ -24,11 +24,14 @@ import static com.matkon.gamelog.IntegrationTestHelper.startWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.stopWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.wireMockServer;
 import static com.matkon.gamelog.IntegrationTestHelper.wiremockProperties;
+import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -106,6 +109,53 @@ class TVShowControllerTest {
         TVShowEntity updated = tvShowJpaRepository.findById(tvShowId).orElseThrow();
         assertEquals(TrackingType.COMPLETED, updated.getTrackingType());
         assertTrue(updated.getUpdatedAt().isAfter(UPDATED_AT));
+        wireMockServer.verify(0, WireMock.getRequestedFor(urlPathMatching("/tv/.*")));
+    }
+
+    @Test
+    void updateTrackingTypeTest_fromWishlistShouldCreateSeasons() throws Exception {
+        TVShowEntity wishlisted = new TVShowEntity();
+        wishlisted.setTmdbId(1397L);
+        wishlisted.setName("Breaking Bad");
+        wishlisted.setTrackingType(TrackingType.WISHLIST);
+        wishlisted.setUpdatedAt(UPDATED_AT);
+        Long wishlistedId = tvShowJpaRepository.save(wishlisted).getId();
+
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1397"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile("wiremock/tmdb_tv_show_with_seasons_response.json")));
+
+        mockMvc.perform(patch(TV_SHOWS_API_URL + "/{id}", wishlistedId)
+                        .param("trackingType", "WATCHING"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}", wishlistedId))
+                .andExpect(jsonPath("$.trackingType").value("WATCHING"))
+                .andExpect(jsonPath("$.numberOfEpisodes").value(20))
+                .andExpect(jsonPath("$.seasons.length()").value(2))
+                .andExpect(jsonPath("$.nextEpisode").value("S01:E01"));
+    }
+
+    @Test
+    void searchTVShowsTest_shouldReturnEmptyListWhenNothingFound() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/search/tv"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("{\"page\": 1, \"results\": []}")));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/search").param("query", "non-existing-title"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void corsPreflightShouldAllowPatchFromAnyOrigin() throws Exception {
+        mockMvc.perform(options(TV_SHOWS_API_URL + "/{id}", tvShowId)
+                        .header("Origin", "http://localhost:3000")
+                        .header("Access-Control-Request-Method", "PATCH"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "*"));
     }
 
     @Test
@@ -133,6 +183,9 @@ class TVShowControllerTest {
                 .andExpect(status().isBadRequest());
         mockMvc.perform(patch(TV_SHOWS_API_URL + "/season/{seasonId}/watched", seasonId).param("count", "-1"))
                 .andExpect(status().isBadRequest());
+        mockMvc.perform(patch(TV_SHOWS_API_URL + "/season/{seasonId}/watched", seasonId).param("count", "50"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(startsWith("Watched count must be between 0 and")));
         mockMvc.perform(get(TV_SHOWS_API_URL).param("size", "1000"))
                 .andExpect(status().isBadRequest());
     }

@@ -53,8 +53,8 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
                 .retrieve()
                 .body(TmdbMovieSearchResponse.class);
 
-        if (response == null || response.getResults().isEmpty()) {
-            throw new ItemNotFoundException("No movies found matching the query: '%s'".formatted(query));
+        if (response == null || response.getResults() == null) {
+            return List.of();
         }
 
         return response.getResults().stream()
@@ -200,8 +200,8 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
                 .retrieve()
                 .body(TmdbTVShowSearchResponse.class);
 
-        if (response == null || response.getResults().isEmpty()) {
-            throw new ItemNotFoundException("Nothing found matching the query: '%s'".formatted(query));
+        if (response == null || response.getResults() == null) {
+            return List.of();
         }
 
         return response.getResults().stream()

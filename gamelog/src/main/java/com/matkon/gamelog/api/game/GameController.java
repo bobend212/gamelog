@@ -21,7 +21,6 @@ import jakarta.validation.constraints.Min;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -37,7 +36,6 @@ import java.util.List;
 @RestController
 @AllArgsConstructor
 @RequestMapping("/api/games")
-@CrossOrigin(origins = "*")
 class GameController {
 
     private static final String ALL_STATUSES = "ALL";
@@ -50,11 +48,6 @@ class GameController {
     private final GetGameDashboardUseCase getGameDashboardUseCase;
     private final GetGameDetailsUseCase getGameDetailsUseCase;
     private final GameApiMapper gameApiMapper;
-
-    @GetMapping("/test")
-    public String test() {
-        return "Hello from backend!!";
-    }
 
     @GetMapping("/dashboard")
     @Operation(summary = "Get dashboard data")
@@ -106,10 +99,7 @@ class GameController {
 
     @GetMapping("/search")
     @Operation(summary = "[IGDB API] Search games - by query")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Successfully retrieved"),
-            @ApiResponse(responseCode = "404", description = "Not found - Nothing found by query.")
-    })
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved")
     public ResponseEntity<List<GameSearchResponse>> searchGames(@RequestParam String query) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(searchGamesUseCase.searchGames(query)

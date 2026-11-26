@@ -20,7 +20,6 @@ import jakarta.validation.constraints.Min;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -35,7 +34,6 @@ import java.util.List;
 @RestController
 @AllArgsConstructor
 @RequestMapping("/api/tv-shows")
-@CrossOrigin(origins = "*")
 public class TVShowController {
 
     private final GetTVShowsUseCase getTVShowsUseCase;
@@ -73,10 +71,7 @@ public class TVShowController {
 
     @GetMapping("/search")
     @Operation(summary = "[TMDB API] Search TV Shows - by query")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Successfully retrieved"),
-            @ApiResponse(responseCode = "404", description = "Not found - Nothing found by query.")
-    })
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved")
     public ResponseEntity<List<TVShowSearchResponse>> searchTVShow(@RequestParam String query) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(searchTVShowsUseCase.searchTVShows(query)

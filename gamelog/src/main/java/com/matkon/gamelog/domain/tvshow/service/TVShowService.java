@@ -116,8 +116,14 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     @Override
     @CacheEvict(value = "single_tvShow", allEntries = true)
     public void updateTrackingType(Long tvShowId, TrackingType trackingType) {
-        if (!tvShowPersistencePort.existsById(tvShowId)) {
-            throw tvShowNotFound(tvShowId);
+        TVShow tvShow = tvShowPersistencePort.findById(tvShowId)
+                .orElseThrow(() -> tvShowNotFound(tvShowId));
+
+        if (tvShow.getTrackingType() == TrackingType.WISHLIST && trackingType != TrackingType.WISHLIST) {
+            TVShow latestData = tvShowInfoPort.getSaveTVShowDetails(tvShow.getTmdbId());
+            if (!syncTVShow(tvShow, latestData, true).isEmpty()) {
+                tvShowPersistencePort.updateSyncedData(tvShow);
+            }
         }
         tvShowPersistencePort.updateTrackingType(tvShowId, trackingType);
     }
@@ -135,9 +141,11 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
         Season season = findExistingSeason(seasonId);
         int newWatchedCount = Objects.requireNonNullElseGet(watchedCount, () -> season.getWatchedCount() + 1);
 
-        if (newWatchedCount >= 0 && newWatchedCount <= season.getEpisodeCount()) {
-            tvShowPersistencePort.updateSeasonWatchedCount(seasonId, newWatchedCount);
+        if (newWatchedCount < 0 || newWatchedCount > season.getEpisodeCount()) {
+            throw new IllegalArgumentException(
+                    "Watched count must be between 0 and %d".formatted(season.getEpisodeCount()));
         }
+        tvShowPersistencePort.updateSeasonWatchedCount(seasonId, newWatchedCount);
     }
 
     @Override
@@ -153,14 +161,8 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
             TVShow latestData = latestDataByTmdbId.get(localTVShow.getTmdbId());
             if (latestData == null) continue;
 
-            List<FieldDifference> tvShowChanges = SYNCED_FIELDS.stream()
-                    .map(field -> field.sync(localTVShow, latestData, latestData.getName()))
-                    .flatMap(Optional::stream)
-                    .collect(Collectors.toCollection(ArrayList::new));
-
-            if (localTVShow.getTrackingType() != TrackingType.WISHLIST) {
-                tvShowChanges.addAll(syncSeasons(localTVShow, latestData.getSeasons()));
-            }
+            List<FieldDifference> tvShowChanges = syncTVShow(localTVShow, latestData,
+                    localTVShow.getTrackingType() != TrackingType.WISHLIST);
 
             if (!tvShowChanges.isEmpty()) {
                 tvShowPersistencePort.updateSyncedData(localTVShow);
@@ -170,6 +172,18 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
         }
 
         return new SyncResult(tvShows.size(), updatedCount, changes);
+    }
+
+    private List<FieldDifference> syncTVShow(TVShow localTVShow, TVShow latestData, boolean includeSeasons) {
+        List<FieldDifference> changes = SYNCED_FIELDS.stream()
+                .map(field -> field.sync(localTVShow, latestData, latestData.getName()))
+                .flatMap(Optional::stream)
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        if (includeSeasons) {
+            changes.addAll(syncSeasons(localTVShow, latestData.getSeasons()));
+        }
+        return changes;
     }
 
     private List<FieldDifference> syncSeasons(TVShow localTVShow, Set<Season> apiSeasons) {
