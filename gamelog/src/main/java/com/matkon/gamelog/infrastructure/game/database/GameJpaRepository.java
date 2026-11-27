@@ -63,9 +63,8 @@ public interface GameJpaRepository extends JpaRepository<GameEntity, Long> {
                      CASE WHEN :sortBy = 'CREATED_AT' AND :sortDirection = 'ASC' THEN g.createdAt END ASC,
                      CASE WHEN :sortBy = 'CREATED_AT' AND :sortDirection = 'DESC' THEN g.createdAt END DESC,
                      CASE WHEN :sortBy = 'DEFAULT' AND :status IS NULL AND g.status = 'PLAYING' THEN 0
-                          WHEN :sortBy = 'DEFAULT' AND :status IS NULL AND g.status = 'BACKLOG' THEN 1
-                          WHEN :sortBy = 'DEFAULT' AND :status IS NULL AND g.status = 'COMPLETED' THEN 2
-                          WHEN :sortBy = 'DEFAULT' THEN 3 ELSE 0 END ASC,
+                          WHEN :sortBy = 'DEFAULT' AND :status IS NULL AND g.status = 'COMPLETED' THEN 1
+                          WHEN :sortBy = 'DEFAULT' THEN 2 ELSE 0 END ASC,
                      CASE WHEN :sortBy = 'DEFAULT' AND :status = 'COMPLETED' AND g.completedAt IS NULL THEN 1
                           WHEN :sortBy = 'DEFAULT' AND :status IS NULL AND g.status = 'COMPLETED' AND g.completedAt IS NULL THEN 1
                           ELSE 0 END ASC,

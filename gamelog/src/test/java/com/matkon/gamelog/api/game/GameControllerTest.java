@@ -101,7 +101,7 @@ class GameControllerTest {
                 LocalDate.of(2020, 12, 10), false);
         GameEntity gameEntity3 = createGame(1003L, "Baldur's Gate 3", GameStatus.WISHLIST, null,
                 LocalDate.of(2023, 8, 3), false);
-        GameEntity gameEntity4 = createGame(1004L, "Elden Ring", GameStatus.BACKLOG, null,
+        GameEntity gameEntity4 = createGame(1004L, "Elden Ring", GameStatus.DROPPED, null,
                 LocalDate.of(2022, 2, 25), false);
 
         gameJpaRepository.saveAll(List.of(gameEntity1, gameEntity2, gameEntity3, gameEntity4));
@@ -332,6 +332,26 @@ class GameControllerTest {
     }
 
     @Test
+    void saveGameTest_withoutStatusShouldAddToWishlist() throws Exception {
+        stubIgdbGames("where id = 5001;", "wiremock/igdb_get_game_response.json");
+
+        mockMvc.perform(post(GAMES_API_URL + "/{externalId}", 5001L))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("WISHLIST"));
+
+        assertEquals(GameStatus.WISHLIST, gameJpaRepository.findByIgdbId(5001L).orElseThrow().getStatus());
+    }
+
+    @Test
+    void saveGameTest_backlogStatusShouldReturnBadRequest() throws Exception {
+        mockMvc.perform(post(GAMES_API_URL + "/{externalId}", 5001L)
+                        .param("gameStatus", "BACKLOG"))
+                .andExpect(status().isBadRequest());
+
+        assertFalse(gameJpaRepository.findByIgdbId(5001L).isPresent());
+    }
+
+    @Test
     void saveGameTest_shouldReturnNotFoundWhenMissingInIgdb() throws Exception {
         wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
                 .withRequestBody(containing("where id = 5005;"))
@@ -398,7 +418,7 @@ class GameControllerTest {
 
     @Test
     void databaseShouldRejectDuplicateIgdbId() {
-        GameEntity duplicate = createGame(1001L, "The Witcher 3 duplicate", GameStatus.BACKLOG, null, null, false);
+        GameEntity duplicate = createGame(1001L, "The Witcher 3 duplicate", GameStatus.WISHLIST, null, null, false);
 
         assertThrows(DataIntegrityViolationException.class, () -> gameJpaRepository.saveAndFlush(duplicate));
     }
@@ -557,10 +577,10 @@ class GameControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stats.totalGames").value(7))
                 .andExpect(jsonPath("$.stats.wishlisted").value(1))
-                .andExpect(jsonPath("$.stats.backlog").value(1))
+                .andExpect(jsonPath("$.stats.backlog").doesNotExist())
                 .andExpect(jsonPath("$.stats.playing").value(3))
                 .andExpect(jsonPath("$.stats.completed").value(2))
-                .andExpect(jsonPath("$.stats.dropped").value(0))
+                .andExpect(jsonPath("$.stats.dropped").value(1))
                 .andExpect(jsonPath("$.stats.online").value(0))
                 .andExpect(jsonPath("$.recentlyUpdated.length()").value(6));
     }

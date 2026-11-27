@@ -142,7 +142,6 @@ public class GameService implements SearchGamesUseCase, GetGamesUseCase, SaveGam
         GameStatsDto stats = new GameStatsDto(
                 countsByStatus.values().stream().mapToLong(Long::longValue).sum(),
                 countsByStatus.getOrDefault(GameStatus.WISHLIST, 0L),
-                countsByStatus.getOrDefault(GameStatus.BACKLOG, 0L),
                 countsByStatus.getOrDefault(GameStatus.PLAYING, 0L),
                 countsByStatus.getOrDefault(GameStatus.COMPLETED, 0L),
                 countsByStatus.getOrDefault(GameStatus.DROPPED, 0L),

@@ -23,7 +23,7 @@ export function NowPlaying() {
         <LoadError onRetry={() => refetch()} />
       ) : games.length === 0 ? (
         <p className="rounded-2xl border border-dashed p-5 text-sm text-muted-foreground">
-          Nothing in progress. Pick something from your backlog.
+          Nothing in progress. Pick something from your wishlist.
         </p>
       ) : (
         <ul className="grid gap-4 lg:grid-cols-2">

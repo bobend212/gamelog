@@ -28,7 +28,6 @@
   --color-sidebar: var(--sidebar);
   --color-sidebar-border: var(--sidebar-border);
   --color-status-playing: var(--status-playing);
-  --color-status-backlog: var(--status-backlog);
   --color-status-wishlist: var(--status-wishlist);
   --color-status-completed: var(--status-completed);
   --color-status-online: var(--status-online);
@@ -66,7 +65,6 @@
   --sidebar: #0a0c10;
   --sidebar-border: #1f232d;
   --status-playing: #a9abff;
-  --status-backlog: #f3b65b;
   --status-wishlist: #f497b8;
   --status-completed: #63d69e;
   --status-online: #66cdf2;

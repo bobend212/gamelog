@@ -113,7 +113,7 @@ class GameController {
             @ApiResponse(responseCode = "409", description = "Conflict - The game already exist in the db."),
             @ApiResponse(responseCode = "404", description = "Not Found - The game does not exist in the API")
     })
-    public ResponseEntity<GameResponse> saveGame(@PathVariable Long externalId, @RequestParam(defaultValue = "BACKLOG") GameStatus gameStatus) {
+    public ResponseEntity<GameResponse> saveGame(@PathVariable Long externalId, @RequestParam(defaultValue = "WISHLIST") GameStatus gameStatus) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(gameApiMapper.mapGameToGameResponse(
                         saveGameUseCase.saveGame(externalId, gameStatus)));

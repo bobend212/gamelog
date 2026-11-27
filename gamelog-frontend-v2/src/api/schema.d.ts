@@ -455,7 +455,7 @@ export interface components {
             /** Format: int64 */
             id?: number;
             /** @enum {string} */
-            status?: "WISHLIST" | "BACKLOG" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
+            status?: "WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
             /** Format: double */
             rating?: number;
             notes?: string;
@@ -492,7 +492,7 @@ export interface components {
         GameUpdateRequest: {
             platform?: string;
             /** @enum {string} */
-            status?: "WISHLIST" | "BACKLOG" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
+            status?: "WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
             /** Format: double */
             rating?: number;
             notes?: string;
@@ -655,8 +655,6 @@ export interface components {
             /** Format: int64 */
             wishlisted?: number;
             /** Format: int64 */
-            backlog?: number;
-            /** Format: int64 */
             playing?: number;
             /** Format: int64 */
             completed?: number;
@@ -672,7 +670,7 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
             /** @enum {string} */
-            status?: "WISHLIST" | "BACKLOG" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
+            status?: "WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
             /** Format: date */
             releaseDate?: string;
             imageUrl?: string;
@@ -779,7 +777,7 @@ export interface operations {
     saveGame: {
         parameters: {
             query?: {
-                gameStatus?: "WISHLIST" | "BACKLOG" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
+                gameStatus?: "WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
             };
             header?: never;
             path: {
@@ -1000,7 +998,7 @@ export interface operations {
     syncGames: {
         parameters: {
             query?: {
-                status?: "WISHLIST" | "BACKLOG" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
+                status?: "WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
             };
             header?: never;
             path?: never;

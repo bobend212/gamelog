@@ -12,7 +12,6 @@ const dashboard: components["schemas"]["DashboardResponse"] = {
   stats: {
     totalGames: 336,
     wishlisted: 78,
-    backlog: 0,
     playing: 2,
     completed: 147,
     dropped: 100,
@@ -82,14 +81,7 @@ describe("games overview", () => {
 
     const library = screen.getByRole("region", { name: "Your library" });
     const items = (await within(library).findAllByRole("listitem")).map((li) => li.textContent);
-    expect(items).toEqual([
-      "Total336",
-      "Backlog0",
-      "Wishlist78",
-      "Completed147",
-      "Online10",
-      "Dropped100",
-    ]);
+    expect(items).toEqual(["Total336", "Wishlist78", "Completed147", "Online10", "Dropped100"]);
   });
 
   it("says so when nothing is being played", async () => {
@@ -98,7 +90,7 @@ describe("games overview", () => {
     renderApp("/games");
 
     expect(
-      await screen.findByText("Nothing in progress. Pick something from your backlog."),
+      await screen.findByText("Nothing in progress. Pick something from your wishlist."),
     ).toBeInTheDocument();
   });
 

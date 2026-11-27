@@ -33,7 +33,7 @@ public class GameEntity {
     private Long id;
 
     @Enumerated(EnumType.STRING)
-    private GameStatus status = GameStatus.BACKLOG;
+    private GameStatus status = GameStatus.WISHLIST;
 
     private Double rating;
 

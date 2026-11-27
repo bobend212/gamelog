@@ -26,7 +26,7 @@ Full-stack app and a learning playground for **Hexagonal Architecture** (Ports &
 | | Games | TV Shows | Movies |
 |---|---|---|---|
 | Search external API and add in one click | ✅ | ✅ | ✅ |
-| Status tracking | Wishlist, Backlog, Playing, Completed, Dropped, Online | Watching, Up-to-Date, Completed, On Hold, Dropped, Wishlist | Wishlist |
+| Status tracking | Wishlist, Playing, Completed, Dropped, Online | Watching, Up-to-Date, Completed, On Hold, Dropped, Wishlist | Wishlist |
 | Ratings and notes | ✅ | Per season | - |
 | Progress per season / episode | - | ✅ | - |
 | VOD providers | - | ✅ | ✅ |
