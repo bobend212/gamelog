@@ -81,11 +81,15 @@ describe("games overview", () => {
     );
 
     const library = screen.getByRole("region", { name: "Your library" });
-    expect(await within(library).findByText("336 games")).toBeInTheDocument();
-    const items = within(library)
-      .getAllByRole("listitem")
-      .map((li) => li.textContent);
-    expect(items).toEqual(["0Backlog", "78Wishlist", "147Completed", "10Online", "100Dropped"]);
+    const items = (await within(library).findAllByRole("listitem")).map((li) => li.textContent);
+    expect(items).toEqual([
+      "Total336",
+      "Backlog0",
+      "Wishlist78",
+      "Completed147",
+      "Online10",
+      "Dropped100",
+    ]);
   });
 
   it("says so when nothing is being played", async () => {
@@ -108,7 +112,8 @@ describe("games overview", () => {
 
     const library = await screen.findByRole("region", { name: "Your library" });
     await userEvent.click(await within(library).findByRole("button", { name: "Try again" }));
-    expect(await within(library).findByText("336 games")).toBeInTheDocument();
+    expect(await within(library).findByText("Total")).toBeInTheDocument();
+    expect(within(library).getByText("336")).toBeInTheDocument();
     expect(mock.dashboardCalls()).toBe(2);
   });
 });

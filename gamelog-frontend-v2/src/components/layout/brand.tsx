@@ -7,7 +7,7 @@ export function Brand() {
       <span className="flex size-8 items-center justify-center rounded-[9px] bg-primary text-primary-foreground">
         <LibraryBig className="size-[18px]" aria-hidden />
       </span>
-      <span className="font-heading text-[17px] font-bold tracking-tight">The Library</span>
+      <span className="text-[17px] font-bold tracking-tight">The Library</span>
     </Link>
   );
 }

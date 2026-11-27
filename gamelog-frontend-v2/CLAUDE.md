@@ -41,7 +41,7 @@ v2 runs on http://localhost:3001, the old frontend on :3000.
 ## Rules
 
 - UI text in English. Game rating is 0-5 in 0.5 steps; TV season rating is 0-10.
-- Follow the approved mockup: https://claude.ai/artifact/GTuYirkqnbd5BctBXp5kfg, with the owner's later changes: dark theme only (no light theme, no toggle), no status distribution bar, compact status counts, and "Now playing" cards replace the Playing count. Use theme tokens (`bg-card`, `text-muted-foreground`, `bg-status-*`), no raw colors in components.
+- Follow the approved mockup: https://claude.ai/artifact/GTuYirkqnbd5BctBXp5kfg, with the owner's later changes: Geist as the only font, dark theme only (no light theme, no toggle), no status distribution bar, library counts as an even grid (Total plus statuses, 6 columns on desktop, 3 on phone), and "Now playing" cards replace the Playing count. Use theme tokens (`bg-card`, `text-muted-foreground`, `bg-status-*`), no raw colors in components.
 - IGDB images come as `t_1080p`; use `igdbCover` (or a sibling helper) for smaller sizes.
 - Generated API fields are all optional (springdoc marks nothing required) and nullable fields arrive as `null`: check with `== null` or `??`, never `=== undefined`.
 - After changing backend DTOs or endpoints run `npm run api:gen` and commit the schema.

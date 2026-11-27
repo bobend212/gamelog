@@ -14,7 +14,7 @@ export function NowPlaying() {
 
   return (
     <section aria-labelledby="now-playing" className="flex flex-col gap-3">
-      <h2 id="now-playing" className="font-heading text-xl font-semibold tracking-tight">
+      <h2 id="now-playing" className="text-xl font-semibold tracking-tight">
         Now playing
       </h2>
       {isPending ? (
@@ -57,7 +57,7 @@ function PlayingCard({ game }: { game: Game }) {
         </div>
       )}
       <div className="flex min-w-0 flex-col gap-1.5 py-1">
-        <h3 className="font-heading text-lg font-semibold leading-snug tracking-tight md:text-xl">
+        <h3 className="text-lg font-semibold leading-snug tracking-tight md:text-xl">
           {game.title}
         </h3>
         {details && <p className="text-sm text-muted-foreground">{details}</p>}

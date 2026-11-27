@@ -12,33 +12,33 @@ export function LibraryStats() {
 
   return (
     <section aria-labelledby="library-stats" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="library-stats" className="font-heading text-xl font-semibold tracking-tight">
-          Your library
-        </h2>
-        {data && (
-          <span className="text-sm text-muted-foreground">{data.stats?.totalGames ?? 0} games</span>
-        )}
-      </div>
+      <h2 id="library-stats" className="text-xl font-semibold tracking-tight">
+        Your library
+      </h2>
       {isPending ? (
-        <Skeleton className="h-16 rounded-2xl" />
+        <Skeleton className="h-[153px] rounded-2xl sm:h-[76px]" />
       ) : isError ? (
         <LoadError onRetry={() => refetch()} />
       ) : (
-        <ul className="flex flex-wrap gap-x-8 gap-y-3 rounded-2xl border bg-card px-5 py-4">
+        <ul className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-6">
+          <Stat label="Total" count={data.stats?.totalGames} />
           {shownStatuses.map((s) => (
-            <li key={s.status} className="flex items-baseline gap-2">
-              <span className="font-heading text-2xl font-semibold tracking-tight">
-                {data.stats?.[s.stat] ?? 0}
-              </span>
-              <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-                <span className={cn("size-2 shrink-0 rounded-full", s.dot)} aria-hidden />
-                {s.label}
-              </span>
-            </li>
+            <Stat key={s.status} label={s.label} dot={s.dot} count={data.stats?.[s.stat]} />
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+function Stat({ label, dot, count }: { label: string; dot?: string; count?: number }) {
+  return (
+    <li className="flex flex-col gap-1 bg-card px-4 py-3">
+      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        {dot && <span className={cn("size-2 shrink-0 rounded-full", dot)} aria-hidden />}
+        {label}
+      </span>
+      <span className="text-2xl font-semibold tracking-tight tabular-nums">{count ?? 0}</span>
+    </li>
   );
 }
