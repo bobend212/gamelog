@@ -78,6 +78,16 @@ class OpenApiContractTest {
     }
 
     @Test
+    void vodProviderSubscriptionResponseRequiresEveryPropertyAndMarksOnlyTheLogoNullable() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(SCHEMAS + "VodProviderSubscriptionResponse.required",
+                        containsInAnyOrder("id", "name", "logoPath", "subscribed")))
+                .andExpect(jsonPath(SCHEMAS + "VodProviderSubscriptionResponse.properties.logoPath.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "VodProviderSubscriptionResponse.properties.subscribed.nullable").doesNotExist());
+    }
+
+    @Test
     void gameUpdateRequestKeepsPropertiesOptionalAndClearableOnesNullable() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())

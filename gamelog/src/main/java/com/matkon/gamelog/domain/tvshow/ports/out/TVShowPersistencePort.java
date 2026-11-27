@@ -12,7 +12,8 @@ import java.util.Optional;
 
 public interface TVShowPersistencePort {
 
-    PageResult<TVShow> findTVShows(int page, int size, String search, Long provider, TrackingType trackingType);
+    PageResult<TVShow> findTVShows(int page, int size, String search, Long provider, boolean subscribed,
+                                   TrackingType trackingType);
 
     Optional<TVShow> findById(Long id);
 
@@ -34,7 +35,7 @@ public interface TVShowPersistencePort {
 
     void setWatchedCounts(Long id, Map<Integer, Integer> watchedBySeasonNumber);
 
-    Map<TrackingType, Long> countByTrackingType(Long provider);
+    Map<TrackingType, Long> countByTrackingType(Long provider, boolean subscribed);
 
     List<VodProviderCount> countTVShowsPerProvider(TrackingType trackingType);
 

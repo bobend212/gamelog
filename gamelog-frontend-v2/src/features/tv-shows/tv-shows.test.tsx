@@ -58,7 +58,7 @@ const providers = [
   { ...appleTvAmazonChannel, count: 1 },
 ];
 
-function mockTVShows(shows: TVShowFixture[]) {
+function mockTVShows(shows: TVShowFixture[], subscribed: number[] = []) {
   let current = shows.map((show) => ({ ...show }));
   const listRequests: URLSearchParams[] = [];
   const providerRequests: (string | null)[] = [];
@@ -71,11 +71,22 @@ function mockTVShows(shows: TVShowFixture[]) {
   });
 
   server.use(
-    http.get("*/api/tv-shows/stats", ({ request }) =>
+    http.get("*/api/tv-shows/stats", ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      return HttpResponse.json(
+        params.get("subscribed") === "true"
+          ? { ...tvStats, total: 3, watching: 1, wishlist: 2 }
+          : params.get("provider")
+            ? { ...tvStats, total: 1, watching: 1 }
+            : tvStats,
+      );
+    }),
+    http.get("*/api/vod-providers", () =>
       HttpResponse.json(
-        new URL(request.url).searchParams.get("provider")
-          ? { ...tvStats, total: 1, watching: 1 }
-          : tvStats,
+        [primeVideo, disneyPlus, appleTvAmazonChannel].map((service) => ({
+          ...service,
+          subscribed: subscribed.includes(service.id),
+        })),
       ),
     ),
     http.get("*/api/tv-shows", ({ request }) => {
@@ -83,12 +94,14 @@ function mockTVShows(shows: TVShowFixture[]) {
       listRequests.push(params);
       const type = params.get("trackingType");
       const provider = Number(params.get("provider"));
+      const mine = params.get("subscribed") === "true";
       return HttpResponse.json(
         aTVPage(
           current.filter(
             (s) =>
               (!type || s.trackingType === type) &&
-              (!provider || s.vodProviders.some((p) => p.id === provider)),
+              (!provider || s.vodProviders.some((p) => p.id === provider)) &&
+              (!mine || s.vodProviders.some((p) => subscribed.includes(p.id))),
           ),
         ),
       );
@@ -192,6 +205,29 @@ describe("TV shows library", () => {
       type: "WATCHING",
       provider: 119,
     });
+  });
+  it("filters by my services within a status with status counts for them", async () => {
+    const api = mockTVShows([ringsOfPower, severance, theBear], [disneyPlus.id]);
+    const { router } = renderApp("/tv-shows/library?type=WATCHING");
+
+    await screen.findByRole("link", { name: /The Rings of Power/ });
+    const services = screen.getByRole("group", { name: "Where to watch" });
+    const mine = await within(services).findByRole("button", { name: /^My services/ });
+    await waitFor(() => expect(mine).toHaveTextContent("My services1"));
+    await userEvent.click(mine);
+
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: /The Rings of Power/ })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("link", { name: /The Bear/ })).toBeInTheDocument();
+    expect(screen.getByText("1 show on your services in Watching")).toBeInTheDocument();
+    const statuses = screen.getByRole("group", { name: "Filter by status" });
+    await waitFor(() =>
+      expect(within(statuses).getByRole("button", { name: /^All/ })).toHaveTextContent("All3"),
+    );
+    expect(api.listRequests.at(-1)?.get("subscribed")).toBe("true");
+    expect(api.listRequests.at(-1)?.get("trackingType")).toBe("WATCHING");
+    expect(router.state.location.search).toEqual({ type: "WATCHING", provider: "mine" });
   });
 });
 

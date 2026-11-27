@@ -59,18 +59,22 @@ public class TVShowController {
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "") String search,
             @RequestParam(required = false) Long provider,
+            @RequestParam(defaultValue = "false") boolean subscribed,
             @RequestParam(defaultValue = "") TrackingType trackingType) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(PageResponse.from(
-                        getTVShowsUseCase.getAllTVShows(page, size, search, provider, trackingType),
+                        getTVShowsUseCase.getAllTVShows(page, size, search, provider, subscribed, trackingType),
                         tvShowApiMapper::mapTVShowToTVShowListResponse));
     }
 
     @GetMapping("/stats")
-    @Operation(summary = "Count TV Shows per tracking type, optionally for one streaming service")
+    @Operation(summary = "Count TV Shows per tracking type, optionally for one streaming service or the subscribed ones")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved")
-    public ResponseEntity<TVShowStatsResponse> getStats(@RequestParam(required = false) Long provider) {
-        return ResponseEntity.ok(tvShowApiMapper.mapTVShowStatsToTVShowStatsResponse(getTVShowStatsUseCase.getStats(provider)));
+    public ResponseEntity<TVShowStatsResponse> getStats(
+            @RequestParam(required = false) Long provider,
+            @RequestParam(defaultValue = "false") boolean subscribed) {
+        return ResponseEntity.ok(tvShowApiMapper.mapTVShowStatsToTVShowStatsResponse(
+                getTVShowStatsUseCase.getStats(provider, subscribed)));
     }
 
     @GetMapping("/providers")

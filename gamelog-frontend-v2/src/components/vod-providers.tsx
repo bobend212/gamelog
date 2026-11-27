@@ -1,11 +1,13 @@
+import { CircleCheck } from "lucide-react";
 import type { components } from "@/api/schema";
 import { FilterChipsWithMore } from "@/components/filter-chips";
+import { MY_SERVICES, type ProviderChoice } from "@/lib/search-params";
 import { tmdbImage } from "@/lib/tmdb";
 
 export type VodProvider = components["schemas"]["VodProviderResponse"];
 export type VodProviderCount = components["schemas"]["VodProviderCountResponse"];
 
-const MAIN_PROVIDERS = [337, 8, 1899, 119, 1773, 350];
+export const MAIN_PROVIDERS = [337, 8, 1899, 119, 1773, 350];
 
 const SHORT_NAMES: Record<number, string> = {
   337: "Disney+",
@@ -19,14 +21,16 @@ export function ProviderFilter({
   providers,
   value,
   onChange,
+  myServices,
 }: {
   providers: VodProviderCount[];
-  value: number | undefined;
-  onChange: (provider: number | undefined) => void;
+  value: ProviderChoice | undefined;
+  onChange: (provider: ProviderChoice | undefined) => void;
+  myServices?: { count: number | undefined };
 }) {
   const main = MAIN_PROVIDERS.flatMap((id) => providers.filter((provider) => provider.id === id));
   const selected =
-    value === undefined || main.some((provider) => provider.id === value)
+    value === undefined || value === MY_SERVICES || main.some((provider) => provider.id === value)
       ? undefined
       : (providers.find((provider) => provider.id === value) ?? {
           id: value,
@@ -42,9 +46,23 @@ export function ProviderFilter({
       label="Where to watch"
       moreLabel="More services"
       value={value === undefined ? ALL : String(value)}
-      onChange={(provider) => onChange(provider === ALL ? undefined : Number(provider))}
+      onChange={(provider) =>
+        onChange(
+          provider === ALL ? undefined : provider === MY_SERVICES ? MY_SERVICES : Number(provider),
+        )
+      }
       options={[
         { value: ALL, label: "All" },
+        ...(myServices
+          ? [
+              {
+                value: MY_SERVICES,
+                label: "My services",
+                count: myServices.count,
+                icon: <CircleCheck className="size-4" aria-hidden />,
+              },
+            ]
+          : []),
         ...chips.map((provider) => ({
           value: String(provider.id),
           label: SHORT_NAMES[provider.id] ?? provider.name,

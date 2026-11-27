@@ -25,8 +25,10 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
             "FROM TVShowEntity t " +
             "WHERE (:provider IS NULL OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
             "WHERE tp.id = t.id AND p.id = :provider)) " +
+            "AND (:subscribed = false OR EXISTS (SELECT 1 FROM TVShowEntity ts JOIN ts.vodProviders ps " +
+            "WHERE ts.id = t.id AND ps.subscribed = true)) " +
             "GROUP BY t.trackingType")
-    List<TrackingTypeCount> countByTrackingType(@Param("provider") Long provider);
+    List<TrackingTypeCount> countByTrackingType(@Param("provider") Long provider, @Param("subscribed") boolean subscribed);
 
     Optional<TVShowEntity> findByTmdbId(Long tmdbId);
 
@@ -48,6 +50,8 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
             "LOWER(vp.name) LIKE LOWER(CONCAT('%', :search, '%'))) " +
             "AND (:provider IS NULL OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
             "WHERE tp.id = t.id AND p.id = :provider)) " +
+            "AND (:subscribed = false OR EXISTS (SELECT 1 FROM TVShowEntity ts JOIN ts.vodProviders ps " +
+            "WHERE ts.id = t.id AND ps.subscribed = true)) " +
             "AND (:trackingType IS NULL OR t.trackingType = :trackingType)",
 
             countQuery = "SELECT COUNT(DISTINCT t) FROM TVShowEntity t " +
@@ -57,10 +61,13 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
                     "LOWER(vp.name) LIKE LOWER(CONCAT('%', :search, '%'))) " +
                     "AND (:provider IS NULL OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
                     "WHERE tp.id = t.id AND p.id = :provider)) " +
+                    "AND (:subscribed = false OR EXISTS (SELECT 1 FROM TVShowEntity ts JOIN ts.vodProviders ps " +
+                    "WHERE ts.id = t.id AND ps.subscribed = true)) " +
                     "AND (:trackingType IS NULL OR t.trackingType = :trackingType)")
     Page<TVShowEntity> findTVShows(
             @Param("search") String search,
             @Param("provider") Long provider,
+            @Param("subscribed") boolean subscribed,
             @Param("trackingType") TrackingType trackingType,
             Pageable pageable);
 

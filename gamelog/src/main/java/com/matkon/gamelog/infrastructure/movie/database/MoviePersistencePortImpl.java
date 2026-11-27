@@ -34,9 +34,11 @@ public class MoviePersistencePortImpl implements MoviePersistencePort {
     private final MovieMapper movieMapper;
 
     @Override
-    public PageResult<Movie> findMovies(int page, int size, String search, Long provider, Long genre, MovieAvailability availability) {
+    public PageResult<Movie> findMovies(int page, int size, String search, Long provider, boolean subscribed, Long genre,
+                                    MovieAvailability availability) {
         return PageResults.from(
-                movieJpaRepository.findMovies(PageRequest.of(page, size), search, provider, genre, availability.name(), LocalDate.now()),
+                movieJpaRepository.findMovies(PageRequest.of(page, size), search, provider, subscribed, genre,
+                        availability.name(), LocalDate.now()),
                 movieMapper::mapMovieEntityToMovie);
     }
 
@@ -55,8 +57,8 @@ public class MoviePersistencePortImpl implements MoviePersistencePort {
     }
 
     @Override
-    public List<GenreCount> countMoviesPerGenre(Long provider) {
-        return movieJpaRepository.countMoviesPerGenre(provider).stream()
+    public List<GenreCount> countMoviesPerGenre(Long provider, boolean subscribed) {
+        return movieJpaRepository.countMoviesPerGenre(provider, subscribed).stream()
                 .map(row -> new GenreCount((Long) row[0], (String) row[1], (Long) row[2]))
                 .toList();
     }

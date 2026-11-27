@@ -34,9 +34,10 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResult<TVShow> findTVShows(int page, int size, String search, Long provider, TrackingType trackingType) {
+    public PageResult<TVShow> findTVShows(int page, int size, String search, Long provider, boolean subscribed,
+                                          TrackingType trackingType) {
         return PageResults.from(
-                tvShowJpaRepository.findTVShows(search, provider, trackingType,
+                tvShowJpaRepository.findTVShows(search, provider, subscribed, trackingType,
                         PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt"))),
                 tvShowMapper::mapTVShowEntityToTVShow);
     }
@@ -123,8 +124,8 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
 
     @Override
     @Transactional(readOnly = true)
-    public Map<TrackingType, Long> countByTrackingType(Long provider) {
-        return tvShowJpaRepository.countByTrackingType(provider).stream()
+    public Map<TrackingType, Long> countByTrackingType(Long provider, boolean subscribed) {
+        return tvShowJpaRepository.countByTrackingType(provider, subscribed).stream()
                 .collect(Collectors.toMap(TrackingTypeCount::trackingType, TrackingTypeCount::count));
     }
 

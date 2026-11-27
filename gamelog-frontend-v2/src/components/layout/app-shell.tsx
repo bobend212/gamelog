@@ -1,5 +1,5 @@
 import { Link, type LinkProps, Outlet } from "@tanstack/react-router";
-import { Film, Gamepad2, type LucideIcon, Search, Tv } from "lucide-react";
+import { Film, Gamepad2, type LucideIcon, MonitorPlay, Search, Tv } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { AddProvider, useOpenAdd } from "@/features/add/add-dialog";
@@ -29,6 +29,7 @@ const sections: Section[] = [
     ],
   },
   { to: "/movies", label: "Movies", icon: Film, pages: [] },
+  { to: "/services", label: "Services", icon: MonitorPlay, pages: [] },
 ];
 
 export function AppShell() {
@@ -102,7 +103,7 @@ function Shell() {
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-sidebar-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-sidebar-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         {sections.map(({ to, label, icon: Icon }) => (
           <Link

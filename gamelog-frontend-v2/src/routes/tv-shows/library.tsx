@@ -9,19 +9,20 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProviderFilter } from "@/components/vod-providers";
 import { useOpenAdd } from "@/features/add/add-dialog";
+import { servicesQuery } from "@/features/services/queries";
 import { tvLibraryQuery, tvProvidersQuery, tvStatsQuery } from "@/features/tv-shows/queries";
 import { isTrackingType, trackingMeta, trackingTypes } from "@/features/tv-shows/tracking";
 import { TVCard } from "@/features/tv-shows/tv-card";
 import type { TrackingType } from "@/features/tv-shows/types";
-import { positiveInt } from "@/lib/search-params";
+import { MY_SERVICES, type ProviderChoice, providerChoice } from "@/lib/search-params";
 
-type TVLibrarySearch = { type?: TrackingType; q?: string; provider?: number };
+type TVLibrarySearch = { type?: TrackingType; q?: string; provider?: ProviderChoice };
 
 export const Route = createFileRoute("/tv-shows/library")({
   validateSearch: (search: Record<string, unknown>): TVLibrarySearch => ({
     type: isTrackingType(search.type) ? search.type : undefined,
     q: typeof search.q === "string" && search.q !== "" ? search.q : undefined,
-    provider: positiveInt(search.provider),
+    provider: providerChoice(search.provider),
   }),
   component: TVLibraryPage,
 });
@@ -40,7 +41,18 @@ function TVLibraryPage() {
   const library = useInfiniteQuery(tvLibraryQuery(filters));
   const stats = useQuery(tvStatsQuery(filters.provider));
   const providers = useQuery(tvProvidersQuery(filters.type));
-  const providerName = providers.data?.find((provider) => provider.id === filters.provider)?.name;
+  const services = useQuery(servicesQuery);
+  const showMyServices =
+    filters.provider === MY_SERVICES ||
+    (services.data?.some((service) => service.subscribed) ?? false);
+  const myStats = useQuery({ ...tvStatsQuery(MY_SERVICES), enabled: showMyServices });
+  const myServicesCount =
+    myStats.data &&
+    (filters.type === "ALL" ? myStats.data.total : myStats.data[trackingMeta[filters.type].stat]);
+  const providerName =
+    filters.provider === MY_SERVICES
+      ? "your services"
+      : providers.data?.find((provider) => provider.id === filters.provider)?.name;
   const shows = library.data?.pages.flatMap((page) => page.content) ?? [];
   const total = library.data?.pages[0]?.totalElements ?? 0;
   const scope = filters.type === "ALL" ? "your TV shows" : trackingMeta[filters.type].label;
@@ -80,6 +92,7 @@ function TVLibraryPage() {
           providers={providers.data ?? []}
           value={filters.provider}
           onChange={(provider) => setSearch({ provider })}
+          myServices={showMyServices ? { count: myServicesCount } : undefined}
         />
         <div className="flex">
           <SearchBox

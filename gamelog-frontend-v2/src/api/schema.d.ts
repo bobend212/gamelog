@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/vod-providers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mark a streaming service as subscribed or not */
+        patch: operations["updateSubscription"];
+        trace?: never;
+    };
     "/api/tv-shows/{tvShowId}": {
         parameters: {
             query?: never;
@@ -228,6 +245,23 @@ export interface paths {
         patch: operations["updateGame"];
         trace?: never;
     };
+    "/api/vod-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get every streaming service with its subscription */
+        get: operations["getVodProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tv-shows": {
         parameters: {
             query?: never;
@@ -252,7 +286,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Count TV Shows per tracking type, optionally for one streaming service */
+        /** Count TV Shows per tracking type, optionally for one streaming service or the subscribed ones */
         get: operations["getStats"];
         put?: never;
         post?: never;
@@ -371,7 +405,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Count movies per genre, optionally for one streaming service */
+        /** Count movies per genre, optionally for one streaming service or the subscribed ones */
         get: operations["getGenres"];
         put?: never;
         post?: never;
@@ -616,6 +650,13 @@ export interface components {
             favorite?: boolean;
             /** Format: int32 */
             playTime?: number | null;
+        };
+        VodProviderSubscriptionResponse: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            logoPath: string | null;
+            subscribed: boolean;
         };
         PageResponseTVShowListResponse: {
             content: components["schemas"]["TVShowListResponse"][];
@@ -990,6 +1031,35 @@ export interface operations {
             };
         };
     };
+    updateSubscription: {
+        parameters: {
+            query: {
+                subscribed: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Subscription updated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found - Streaming service was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getSingleTVShow: {
         parameters: {
             query?: never;
@@ -1293,6 +1363,26 @@ export interface operations {
             };
         };
     };
+    getVodProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successfully retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VodProviderSubscriptionResponse"][];
+                };
+            };
+        };
+    };
     getAllTVShows: {
         parameters: {
             query?: {
@@ -1300,6 +1390,7 @@ export interface operations {
                 size?: number;
                 search?: string;
                 provider?: number;
+                subscribed?: boolean;
                 trackingType?: "WATCHING" | "UP_TO_DATE" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "WISHLIST";
             };
             header?: never;
@@ -1323,6 +1414,7 @@ export interface operations {
         parameters: {
             query?: {
                 provider?: number;
+                subscribed?: boolean;
             };
             header?: never;
             path?: never;
@@ -1392,6 +1484,7 @@ export interface operations {
                 size?: number;
                 search?: string;
                 provider?: number;
+                subscribed?: boolean;
                 genre?: number;
                 availability?: "ALL" | "RELEASED" | "UPCOMING";
             };
@@ -1482,6 +1575,7 @@ export interface operations {
         parameters: {
             query?: {
                 provider?: number;
+                subscribed?: boolean;
             };
             header?: never;
             path?: never;

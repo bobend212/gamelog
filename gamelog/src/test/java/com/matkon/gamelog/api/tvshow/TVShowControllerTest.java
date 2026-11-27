@@ -26,8 +26,10 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static com.matkon.gamelog.IntegrationTestHelper.startWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.stopWireMock;
+import static com.matkon.gamelog.IntegrationTestHelper.subscribeOnly;
 import static com.matkon.gamelog.IntegrationTestHelper.wireMockServer;
 import static com.matkon.gamelog.IntegrationTestHelper.wiremockProperties;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -75,6 +77,7 @@ class TVShowControllerTest {
     void setUp() {
         wireMockServer.resetAll();
         tvShowJpaRepository.deleteAll();
+        subscribeOnly(vodProviderJpaRepository);
 
         TVShowEntity tvShow = new TVShowEntity();
         tvShow.setTmdbId(1396L);
@@ -208,6 +211,51 @@ class TVShowControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].name").value("Breaking Bad"));
+    }
+
+    @Test
+    void getAllTVShowsTest_shouldFilterByAnyOfTheSubscribedServices() throws Exception {
+        saveShow(1399L, "Game of Thrones", TrackingType.WATCHING, 1899L);
+        saveShow(66732L, "Stranger Things", TrackingType.COMPLETED, 337L);
+        saveShow(1500L, "Severance", TrackingType.WISHLIST, 350L);
+        subscribeOnly(vodProviderJpaRepository, 1899L, 337L);
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("subscribed", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[*].name", containsInAnyOrder("Game of Thrones", "Stranger Things")));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("subscribed", "true").param("trackingType", "COMPLETED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Stranger Things"));
+    }
+
+    @Test
+    void getStatsTest_shouldCountOnlyShowsOnTheSubscribedServices() throws Exception {
+        saveShow(1399L, "Game of Thrones", TrackingType.WATCHING, 1899L);
+        saveShow(66732L, "Stranger Things", TrackingType.COMPLETED, 337L);
+        subscribeOnly(vodProviderJpaRepository, 1899L);
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/stats").param("subscribed", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.watching").value(1))
+                .andExpect(jsonPath("$.completed").value(0));
+    }
+
+    @Test
+    void saveTVShowTest_shouldKeepTheSubscriptionOfAKnownService() throws Exception {
+        subscribeOnly(vodProviderJpaRepository, 1899L);
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1399"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile("wiremock/tmdb_tv_show_sync_response.json")));
+
+        mockMvc.perform(post(TV_SHOWS_API_URL + "/{tmdbId}", 1399L))
+                .andExpect(status().isCreated());
+
+        assertTrue(vodProviderJpaRepository.findById(1899L).orElseThrow().isSubscribed());
     }
 
     @Test

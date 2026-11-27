@@ -56,7 +56,7 @@ const genres: components["schemas"]["MovieGenreResponse"][] = [
   { id: 37, name: "Western", count: 1 },
 ];
 
-function mockMovies(movies: MovieFixture[] = [dune, shrek, doomsday]) {
+function mockMovies(movies: MovieFixture[] = [dune, shrek, doomsday], subscribed: number[] = []) {
   const listRequests: URLSearchParams[] = [];
   const providerRequests: (string | null)[] = [];
   const genreRequests: (string | null)[] = [];
@@ -70,14 +70,26 @@ function mockMovies(movies: MovieFixture[] = [dune, shrek, doomsday]) {
       return HttpResponse.json(providers);
     }),
     http.get("*/api/movies/genres", ({ request }) => {
-      genreRequests.push(new URL(request.url).searchParams.get("provider"));
+      const params = new URL(request.url).searchParams;
+      genreRequests.push(
+        params.get("subscribed") === "true" ? "subscribed" : params.get("provider"),
+      );
       return HttpResponse.json(genres);
     }),
+    http.get("*/api/vod-providers", () =>
+      HttpResponse.json(
+        [netflix, hboMax].map((service) => ({
+          ...service,
+          subscribed: subscribed.includes(service.id),
+        })),
+      ),
+    ),
     http.get("*/api/movies", ({ request }) => {
       const params = new URL(request.url).searchParams;
       listRequests.push(params);
       const availability = params.get("availability");
       const provider = Number(params.get("provider"));
+      const mine = params.get("subscribed") === "true";
       const genre = genres.find((g) => String(g.id) === params.get("genre"))?.name;
       const q = (params.get("search") ?? "").toLowerCase();
       return HttpResponse.json(
@@ -87,6 +99,7 @@ function mockMovies(movies: MovieFixture[] = [dune, shrek, doomsday]) {
               (availability !== "RELEASED" || (m.releaseDate ?? "9999") <= today) &&
               (availability !== "UPCOMING" || (m.releaseDate ?? "9999") > today) &&
               (!provider || m.vodProviders.some((p) => p.id === provider)) &&
+              (!mine || m.vodProviders.some((p) => subscribed.includes(p.id))) &&
               (!genre || m.genres.includes(genre)) &&
               m.title.toLowerCase().includes(q),
           ),
@@ -163,6 +176,41 @@ describe("movies watchlist", () => {
     expect(api.listRequests.at(-1)?.get("provider")).toBe("1899");
     await waitFor(() => expect(api.genreRequests).toContain("1899"));
     expect(router.state.location.search).toEqual({ provider: 1899 });
+  });
+
+  it("filters by my services with their count and hides the movies coming soon", async () => {
+    const api = mockMovies([dune, shrek, doomsday], [hboMax.id]);
+    const { router } = renderApp("/movies");
+
+    await screen.findByRole("link", { name: /Shrek/ });
+    const services = screen.getByRole("group", { name: "Where to watch" });
+    const mine = await within(services).findByRole("button", { name: /^My services/ });
+    await waitFor(() => expect(mine).toHaveTextContent("My services1"));
+    await userEvent.click(mine);
+
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: /Shrek/ })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("link", { name: /Diuna: Część druga/ })).toBeInTheDocument();
+    expect(screen.getByText("1 movie on your services")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Coming soon" })).not.toBeInTheDocument();
+    expect(api.listRequests.at(-1)?.get("subscribed")).toBe("true");
+    expect(api.listRequests.at(-1)?.get("provider")).toBeNull();
+    await waitFor(() => expect(api.genreRequests).toContain("subscribed"));
+    expect(router.state.location.search).toEqual({ provider: "mine" });
+  });
+
+  it("offers my services only once a service is subscribed", async () => {
+    mockMovies();
+    renderApp("/movies");
+
+    const services = await screen.findByRole("group", { name: "Where to watch" });
+    await waitFor(() =>
+      expect(within(services).getByRole("button", { name: /^HBO Max/ })).toBeInTheDocument(),
+    );
+    expect(
+      within(services).queryByRole("button", { name: /^My services/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("filters by genre with service counts for that genre and keeps its movies coming soon", async () => {

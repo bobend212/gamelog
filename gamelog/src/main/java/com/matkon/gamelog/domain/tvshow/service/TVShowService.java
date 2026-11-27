@@ -75,8 +75,9 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     private final TVShowInfoPort tvShowInfoPort;
 
     @Override
-    public PageResult<TVShow> getAllTVShows(int page, int size, String search, Long provider, TrackingType trackingType) {
-        return tvShowPersistencePort.findTVShows(page, size, search, provider, trackingType);
+    public PageResult<TVShow> getAllTVShows(int page, int size, String search, Long provider, boolean subscribed,
+                                            TrackingType trackingType) {
+        return tvShowPersistencePort.findTVShows(page, size, search, provider, subscribed, trackingType);
     }
 
     @Override
@@ -85,8 +86,8 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     }
 
     @Override
-    public TVShowStats getStats(Long provider) {
-        Map<TrackingType, Long> counts = tvShowPersistencePort.countByTrackingType(provider);
+    public TVShowStats getStats(Long provider, boolean subscribed) {
+        Map<TrackingType, Long> counts = tvShowPersistencePort.countByTrackingType(provider, subscribed);
         return new TVShowStats(
                 counts.values().stream().mapToLong(Long::longValue).sum(),
                 counts.getOrDefault(TrackingType.WATCHING, 0L),

@@ -65,8 +65,9 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     private final MovieInfoPort movieInfoPort;
 
     @Override
-    public PageResult<Movie> getMovies(int page, int size, String search, Long provider, Long genre, MovieAvailability availability) {
-        return moviePersistencePort.findMovies(page, size, search, provider, genre, availability);
+    public PageResult<Movie> getMovies(int page, int size, String search, Long provider, boolean subscribed, Long genre,
+                                     MovieAvailability availability) {
+        return moviePersistencePort.findMovies(page, size, search, provider, subscribed, genre, availability);
     }
 
     @Override
@@ -75,8 +76,8 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     }
 
     @Override
-    public List<GenreCount> getGenres(Long provider) {
-        return moviePersistencePort.countMoviesPerGenre(provider);
+    public List<GenreCount> getGenres(Long provider, boolean subscribed) {
+        return moviePersistencePort.countMoviesPerGenre(provider, subscribed);
     }
 
     @Override

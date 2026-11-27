@@ -37,6 +37,7 @@ import static com.matkon.gamelog.IntegrationTestHelper.RESPONSE_FILES_PATH;
 import static com.matkon.gamelog.IntegrationTestHelper.readJsonFile;
 import static com.matkon.gamelog.IntegrationTestHelper.startWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.stopWireMock;
+import static com.matkon.gamelog.IntegrationTestHelper.subscribeOnly;
 import static com.matkon.gamelog.IntegrationTestHelper.wireMockServer;
 import static com.matkon.gamelog.IntegrationTestHelper.wiremockProperties;
 import static org.hamcrest.Matchers.contains;
@@ -86,6 +87,7 @@ class MovieControllerTest {
     void setUp() {
         wireMockServer.resetAll();
         movieJpaRepository.deleteAll();
+        subscribeOnly(vodProviderJpaRepository);
 
         MovieEntity me1 = createMovie(1L, "Wiedźmin", "The Wither", LocalDate.of(2015, 5, 19),
                 "Released", "/1s4OrFrEOpP3Pb89ETNxSDQyvQX.jpg", Set.of("Horror", "Fantasy"), Set.of(8L, 1899L));
@@ -326,6 +328,31 @@ class MovieControllerTest {
         mockMvc.perform(get(MOVIES_API_URL + "/genres").param("provider", "1899"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].name", contains("Fantasy", "Horror", "Sci-Fi", "Tajemnica")));
+    }
+
+    @Test
+    void getMoviesTest_shouldFilterByAnyOfTheSubscribedServices() throws Exception {
+        subscribeOnly(vodProviderJpaRepository, 119L, 337L);
+
+        mockMvc.perform(get(MOVIES_API_URL).param("subscribed", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[*].title", containsInAnyOrder("Paranormalna misja", "Bugonia")));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("subscribed", "true").param("genre", "27"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].title").value("Paranormalna misja"));
+    }
+
+    @Test
+    void getMovieGenresTest_shouldCountOnlyMoviesOnTheSubscribedServices() throws Exception {
+        subscribeOnly(vodProviderJpaRepository, 119L);
+
+        mockMvc.perform(get(MOVIES_API_URL + "/genres").param("subscribed", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", contains("Horror", "Thriller")))
+                .andExpect(jsonPath("$[0].count").value(1));
     }
 
     @Test

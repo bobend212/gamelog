@@ -12,13 +12,13 @@ import java.util.Optional;
 
 public interface MoviePersistencePort {
 
-    PageResult<Movie> findMovies(int page, int size, String search, Long provider, Long genre, MovieAvailability availability);
+    PageResult<Movie> findMovies(int page, int size, String search, Long provider, boolean subscribed, Long genre, MovieAvailability availability);
 
     List<Movie> findByTmdbIds(Collection<Long> tmdbIds);
 
     List<VodProviderCount> countMoviesPerProvider(Long genre);
 
-    List<GenreCount> countMoviesPerGenre(Long provider);
+    List<GenreCount> countMoviesPerGenre(Long provider, boolean subscribed);
 
     Optional<Movie> findById(Long id);
 

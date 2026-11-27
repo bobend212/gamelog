@@ -45,6 +45,7 @@ Full-stack app and a learning playground for **Hexagonal Architecture** (Ports &
 - **Add** from IGDB or TMDB in one dialog (`Cmd+K`), with an "in library" flag on results.
 - **Remove with undo.**
 - **Where to watch:** streaming services from TMDB (JustWatch data), main services as filter chips, the rest under More.
+- **My services:** mark the streaming services you pay for, then filter movies and TV shows to what you can watch on them.
 - **Sync** refreshes metadata from IGDB and TMDB (all entries or one status) without touching your ratings or notes.
 
 ## Screenshots

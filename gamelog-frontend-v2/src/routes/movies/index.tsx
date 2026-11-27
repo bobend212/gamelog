@@ -12,14 +12,26 @@ import { ComingSoon } from "@/features/movies/coming-soon";
 import { GenreFilter } from "@/features/movies/genre-filter";
 import { MovieCard } from "@/features/movies/movie-card";
 import { MovieSyncDialog } from "@/features/movies/movie-sync-dialog";
-import { movieGenresQuery, movieProvidersQuery, watchlistQuery } from "@/features/movies/queries";
-import { nonEmpty, positiveInt } from "@/lib/search-params";
+import {
+  movieGenresQuery,
+  movieProvidersQuery,
+  myServicesMovieCountQuery,
+  watchlistQuery,
+} from "@/features/movies/queries";
+import { servicesQuery } from "@/features/services/queries";
+import {
+  MY_SERVICES,
+  nonEmpty,
+  type ProviderChoice,
+  positiveInt,
+  providerChoice,
+} from "@/lib/search-params";
 
-type WatchlistSearch = { provider?: number; q?: string; genre?: number };
+type WatchlistSearch = { provider?: ProviderChoice; q?: string; genre?: number };
 
 export const Route = createFileRoute("/movies/")({
   validateSearch: (search: Record<string, unknown>): WatchlistSearch => ({
-    provider: positiveInt(search.provider),
+    provider: providerChoice(search.provider),
     q: nonEmpty(search.q),
     genre: positiveInt(search.genre),
   }),
@@ -36,8 +48,19 @@ function WatchlistPage() {
   const watchlist = useInfiniteQuery(watchlistQuery(filters));
   const providers = useQuery(movieProvidersQuery(filters.genre));
   const genres = useQuery(movieGenresQuery(filters.provider));
+  const services = useQuery(servicesQuery);
+  const showMyServices =
+    filters.provider === MY_SERVICES ||
+    (services.data?.some((service) => service.subscribed) ?? false);
+  const myServicesCount = useQuery({
+    ...myServicesMovieCountQuery(filters.genre),
+    enabled: showMyServices,
+  });
   const genreName = genres.data?.find((genre) => genre.id === filters.genre)?.name;
-  const providerName = providers.data?.find((provider) => provider.id === filters.provider)?.name;
+  const providerName =
+    filters.provider === MY_SERVICES
+      ? "your services"
+      : providers.data?.find((provider) => provider.id === filters.provider)?.name;
   const movies = watchlist.data?.pages.flatMap((page) => page.content) ?? [];
   const total = watchlist.data?.pages[0]?.totalElements ?? 0;
   const filtered =
@@ -67,6 +90,7 @@ function WatchlistPage() {
           providers={providers.data ?? []}
           value={filters.provider}
           onChange={(provider) => setSearch({ provider })}
+          myServices={showMyServices ? { count: myServicesCount.data } : undefined}
         />
         <GenreFilter
           genres={genres.data ?? []}

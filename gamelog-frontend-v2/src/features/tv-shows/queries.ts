@@ -1,15 +1,21 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
+import { type ProviderChoice, providerParams } from "@/lib/search-params";
 import type { TrackingType } from "./types";
 
-export type TVLibraryFilters = { type: TrackingType | "ALL"; q: string; provider?: number };
+export type TVLibraryFilters = {
+  type: TrackingType | "ALL";
+  q: string;
+  provider?: ProviderChoice;
+};
 
 export const TV_PAGE_SIZE = 48;
 
-export function tvStatsQuery(provider?: number) {
+export function tvStatsQuery(provider?: ProviderChoice) {
   return queryOptions({
     queryKey: ["tv-shows", "stats", provider],
-    queryFn: () => unwrap(api.GET("/api/tv-shows/stats", { params: { query: { provider } } })),
+    queryFn: () =>
+      unwrap(api.GET("/api/tv-shows/stats", { params: { query: providerParams(provider) } })),
   });
 }
 
@@ -24,7 +30,7 @@ export function tvLibraryQuery(filters: TVLibraryFilters) {
               page: pageParam,
               size: TV_PAGE_SIZE,
               search: filters.q,
-              provider: filters.provider,
+              ...providerParams(filters.provider),
               ...(filters.type === "ALL" ? {} : { trackingType: filters.type }),
             },
           },

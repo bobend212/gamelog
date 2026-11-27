@@ -40,6 +40,8 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
                                   WHERE mv.id = m.id AND LOWER(vp.name) LIKE LOWER(CONCAT('%', :search, '%'))))
                       AND (:provider IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mp JOIN mp.vodProviders p
                                   WHERE mp.id = m.id AND p.id = :provider))
+                      AND (:subscribed = false OR EXISTS (SELECT 1 FROM MovieEntity ms JOIN ms.vodProviders ps
+                                  WHERE ms.id = m.id AND ps.subscribed = true))
                       AND (:genre IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mf JOIN mf.genres gf
                                   WHERE mf.id = m.id AND gf.id = :genre))
                       AND (:availability = 'ALL'
@@ -62,6 +64,8 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
                                   WHERE mv.id = m.id AND LOWER(vp.name) LIKE LOWER(CONCAT('%', :search, '%'))))
                       AND (:provider IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mp JOIN mp.vodProviders p
                                   WHERE mp.id = m.id AND p.id = :provider))
+                      AND (:subscribed = false OR EXISTS (SELECT 1 FROM MovieEntity ms JOIN ms.vodProviders ps
+                                  WHERE ms.id = m.id AND ps.subscribed = true))
                       AND (:genre IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mf JOIN mf.genres gf
                                   WHERE mf.id = m.id AND gf.id = :genre))
                       AND (:availability = 'ALL'
@@ -72,6 +76,7 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
     Page<MovieEntity> findMovies(Pageable pageable,
                                  @Param("search") String search,
                                  @Param("provider") Long provider,
+                                 @Param("subscribed") boolean subscribed,
                                  @Param("genre") Long genre,
                                  @Param("availability") String availability,
                                  @Param("today") LocalDate today);
@@ -91,10 +96,12 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
     @Query("""
             SELECT g.id, g.name, COUNT(m)
             FROM MovieEntity m JOIN m.genres g
-            WHERE :provider IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mp JOIN mp.vodProviders p
-                                               WHERE mp.id = m.id AND p.id = :provider)
+            WHERE (:provider IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mp JOIN mp.vodProviders p
+                                                WHERE mp.id = m.id AND p.id = :provider))
+              AND (:subscribed = false OR EXISTS (SELECT 1 FROM MovieEntity ms JOIN ms.vodProviders ps
+                                                  WHERE ms.id = m.id AND ps.subscribed = true))
             GROUP BY g.id, g.name
             ORDER BY COUNT(m) DESC, g.name
             """)
-    List<Object[]> countMoviesPerGenre(@Param("provider") Long provider);
+    List<Object[]> countMoviesPerGenre(@Param("provider") Long provider, @Param("subscribed") boolean subscribed);
 }

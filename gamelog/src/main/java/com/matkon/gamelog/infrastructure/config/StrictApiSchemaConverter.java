@@ -24,7 +24,8 @@ class StrictApiSchemaConverter implements ModelConverter {
             "com.matkon.gamelog.api.game",
             "com.matkon.gamelog.api.movie",
             "com.matkon.gamelog.api.sync",
-            "com.matkon.gamelog.api.tvshow");
+            "com.matkon.gamelog.api.tvshow",
+            "com.matkon.gamelog.api.vodprovider");
 
     @Override
     public Schema resolve(AnnotatedType type, ModelConverterContext context, Iterator<ModelConverter> chain) {

@@ -31,7 +31,7 @@ public class VodProviderResolver {
             VodProviderEntity entity = known.get(provider.id());
             if (entity == null) {
                 resolved.add(vodProviderJpaRepository.save(
-                        new VodProviderEntity(provider.id(), provider.name(), provider.logoPath())));
+                        new VodProviderEntity(provider.id(), provider.name(), provider.logoPath(), false)));
             } else {
                 entity.setName(provider.name());
                 entity.setLogoPath(provider.logoPath());

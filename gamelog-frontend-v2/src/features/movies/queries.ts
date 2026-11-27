@@ -1,7 +1,8 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
+import { type ProviderChoice, providerParams } from "@/lib/search-params";
 
-export type WatchlistFilters = { provider?: number; q: string; genre?: number };
+export type WatchlistFilters = { provider?: ProviderChoice; q: string; genre?: number };
 
 export const MOVIES_PAGE_SIZE = 48;
 
@@ -16,7 +17,7 @@ export function watchlistQuery(filters: WatchlistFilters) {
               page: pageParam,
               size: MOVIES_PAGE_SIZE,
               search: filters.q,
-              provider: filters.provider,
+              ...providerParams(filters.provider),
               genre: filters.genre,
               availability: "RELEASED",
             },
@@ -47,10 +48,23 @@ export function movieProvidersQuery(genre?: number) {
   });
 }
 
-export function movieGenresQuery(provider?: number) {
+export function movieGenresQuery(provider?: ProviderChoice) {
   return queryOptions({
     queryKey: ["movies", "genres", provider],
-    queryFn: () => unwrap(api.GET("/api/movies/genres", { params: { query: { provider } } })),
+    queryFn: () =>
+      unwrap(api.GET("/api/movies/genres", { params: { query: providerParams(provider) } })),
+  });
+}
+
+export function myServicesMovieCountQuery(genre?: number) {
+  return queryOptions({
+    queryKey: ["movies", "my-services-count", genre],
+    queryFn: async () =>
+      (
+        await unwrap(
+          api.GET("/api/movies", { params: { query: { subscribed: true, genre, size: 1 } } }),
+        )
+      ).totalElements,
   });
 }
 

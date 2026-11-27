@@ -50,11 +50,12 @@ public class MovieController {
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "") String search,
             @RequestParam(required = false) Long provider,
+            @RequestParam(defaultValue = "false") boolean subscribed,
             @RequestParam(required = false) Long genre,
             @RequestParam(defaultValue = "ALL") MovieAvailability availability) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(PageResponse.from(
-                        getMoviesUseCase.getMovies(page, size, search, provider, genre, availability),
+                        getMoviesUseCase.getMovies(page, size, search, provider, subscribed, genre, availability),
                         movieApiMapper::mapMovieToMovieListResponse));
     }
 
@@ -68,10 +69,12 @@ public class MovieController {
     }
 
     @GetMapping("/genres")
-    @Operation(summary = "Count movies per genre, optionally for one streaming service")
+    @Operation(summary = "Count movies per genre, optionally for one streaming service or the subscribed ones")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved")
-    public ResponseEntity<List<MovieGenreResponse>> getGenres(@RequestParam(required = false) Long provider) {
-        return ResponseEntity.ok(getMovieGenresUseCase.getGenres(provider).stream()
+    public ResponseEntity<List<MovieGenreResponse>> getGenres(
+            @RequestParam(required = false) Long provider,
+            @RequestParam(defaultValue = "false") boolean subscribed) {
+        return ResponseEntity.ok(getMovieGenresUseCase.getGenres(provider, subscribed).stream()
                 .map(movieApiMapper::mapGenreCountToMovieGenreResponse)
                 .toList());
     }
