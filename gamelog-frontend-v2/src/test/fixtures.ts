@@ -70,6 +70,7 @@ export function aSeason(overrides: Partial<Season> & Pick<Season, "id" | "season
     airDate: "2024-01-10",
     episodeCount: 8,
     watchedCount: 0,
+    airedEpisodeCount: overrides.episodeCount ?? 8,
     rating: null,
     ...overrides,
   };
@@ -91,11 +92,13 @@ export function aTVShow(
     trackingType: "WATCHING",
     seasons: [],
     totalWatchedEpisodes: 0,
+    airedEpisodes: 0,
     percentageProgress: 0,
     ratingOverall: null,
     updatedAt: "2026-11-20T10:00:00+01:00",
     nextEpisode: null,
-    nextEpisodeSeasonAirDate: null,
+    nextEpisodeAired: false,
+    nextEpisodeAirDate: null,
     vodProviders: [],
     ...overrides,
   };

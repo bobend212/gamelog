@@ -499,6 +499,8 @@ export interface components {
             episodeCount: number;
             /** Format: int32 */
             watchedCount: number;
+            /** Format: int32 */
+            airedEpisodeCount: number;
             /** Format: double */
             rating: number | null;
         };
@@ -524,12 +526,17 @@ export interface components {
             /** Format: int32 */
             totalWatchedEpisodes: number;
             /** Format: int32 */
+            airedEpisodes: number;
+            /** Format: int32 */
             percentageProgress: number;
             /** Format: double */
             ratingOverall: number | null;
             /** Format: date-time */
             updatedAt: string;
             nextEpisode: string | null;
+            nextEpisodeAired: boolean;
+            /** Format: date */
+            nextEpisodeAirDate: string | null;
             vodProviders: components["schemas"]["VodProviderResponse"][];
         };
         VodProviderResponse: {
@@ -642,14 +649,17 @@ export interface components {
             /** Format: int32 */
             totalWatchedEpisodes: number;
             /** Format: int32 */
+            airedEpisodes: number;
+            /** Format: int32 */
             percentageProgress: number;
             /** Format: double */
             ratingOverall: number | null;
             /** Format: date-time */
             updatedAt: string;
             nextEpisode: string | null;
+            nextEpisodeAired: boolean;
             /** Format: date */
-            nextEpisodeSeasonAirDate: string | null;
+            nextEpisodeAirDate: string | null;
             vodProviders: components["schemas"]["VodProviderResponse"][];
         };
         TVShowStatsResponse: {

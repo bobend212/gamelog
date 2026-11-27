@@ -21,6 +21,8 @@ public class TmdbTVShowSaveDto {
     private int number_of_episodes;
     private int number_of_seasons;
     private LocalDate last_air_date;
+    private TmdbEpisodeToAirDto last_episode_to_air;
+    private TmdbEpisodeToAirDto next_episode_to_air;
     @JsonProperty("watch/providers")
     private JsonNode watchProviders;
 }

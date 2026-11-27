@@ -32,6 +32,19 @@ const ringsOfPower = aTVShow({
 });
 
 const severance = aTVShow({ id: 1900, name: "Severance", trackingType: "WISHLIST" });
+const tulsaKing = aTVShow({
+  id: 1870,
+  name: "Tulsa King",
+  numberOfEpisodes: 10,
+  numberOfSeasons: 1,
+  totalWatchedEpisodes: 4,
+  airedEpisodes: 6,
+  nextEpisode: "S01:E05",
+  nextEpisodeAired: true,
+  seasons: [
+    aSeason({ id: 21, seasonNumber: 1, episodeCount: 10, watchedCount: 4, airedEpisodeCount: 6 }),
+  ],
+});
 const theBear = aTVShow({
   id: 1950,
   name: "The Bear",
@@ -128,7 +141,7 @@ describe("TV shows library", () => {
     const { router } = renderApp("/tv-shows/library");
 
     const card = await screen.findByRole("link", { name: /The Rings of Power/ });
-    expect(within(card).getByText("Next S03E01")).toBeInTheDocument();
+    expect(within(card).getByText("Next S03E01 · date TBA")).toBeInTheDocument();
     expect(within(card).getByText("16/24")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Watching/ })).toHaveTextContent("Watching28");
 
@@ -201,12 +214,32 @@ describe("TV show page", () => {
     expect(screen.getByText("Next: S03E02")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Rate Season 3 8 of 10" }));
-    await userEvent.click(screen.getByRole("button", { name: "Mark all of Season 3 watched" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Mark all aired episodes of Season 3 watched" }),
+    );
 
     await waitFor(() =>
       expect(api.requests).toEqual(["watched 13 1", "rate 13 8", "watched 13 8"]),
     );
     expect(await screen.findByText("All watched")).toBeInTheDocument();
+  });
+
+  it("marks only aired episodes with All and says the next one has not aired", async () => {
+    const api = mockTVShows([tulsaKing]);
+    renderApp("/tv-shows/library/1870");
+
+    expect(await screen.findByText("4 of 10 episodes · 6 aired")).toBeInTheDocument();
+    expect(screen.getByText(/· 6 of 10 aired$/)).toBeInTheDocument();
+    expect(screen.getByText("Next: S01E05")).toBeInTheDocument();
+
+    const markAll = screen.getByRole("button", {
+      name: "Mark all aired episodes of Season 1 watched",
+    });
+    await userEvent.click(markAll);
+
+    expect(screen.getByText("Next: S01E07 (not aired yet)")).toBeInTheDocument();
+    expect(markAll).toBeDisabled();
+    await waitFor(() => expect(api.requests).toEqual(["watched 21 6"]));
   });
 
   it("marks every episode watched when the status changes to Completed", async () => {

@@ -48,6 +48,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 function summarize(seasons: Season[]) {
   const watched = seasons.reduce((sum, s) => sum + s.watchedCount, 0);
   const episodes = seasons.reduce((sum, s) => sum + s.episodeCount, 0);
+  const aired = seasons.reduce((sum, s) => sum + s.airedEpisodeCount, 0);
   const next = seasons.find((s) => s.watchedCount < s.episodeCount);
   const rated = seasons.filter((s) => s.rating != null);
   const rating = rated.length
@@ -56,8 +57,10 @@ function summarize(seasons: Season[]) {
   return {
     watched,
     episodes,
+    aired,
     rating,
     nextEpisode: next ? `S${pad(next.seasonNumber)}E${pad(next.watchedCount + 1)}` : null,
+    nextAired: next != null && next.watchedCount < next.airedEpisodeCount,
   };
 }
 
@@ -128,9 +131,12 @@ function ShowContent({ show }: { show: TVShow }) {
               <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                 <span className="font-medium">
                   {summary.watched} of {summary.episodes} episodes
+                  {summary.aired < summary.episodes && ` · ${summary.aired} aired`}
                 </span>
                 <span className="text-muted-foreground">
-                  {summary.nextEpisode ? `Next: ${summary.nextEpisode}` : "All watched"}
+                  {summary.nextEpisode
+                    ? `Next: ${summary.nextEpisode}${summary.nextAired ? "" : " (not aired yet)"}`
+                    : "All watched"}
                 </span>
               </div>
               <ProgressBar
@@ -213,7 +219,7 @@ function SeasonRow({
   editor: ReturnType<typeof useShowEditor>;
 }) {
   const ratingId = useId();
-  const { watchedCount: watched, episodeCount: count } = season;
+  const { watchedCount: watched, episodeCount: count, airedEpisodeCount: aired } = season;
 
   return (
     <li className="flex flex-col gap-4 rounded-2xl border bg-card p-4 md:flex-row md:items-center md:gap-6">
@@ -226,6 +232,7 @@ function SeasonRow({
         </div>
         <p className="text-[13px] text-muted-foreground">
           {season.airDate ? formatDate(season.airDate) : "Air date TBA"}
+          {aired > 0 && aired < count && ` · ${aired} of ${count} aired`}
         </p>
         <ProgressBar value={watched} max={count} label={`${season.name} progress`} />
       </div>
@@ -254,9 +261,9 @@ function SeasonRow({
           variant="outline"
           size="lg"
           className="h-10"
-          aria-label={`Mark all of ${season.name} watched`}
-          disabled={watched === count}
-          onClick={() => editor.setWatched(season, count)}
+          aria-label={`Mark all aired episodes of ${season.name} watched`}
+          disabled={watched >= aired}
+          onClick={() => editor.setWatched(season, aired)}
         >
           All
         </Button>

@@ -4,6 +4,7 @@ import com.github.tomakehurst.wiremock.client.WireMock;
 import com.matkon.gamelog.IntegrationTest;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.infrastructure.common.database.VodProviderJpaRepository;
+import com.matkon.gamelog.infrastructure.tvshow.database.ScheduledEpisodeEmbeddable;
 import com.matkon.gamelog.infrastructure.tvshow.database.SeasonEntity;
 import com.matkon.gamelog.infrastructure.tvshow.database.TVShowEntity;
 import com.matkon.gamelog.infrastructure.tvshow.database.TVShowJpaRepository;
@@ -119,7 +120,79 @@ class TVShowControllerTest {
         mockMvc.perform(get(TV_SHOWS_API_URL).param("trackingType", "UP_TO_DATE"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].nextEpisode").value("S02:E01"))
-                .andExpect(jsonPath("$.content[0].nextEpisodeSeasonAirDate").value("2027-10-27"));
+                .andExpect(jsonPath("$.content[0].nextEpisodeAired").value(false))
+                .andExpect(jsonPath("$.content[0].nextEpisodeAirDate").value("2027-10-27"))
+                .andExpect(jsonPath("$.content[0].numberOfEpisodes").value(17));
+    }
+
+    @Test
+    void getTVShowTest_shouldNotOfferAnEpisodeThatHasNotAiredYet() throws Exception {
+        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        Long id = saveAiringShow(tomorrow);
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("search", "Tulsa"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].nextEpisode").value("S01:E07"))
+                .andExpect(jsonPath("$.content[0].nextEpisodeAired").value(false))
+                .andExpect(jsonPath("$.content[0].nextEpisodeAirDate").value(tomorrow.toString()))
+                .andExpect(jsonPath("$.content[0].numberOfEpisodes").value(10))
+                .andExpect(jsonPath("$.content[0].airedEpisodes").value(6))
+                .andExpect(jsonPath("$.content[0].percentageProgress").value(60));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.seasons[0].airedEpisodeCount").value(6))
+                .andExpect(jsonPath("$.nextEpisodeAired").value(false));
+    }
+
+    @Test
+    void getTVShowTest_shouldOfferTheNextEpisodeOnceItsAirDateHasPassed() throws Exception {
+        saveAiringShow(LocalDate.now().minusDays(1));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("search", "Tulsa"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].nextEpisode").value("S01:E07"))
+                .andExpect(jsonPath("$.content[0].nextEpisodeAired").value(true))
+                .andExpect(jsonPath("$.content[0].nextEpisodeAirDate").isEmpty());
+    }
+
+    @Test
+    void updateTrackingTypeTest_toCompletedShouldMarkOnlyAiredEpisodesWatched() throws Exception {
+        Long id = saveAiringShow(LocalDate.now().plusDays(1));
+
+        mockMvc.perform(patch(TV_SHOWS_API_URL + "/{id}", id).param("trackingType", "COMPLETED"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}", id))
+                .andExpect(jsonPath("$.totalWatchedEpisodes").value(6))
+                .andExpect(jsonPath("$.nextEpisode").value("S01:E07"));
+    }
+
+    @Test
+    void syncAllTVShowsTest_shouldStoreEpisodesToAirAndClampWatchedCount() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1396"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id": 1396, "name": "Breaking Bad", "number_of_episodes": 18, "number_of_seasons": 2,
+                                 "seasons": [
+                                   {"name": "Season 1", "season_number": 1, "episode_count": 5, "air_date": "2008-01-20"},
+                                   {"name": "Season 2", "season_number": 2, "episode_count": 13, "air_date": "2009-03-08"}],
+                                 "last_episode_to_air": {"season_number": 2, "episode_number": 13, "air_date": "2009-05-31"},
+                                 "next_episode_to_air": null}
+                                """)));
+
+        mockMvc.perform(patch("/api/sync/tv-shows/all"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fieldChanges[?(@.fieldName == 'Watched')].newValue").value("5"))
+                .andExpect(jsonPath("$.fieldChanges[?(@.fieldName == 'Last aired episode')].newValue")
+                        .value("S02E13 (2009-05-31)"));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}", tvShowId))
+                .andExpect(jsonPath("$.totalWatchedEpisodes").value(8))
+                .andExpect(jsonPath("$.numberOfEpisodes").value(18))
+                .andExpect(jsonPath("$.nextEpisode").value("S02:E04"))
+                .andExpect(jsonPath("$.nextEpisodeAired").value(true));
     }
 
     @Test
@@ -417,12 +490,27 @@ class TVShowControllerTest {
                         .withBody(body)));
     }
 
+    private Long saveAiringShow(LocalDate nextEpisodeAirDate) {
+        TVShowEntity tvShow = new TVShowEntity();
+        tvShow.setTmdbId(153312L);
+        tvShow.setName("Tulsa King");
+        tvShow.setNumberOfEpisodes(10);
+        tvShow.setNumberOfSeasons(1);
+        tvShow.setTrackingType(TrackingType.WATCHING);
+        tvShow.setUpdatedAt(UPDATED_AT);
+        tvShow.addSeason(createSeason(1, 10, 6));
+        tvShow.setLastEpisodeToAir(new ScheduledEpisodeEmbeddable(1, 6, LocalDate.now().minusDays(7)));
+        tvShow.setNextEpisodeToAir(new ScheduledEpisodeEmbeddable(1, 7, nextEpisodeAirDate));
+        return tvShowJpaRepository.save(tvShow).getId();
+    }
+
     private SeasonEntity createSeason(int seasonNumber, int episodeCount, int watchedCount) {
         SeasonEntity season = new SeasonEntity();
         season.setName("Season " + seasonNumber);
         season.setSeasonNumber(seasonNumber);
         season.setEpisodeCount(episodeCount);
         season.setWatchedCount(watchedCount);
+        season.setAirDate(LocalDate.of(2008, 1, 20));
         return season;
     }
 }

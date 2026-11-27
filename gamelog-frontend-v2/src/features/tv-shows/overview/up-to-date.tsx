@@ -7,13 +7,13 @@ import { Panel } from "@/components/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { countdown, daysBetween, formatDate, todayIso } from "@/lib/format";
 import { tvByTypeQuery } from "../queries";
-import { formatEpisode, hasAired, seasonOf } from "../tmdb";
+import { formatEpisode, seasonOf } from "../tmdb";
 import { TVPoster } from "../tv-poster";
 import type { TVShowListItem } from "../types";
 
 function byAirDate(a: TVShowListItem, b: TVShowListItem) {
-  const dateA = a.nextEpisodeSeasonAirDate ?? "9999";
-  const dateB = b.nextEpisodeSeasonAirDate ?? "9999";
+  const dateA = a.nextEpisodeAirDate ?? "9999";
+  const dateB = b.nextEpisodeAirDate ?? "9999";
   return dateA.localeCompare(dateB);
 }
 
@@ -21,10 +21,8 @@ export function UpToDatePanels() {
   const { data, isPending, isError, refetch } = useQuery(tvByTypeQuery("UP_TO_DATE"));
   const today = todayIso();
   const waiting = data?.content.filter((show) => show.nextEpisode != null) ?? [];
-  const newEpisodes = waiting.filter((show) => hasAired(show.nextEpisodeSeasonAirDate, today));
-  const comingBack = waiting
-    .filter((show) => !hasAired(show.nextEpisodeSeasonAirDate, today))
-    .sort(byAirDate);
+  const newEpisodes = waiting.filter((show) => show.nextEpisodeAired);
+  const comingBack = waiting.filter((show) => !show.nextEpisodeAired).sort(byAirDate);
 
   const body = (content: ReactNode) =>
     isPending ? (
@@ -99,7 +97,7 @@ function ShowRow({
 }
 
 function NewEpisodeRow({ show }: { show: TVShowListItem }) {
-  const unwatched = show.numberOfEpisodes - show.totalWatchedEpisodes;
+  const unwatched = show.airedEpisodes - show.totalWatchedEpisodes;
   return (
     <ShowRow
       show={show}
@@ -116,12 +114,14 @@ function NewEpisodeRow({ show }: { show: TVShowListItem }) {
 }
 
 function ComingBackRow({ show, today }: { show: TVShowListItem; today: string }) {
-  const date = show.nextEpisodeSeasonAirDate;
+  const date = show.nextEpisodeAirDate;
+  const code = show.nextEpisode ?? "";
+  const label = code.endsWith(":E01") ? `Season ${seasonOf(code)}` : formatEpisode(code);
   const days = date ? daysBetween(today, date) : null;
   return (
     <ShowRow
       show={show}
-      detail={`Season ${seasonOf(show.nextEpisode ?? "")} · ${date ? formatDate(date) : "Date TBA"}`}
+      detail={`${label} · ${date ? formatDate(date) : "Date TBA"}`}
       aside={
         days != null && (
           <span

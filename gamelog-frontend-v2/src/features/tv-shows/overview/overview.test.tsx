@@ -20,7 +20,7 @@ const theBear = aTVShow({
   numberOfEpisodes: 28,
   totalWatchedEpisodes: 20,
   nextEpisode: "S03:E03",
-  nextEpisodeSeasonAirDate: isoInDays(-60),
+  nextEpisodeAired: true,
 });
 const ringsOfPower = aTVShow({
   id: 2,
@@ -35,8 +35,9 @@ const slowHorses = aTVShow({
   trackingType: "UP_TO_DATE",
   numberOfEpisodes: 30,
   totalWatchedEpisodes: 24,
+  airedEpisodes: 30,
   nextEpisode: "S05:E01",
-  nextEpisodeSeasonAirDate: isoInDays(-10),
+  nextEpisodeAired: true,
 });
 const wednesday = aTVShow({
   id: 4,
@@ -49,7 +50,17 @@ const thePitt = aTVShow({
   name: "The Pitt",
   trackingType: "UP_TO_DATE",
   nextEpisode: "S03:E01",
-  nextEpisodeSeasonAirDate: isoInDays(41),
+  nextEpisodeAirDate: isoInDays(41),
+});
+const tulsaKing = aTVShow({
+  id: 7,
+  name: "Tulsa King",
+  trackingType: "UP_TO_DATE",
+  numberOfEpisodes: 10,
+  totalWatchedEpisodes: 6,
+  airedEpisodes: 6,
+  nextEpisode: "S04:E07",
+  nextEpisodeAirDate: isoInDays(1),
 });
 const andor = aTVShow({ id: 6, name: "Andor", trackingType: "UP_TO_DATE" });
 
@@ -62,7 +73,15 @@ const syncResponse: components["schemas"]["SyncResponse"] = {
 };
 
 function mockOverview(
-  shows: TVShowFixture[] = [theBear, ringsOfPower, slowHorses, wednesday, thePitt, andor],
+  shows: TVShowFixture[] = [
+    theBear,
+    ringsOfPower,
+    slowHorses,
+    wednesday,
+    thePitt,
+    andor,
+    tulsaKing,
+  ],
 ) {
   const syncs: string[] = [];
 
@@ -116,6 +135,7 @@ describe("TV shows overview", () => {
     ]);
     expect(await rowsOf("New episodes")).toEqual(["Slow HorsesNext S05E016 new"]);
     expect(await rowsOf("Coming back")).toEqual([
+      `Tulsa KingS04E07 · ${formatDate(isoInDays(1))}Tomorrow`,
       `The PittSeason 3 · ${formatDate(isoInDays(41))}in 41 days`,
       "WednesdaySeason 3 · Date TBA",
     ]);

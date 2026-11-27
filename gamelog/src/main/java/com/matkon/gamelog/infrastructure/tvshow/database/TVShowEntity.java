@@ -2,8 +2,10 @@ package com.matkon.gamelog.infrastructure.tvshow.database;
 
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.infrastructure.common.database.VodProviderEntity;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -65,6 +67,18 @@ public class TVShowEntity {
             joinColumns = @JoinColumn(name = "tv_show_id"),
             inverseJoinColumns = @JoinColumn(name = "provider_id"))
     private Set<VodProviderEntity> vodProviders = new HashSet<>();
+
+    @Embedded
+    @AttributeOverride(name = "seasonNumber", column = @Column(name = "last_episode_to_air_season"))
+    @AttributeOverride(name = "episodeNumber", column = @Column(name = "last_episode_to_air_number"))
+    @AttributeOverride(name = "airDate", column = @Column(name = "last_episode_to_air_date"))
+    private ScheduledEpisodeEmbeddable lastEpisodeToAir;
+
+    @Embedded
+    @AttributeOverride(name = "seasonNumber", column = @Column(name = "next_episode_to_air_season"))
+    @AttributeOverride(name = "episodeNumber", column = @Column(name = "next_episode_to_air_number"))
+    @AttributeOverride(name = "airDate", column = @Column(name = "next_episode_to_air_date"))
+    private ScheduledEpisodeEmbeddable nextEpisodeToAir;
 
     public void addSeason(SeasonEntity seasonEntity) {
         seasons.add(seasonEntity);

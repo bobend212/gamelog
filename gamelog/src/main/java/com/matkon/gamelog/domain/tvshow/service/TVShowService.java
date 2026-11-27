@@ -8,6 +8,7 @@ import com.matkon.gamelog.domain.common.sync.FieldDifference;
 import com.matkon.gamelog.domain.common.sync.FieldSync;
 import com.matkon.gamelog.domain.common.sync.SyncResult;
 import com.matkon.gamelog.domain.common.sync.VodProvidersSync;
+import com.matkon.gamelog.domain.tvshow.model.ScheduledEpisode;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
 import com.matkon.gamelog.domain.tvshow.model.TVShowStats;
@@ -57,7 +58,11 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
             new FieldSync<TVShow, String>("Poster", TVShow::getPosterPath, TVShow::setPosterPath, Function.identity()),
             new FieldSync<TVShow, LocalDate>("Last Air Date", TVShow::getLastAirDate, TVShow::setLastAirDate, String::valueOf),
             new FieldSync<TVShow, String>("Status", TVShow::getStatus, TVShow::setStatus, Function.identity()),
-            VodProvidersSync.field(TVShow::getVodProviders, TVShow::setVodProviders)
+            VodProvidersSync.field(TVShow::getVodProviders, TVShow::setVodProviders),
+            new FieldSync<TVShow, ScheduledEpisode>("Last aired episode", TVShow::getLastEpisodeToAir,
+                    TVShow::setLastEpisodeToAir, TVShowService::formatEpisode),
+            new FieldSync<TVShow, ScheduledEpisode>("Next episode to air", TVShow::getNextEpisodeToAir,
+                    TVShow::setNextEpisodeToAir, TVShowService::formatEpisode)
     );
 
     private static final List<FieldSync<Season, ?>> SEASON_SYNCED_FIELDS = List.of(
@@ -132,7 +137,8 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
                 .filter(season -> !isSpecialOrEmpty(season))
                 .collect(Collectors.toCollection(LinkedHashSet::new)));
         if (trackingType == TrackingType.COMPLETED) {
-            tvShow.getSeasons().forEach(season -> season.setWatchedCount(season.getEpisodeCount()));
+            LocalDate today = LocalDate.now();
+            tvShow.getSeasons().forEach(season -> season.setWatchedCount(tvShow.airedEpisodeCount(season, today)));
         }
 
         return tvShowPersistencePort.save(tvShow);
@@ -161,7 +167,10 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
         }
         tvShowPersistencePort.updateTrackingType(tvShowId, trackingType);
         if (trackingType == TrackingType.COMPLETED) {
-            tvShowPersistencePort.markAllEpisodesWatched(tvShowId);
+            LocalDate today = LocalDate.now();
+            tvShowPersistencePort.setWatchedCounts(tvShowId, tvShow.getSeasons().stream()
+                    .collect(Collectors.toMap(Season::getSeasonNumber,
+                            season -> Math.max(season.getWatchedCount(), tvShow.airedEpisodeCount(season, today)))));
         }
     }
 
@@ -247,6 +256,15 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
                         .map(field -> field.sync(existingSeason, apiSeason, title))
                         .flatMap(Optional::stream)
                         .forEach(changes::add);
+                if (existingSeason.getWatchedCount() > existingSeason.getEpisodeCount()) {
+                    changes.add(FieldDifference.builder()
+                            .title(title)
+                            .fieldName("Watched")
+                            .oldValue(String.valueOf(existingSeason.getWatchedCount()))
+                            .newValue(String.valueOf(existingSeason.getEpisodeCount()))
+                            .build());
+                    existingSeason.setWatchedCount(existingSeason.getEpisodeCount());
+                }
             } else {
                 localTVShow.getSeasons().add(apiSeason);
                 changes.add(FieldDifference.builder()
@@ -264,6 +282,11 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     private Season findExistingSeason(Long seasonId) {
         return tvShowPersistencePort.findSeasonById(seasonId)
                 .orElseThrow(() -> new ItemNotFoundException("Season with ID '%s' not found in the database".formatted(seasonId)));
+    }
+
+    private static String formatEpisode(ScheduledEpisode episode) {
+        return episode == null ? "" : "S%02dE%02d (%s)".formatted(
+                episode.seasonNumber(), episode.episodeNumber(), episode.airDate());
     }
 
     private static boolean isSpecialOrEmpty(Season season) {

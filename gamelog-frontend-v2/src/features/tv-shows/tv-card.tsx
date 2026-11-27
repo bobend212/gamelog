@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ProgressBar } from "@/components/progress-bar";
 import { ProviderLogos } from "@/components/vod-providers";
-import { formatEpisode } from "./tmdb";
+import { nextEpisodeLine } from "./tmdb";
 import { trackingMeta } from "./tracking";
 import { TVPoster } from "./tv-poster";
 import type { TVShowListItem } from "./types";
@@ -30,9 +30,7 @@ export function TVCard({ show }: { show: TVShowListItem }) {
         {tracksEpisodes ? (
           <>
             <span className="flex items-center justify-between gap-2 text-[12.5px] text-muted-foreground">
-              <span className="truncate">
-                {show.nextEpisode ? `Next ${formatEpisode(show.nextEpisode)}` : "All watched"}
-              </span>
+              <span className="truncate">{nextEpisodeLine(show) ?? "All watched"}</span>
               <span className="shrink-0 tabular-nums">
                 {show.totalWatchedEpisodes}/{show.numberOfEpisodes}
               </span>

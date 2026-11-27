@@ -30,10 +30,12 @@ public class TVShowListResponse {
     private @Nullable String status;
     private TrackingType trackingType;
     private int totalWatchedEpisodes;
+    private int airedEpisodes;
     private int percentageProgress;
     private @Nullable Double ratingOverall;
     private OffsetDateTime updatedAt;
     private @Nullable String nextEpisode;
-    private @Nullable LocalDate nextEpisodeSeasonAirDate;
+    private boolean nextEpisodeAired;
+    private @Nullable LocalDate nextEpisodeAirDate;
     private Set<VodProviderResponse> vodProviders = new HashSet<>();
 }

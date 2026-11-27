@@ -3,25 +3,16 @@ import { Link } from "@tanstack/react-router";
 import { LoadError } from "@/components/load-error";
 import { ProgressBar } from "@/components/progress-bar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate, timeAgo, todayIso } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import { tvByTypeQuery } from "../queries";
-import { formatEpisode, hasAired } from "../tmdb";
+import { nextEpisodeLine } from "../tmdb";
 import { TVPoster } from "../tv-poster";
 import type { TVShowListItem } from "../types";
 
 const SHOWN = 6;
 
-function nextLine(show: TVShowListItem, today: string) {
-  if (!show.nextEpisode) return "All episodes watched";
-  const next = `Next ${formatEpisode(show.nextEpisode)}`;
-  const airDate = show.nextEpisodeSeasonAirDate;
-  if (hasAired(airDate, today)) return next;
-  return `${next} · ${airDate ? `airs ${formatDate(airDate)}` : "date TBA"}`;
-}
-
 export function ContinueWatching() {
   const { data, isPending, isError, refetch } = useQuery(tvByTypeQuery("WATCHING"));
-  const today = todayIso();
 
   return (
     <section aria-labelledby="continue-watching" className="flex flex-col gap-3">
@@ -51,7 +42,7 @@ export function ContinueWatching() {
         <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {data.content.slice(0, SHOWN).map((show) => (
             <li key={show.id}>
-              <WatchingCard show={show} today={today} />
+              <WatchingCard show={show} />
             </li>
           ))}
         </ul>
@@ -60,7 +51,7 @@ export function ContinueWatching() {
   );
 }
 
-function WatchingCard({ show, today }: { show: TVShowListItem; today: string }) {
+function WatchingCard({ show }: { show: TVShowListItem }) {
   return (
     <Link
       to="/tv-shows/library/$showId"
@@ -72,7 +63,9 @@ function WatchingCard({ show, today }: { show: TVShowListItem; today: string }) 
         <h3 className="text-lg leading-snug font-semibold tracking-tight md:text-xl">
           {show.name}
         </h3>
-        <p className="text-sm text-muted-foreground">{nextLine(show, today)}</p>
+        <p className="text-sm text-muted-foreground">
+          {nextEpisodeLine(show) ?? "All episodes watched"}
+        </p>
         <div className="mt-auto flex flex-col gap-1.5">
           <p className="flex flex-wrap justify-between gap-x-3 text-[13px] text-muted-foreground">
             <span className="whitespace-nowrap">

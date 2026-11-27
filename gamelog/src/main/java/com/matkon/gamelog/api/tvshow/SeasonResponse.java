@@ -20,5 +20,6 @@ public class SeasonResponse {
     private @Nullable LocalDate airDate;
     private int episodeCount;
     private int watchedCount;
+    private int airedEpisodeCount;
     private @Nullable Double rating;
 }

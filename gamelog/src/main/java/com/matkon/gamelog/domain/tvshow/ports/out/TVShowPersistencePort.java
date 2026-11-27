@@ -32,7 +32,7 @@ public interface TVShowPersistencePort {
 
     void updateTrackingType(Long id, TrackingType trackingType);
 
-    void markAllEpisodesWatched(Long id);
+    void setWatchedCounts(Long id, Map<Integer, Integer> watchedBySeasonNumber);
 
     Map<TrackingType, Long> countByTrackingType(Long provider);
 

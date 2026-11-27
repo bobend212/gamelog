@@ -116,9 +116,9 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
 
     @Override
     @Transactional
-    public void markAllEpisodesWatched(Long id) {
-        tvShowJpaRepository.findById(id).ifPresent(tvShow ->
-                tvShow.getSeasons().forEach(season -> season.setWatchedCount(season.getEpisodeCount())));
+    public void setWatchedCounts(Long id, Map<Integer, Integer> watchedBySeasonNumber) {
+        tvShowJpaRepository.findById(id).ifPresent(tvShow -> tvShow.getSeasons().forEach(season ->
+                season.setWatchedCount(watchedBySeasonNumber.getOrDefault(season.getSeasonNumber(), season.getWatchedCount()))));
     }
 
     @Override
@@ -164,6 +164,7 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
                     existingSeason.setName(season.getName());
                     existingSeason.setAirDate(season.getAirDate());
                     existingSeason.setEpisodeCount(season.getEpisodeCount());
+                    existingSeason.setWatchedCount(Math.min(existingSeason.getWatchedCount(), season.getEpisodeCount()));
                 }
             }
         });

@@ -31,9 +31,12 @@ public class TVShowResponse {
     private TrackingType trackingType;
     private Set<SeasonResponse> seasons = new HashSet<>();
     private int totalWatchedEpisodes;
+    private int airedEpisodes;
     private int percentageProgress;
     private @Nullable Double ratingOverall;
     private OffsetDateTime updatedAt;
     private @Nullable String nextEpisode;
+    private boolean nextEpisodeAired;
+    private @Nullable LocalDate nextEpisodeAirDate;
     private Set<VodProviderResponse> vodProviders = new HashSet<>();
 }

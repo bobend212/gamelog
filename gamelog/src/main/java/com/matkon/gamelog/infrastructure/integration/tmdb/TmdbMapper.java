@@ -2,8 +2,10 @@ package com.matkon.gamelog.infrastructure.integration.tmdb;
 
 import com.matkon.gamelog.domain.movie.model.Genre;
 import com.matkon.gamelog.domain.movie.model.Movie;
+import com.matkon.gamelog.domain.tvshow.model.ScheduledEpisode;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
+import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbEpisodeToAirDto;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbMovieInfoDto;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbMovieSaveDto;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbMovieSaveGenreDto;
@@ -68,7 +70,17 @@ interface TmdbMapper {
     @Mapping(source = "number_of_episodes", target = "numberOfEpisodes")
     @Mapping(source = "number_of_seasons", target = "numberOfSeasons")
     @Mapping(source = "last_air_date", target = "lastAirDate", qualifiedByName = "mapReleaseDate")
+    @Mapping(source = "last_episode_to_air", target = "lastEpisodeToAir")
+    @Mapping(source = "next_episode_to_air", target = "nextEpisodeToAir")
     TVShow mapTmdbTVShowSaveDtoToTVShow(TmdbTVShowSaveDto tmdbTVShowSaveDto);
+
+    default ScheduledEpisode map(TmdbEpisodeToAirDto episode) {
+        if (episode == null || episode.getSeason_number() == 0) {
+            return null;
+        }
+        return new ScheduledEpisode(episode.getSeason_number(), episode.getEpisode_number(),
+                mapReleaseDate(episode.getAir_date()));
+    }
 
     @Mapping(source = "season_number", target = "seasonNumber")
     @Mapping(source = "air_date", target = "airDate", qualifiedByName = "mapReleaseDate")
