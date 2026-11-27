@@ -1,6 +1,6 @@
 import { type InfiniteData, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { api, ensureOk } from "@/api/client";
+import { api, ensureOk, unwrap } from "@/api/client";
 import type { Season, TrackingType, TVShow, TVShowPage } from "./types";
 
 export function useShowEditor(showId: number) {
@@ -111,4 +111,34 @@ export function useRemoveTVShow() {
       onDismiss: commit,
     });
   };
+}
+
+export function useAddTVShow() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ tmdbId, trackingType }: { tmdbId: number; trackingType: TrackingType }) =>
+      unwrap(
+        api.POST("/api/tv-shows/{tmdbId}", {
+          params: { path: { tmdbId }, query: { trackingType } },
+        }),
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["tv-shows"] }),
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
+}
+
+export function useUndoAddTVShow() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) =>
+      ensureOk(api.DELETE("/api/tv-shows/{tvShowId}", { params: { path: { tvShowId: id } } })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["tv-shows"] }),
+    onError: () => {
+      toast.error("Could not undo. Remove the show from its page instead.");
+    },
+  });
 }

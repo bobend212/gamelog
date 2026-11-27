@@ -17,6 +17,10 @@ public interface TVShowPersistencePort {
 
     List<TVShow> findByTrackingType(TrackingType trackingType);
 
+    List<TVShow> findAll();
+
+    List<TVShow> findByTmdbIds(List<Long> tmdbIds);
+
     boolean existsById(Long id);
 
     boolean existsByTmdbId(Long tmdbId);

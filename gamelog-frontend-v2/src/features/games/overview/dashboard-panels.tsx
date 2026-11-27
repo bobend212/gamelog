@@ -4,12 +4,12 @@ import { cn } from "cn";
 import { useState } from "react";
 import type { components } from "@/api/schema";
 import { LoadError } from "@/components/load-error";
+import { Panel } from "@/components/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { timeAgo } from "@/lib/format";
 import { GameCover } from "../game-cover";
 import { gamesDashboardQuery } from "../queries";
 import { StatusBadge } from "../status-badge";
-import { Panel } from "./wishlist-releases";
 
 const number = new Intl.NumberFormat("en-GB");
 

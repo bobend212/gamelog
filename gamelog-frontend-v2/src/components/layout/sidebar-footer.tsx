@@ -11,7 +11,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 }
 
 const shortcuts = [
-  { keys: [modKey, "K"], label: "Add a game" },
+  { keys: [modKey, "K"], label: "Search and add" },
   { keys: ["Esc"], label: "Close a panel" },
 ];
 

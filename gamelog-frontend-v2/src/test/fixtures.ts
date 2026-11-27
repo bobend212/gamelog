@@ -64,7 +64,11 @@ export function aSeason(overrides: Partial<Season> & Pick<Season, "id" | "season
   };
 }
 
-export function aTVShow(overrides: Partial<TVShow> & Pick<TVShow, "id" | "name">): TVShow {
+export type TVShowFixture = TVShow & TVShowListItem;
+
+export function aTVShow(
+  overrides: Partial<TVShowFixture> & Pick<TVShowFixture, "id" | "name">,
+): TVShowFixture {
   return {
     tmdbId: overrides.id + 5000,
     firstAirDate: "2022-09-01",
@@ -80,6 +84,7 @@ export function aTVShow(overrides: Partial<TVShow> & Pick<TVShow, "id" | "name">
     ratingOverall: null,
     updatedAt: "2026-11-20T10:00:00+01:00",
     nextEpisode: null,
+    nextEpisodeSeasonAirDate: null,
     vodProviders: [],
     ...overrides,
   };

@@ -32,6 +32,12 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
     @EntityGraph(attributePaths = {"seasons", "vodProviders"})
     List<TVShowEntity> findByTrackingType(TrackingType trackingType);
 
+    @EntityGraph(attributePaths = {"seasons", "vodProviders"})
+    List<TVShowEntity> findAllWithSeasonsBy();
+
+    @EntityGraph(attributePaths = {"seasons", "vodProviders"})
+    List<TVShowEntity> findByTmdbIdIn(List<Long> tmdbIds);
+
     @Query(value = "SELECT DISTINCT t FROM TVShowEntity t " +
             "LEFT JOIN t.vodProviders vp " +
             "WHERE (:search IS NULL OR " +

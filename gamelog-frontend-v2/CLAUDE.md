@@ -39,7 +39,8 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
 ## Structure
 
 - `src/api`: `client.ts` (`api`, `unwrap`) and generated `schema.d.ts`
-- `src/components`: `layout/` (app shell, page, header), `ui/` (shadcn), shared pieces like `load-error.tsx`
+- `src/components`: `layout/` (app shell, page, section nav), `ui/` (shadcn), shared pieces like `load-error.tsx`, `panel.tsx`, `sync-dialog.tsx`
+- `src/features/add`: the shared Cmd+K add dialog; each module plugs in its own results (`games/add`, `tv-shows/add`)
 - `src/features/<module>`: queries, status meta, feature components and their tests
 - `src/routes`: thin route files, one per screen
 - `src/test`: MSW server, setup, `renderApp(path)` helper
@@ -57,6 +58,8 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
 - Game details live at `/games/library/$gameId` and TV show pages at `/tv-shows/library/$showId`, so the Library nav item stays active.
 - TV episodes are tracked only on the show page (no +1 episode on cards, owner decision). Setting or adding a show as Completed marks every episode watched (backend). Season changes apply to the cache at once and run in order through `useShowEditor`; the show refetches after the last one.
 - IGDB search results are cached in the backend (`games_search_results`); saving, updating or deleting a game evicts that cache so the "in library" flag stays right.
+- Same for TMDB TV search (`tv_shows_search_results`). The add dialog opens on the current section's source (games or TV) and keeps the text when switching.
+- TMDB season episode counts include announced episodes, so a next episode is "new" only when its season has aired (`nextEpisodeSeasonAirDate` in the list response). Unaired or undated seasons go to "Coming back".
 - Every feature: behavior tests through `renderApp` and MSW, then a check in the browser at desktop and phone width. On the phone check `window.innerWidth` stays 375: mobile Chrome widens the page for anything wider, even inside a scroll box. Give every `fieldset` `min-w-0` (browsers default it to its content width) and every single-column grid `grid-cols-1`.
 - `src/test/setup.ts` starts MSW when the file loads, not in `beforeAll`: the API client keeps the `fetch` it saw when it was created, and the app shell imports it before hooks run.
 - Keep check, typecheck, test and build green; CI (`.github/workflows/frontend-v2.yml`) runs them on push to master.
@@ -69,8 +72,8 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
    - 2a, done: strict game API types, library (status tabs, search, sort, grid and list, show more), edit panel with autosave, remove with undo, details page. Backend: nulls last when sorting by rating, release or completion date.
    - 2b, done: add from IGDB search (Cmd+K, sidebar, header buttons) with an "in library" flag and undo, coming up, out now (five latest released wishlist games) with Start playing, games and hours tile (total, completed and dropped hours, completions per year as games or hours), recently updated, sync dialog for all games or one status, sidebar shortcuts and data sources. The owner does not want quick actions (+1 h, Finished) on now playing.
 3. TV shows.
-   - 3a, done: strict TV API types, status counts endpoint, Completed marks all episodes, library (status tabs with counts, search, posters with progress), show page (status, seasons with -1/+1/All and 0-10 rating, remove with undo). `/tv-shows` redirects to the library until the overview exists.
-   - 3b: TV overview (continue watching, new episodes for up to date shows, counts), add from TMDB search in the Cmd+K dialog with an "in library" flag, sync all or per status.
+   - 3a, done: strict TV API types, status counts endpoint, Completed marks all episodes, library (status tabs with counts, search, posters with progress), show page (status, seasons with -1/+1/All and 0-10 rating, remove with undo).
+   - 3b, done: TV overview (continue watching, six latest with see all, counts, new episodes and coming back for up to date shows), shared Cmd+K dialog for games and TV with an "in library" flag, shared sync dialog (all or per status). Backend: TMDB search flag, sync all TV shows, next episode season air date.
 4. Movies: watchlist grid with VOD providers, details, add, sync.
 5. Switch: Cmd+K global search, mobile and accessibility pass, v2 on port 3000, old frontend under compose profile `legacy`, README and screenshots.
 6. Later: server deploy with auth, PWA.

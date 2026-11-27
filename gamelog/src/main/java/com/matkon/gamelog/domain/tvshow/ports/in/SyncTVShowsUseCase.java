@@ -6,4 +6,6 @@ import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 public interface SyncTVShowsUseCase {
 
     SyncResult syncTVShowsByTrackingType(TrackingType trackingType);
+
+    SyncResult syncAllTVShows();
 }

@@ -8,6 +8,9 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.Optional;
 import java.util.OptionalDouble;
 
 @Mapper(componentModel = "spring")
@@ -16,6 +19,7 @@ public interface TVShowApiMapper {
     @Mapping(target = "totalWatchedEpisodes", expression = "java(getTotalWatched(tvShow))")
     @Mapping(target = "ratingOverall", expression = "java(getRatingOverall(tvShow))")
     @Mapping(target = "nextEpisode", expression = "java(getNextEpisode(tvShow))")
+    @Mapping(target = "nextEpisodeSeasonAirDate", expression = "java(getNextEpisodeSeasonAirDate(tvShow))")
     TVShowListResponse mapTVShowToTVShowListResponse(TVShow tvShow);
 
     @Mapping(target = "totalWatchedEpisodes", expression = "java(getTotalWatched(tvShow))")
@@ -23,6 +27,8 @@ public interface TVShowApiMapper {
     @Mapping(target = "nextEpisode", expression = "java(getNextEpisode(tvShow))")
     TVShowResponse mapTVShowToTVShowResponse(TVShow tvShow);
 
+    @Mapping(target = "libraryId", source = "id")
+    @Mapping(target = "libraryTrackingType", source = "trackingType")
     TVShowSearchResponse mapTVShowToTVShowSearchResponse(TVShow tvShow);
 
     TVShowStatsResponse mapTVShowStatsToTVShowStatsResponse(TVShowStats stats);
@@ -70,17 +76,21 @@ public interface TVShowApiMapper {
     }
 
     default String getNextEpisode(TVShow tvShow) {
-        String nextEp = null;
-        if (tvShow.getSeasons() != null) {
-            for (Season season : tvShow.getSeasons()) {
-                int watched = season.getWatchedCount();
-                int totalEps = season.getEpisodeCount();
-                if (watched < totalEps) {
-                    nextEp = String.format("S%02d:E%02d", season.getSeasonNumber(), watched + 1);
-                    break;
-                }
-            }
+        return findNextEpisodeSeason(tvShow)
+                .map(season -> String.format("S%02d:E%02d", season.getSeasonNumber(), season.getWatchedCount() + 1))
+                .orElse(null);
+    }
+
+    default LocalDate getNextEpisodeSeasonAirDate(TVShow tvShow) {
+        return findNextEpisodeSeason(tvShow).map(Season::getAirDate).orElse(null);
+    }
+
+    private Optional<Season> findNextEpisodeSeason(TVShow tvShow) {
+        if (tvShow.getSeasons() == null) {
+            return Optional.empty();
         }
-        return nextEp;
+        return tvShow.getSeasons().stream()
+                .filter(season -> season.getWatchedCount() < season.getEpisodeCount())
+                .min(Comparator.comparingInt(Season::getSeasonNumber));
     }
 }

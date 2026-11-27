@@ -1,5 +1,6 @@
 package com.matkon.gamelog.api.tvshow;
 
+import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -16,4 +17,6 @@ public class TVShowSearchResponse {
     private String name;
     private @Nullable LocalDate firstAirDate;
     private @Nullable String posterPath;
+    private @Nullable Long libraryId;
+    private @Nullable TrackingType libraryTrackingType;
 }

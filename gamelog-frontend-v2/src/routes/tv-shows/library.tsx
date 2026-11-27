@@ -1,11 +1,13 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import { FilterChips } from "@/components/filter-chips";
 import { Page, PageHeader } from "@/components/layout/page";
 import { LoadError } from "@/components/load-error";
 import { SearchBox } from "@/components/search-box";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useOpenAdd } from "@/features/add/add-dialog";
 import { tvLibraryQuery, tvStatsQuery } from "@/features/tv-shows/queries";
 import { isTrackingType, trackingMeta, trackingTypes } from "@/features/tv-shows/tracking";
 import { TVCard } from "@/features/tv-shows/tv-card";
@@ -26,6 +28,7 @@ const placeholders = Array.from({ length: 12 }, (_, i) => `placeholder-${i}`);
 function TVLibraryPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const openAdd = useOpenAdd();
   const filters = { type: search.type ?? ("ALL" as const), q: search.q ?? "" };
   const library = useInfiniteQuery(tvLibraryQuery(filters));
   const stats = useQuery(tvStatsQuery);
@@ -38,7 +41,16 @@ function TVLibraryPage() {
 
   return (
     <Page>
-      <PageHeader eyebrow="TV shows" title="Library" />
+      <PageHeader
+        eyebrow="TV shows"
+        title="Library"
+        actions={
+          <Button size="lg" onClick={() => openAdd("tv")}>
+            <Plus aria-hidden />
+            Add show
+          </Button>
+        }
+      />
 
       <div className="flex flex-col gap-4">
         <FilterChips

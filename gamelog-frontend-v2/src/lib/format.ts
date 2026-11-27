@@ -35,6 +35,18 @@ export function todayIso(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+const DAY = 86_400_000;
+
+export function daysBetween(fromIso: string, toIso: string) {
+  return Math.round((Date.parse(toIso) - Date.parse(fromIso)) / DAY);
+}
+
+export function countdown(days: number) {
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return `in ${days} days`;
+}
+
 export function igdbCover(url: string) {
   return url.replace(/\/t_[^/]+\//, "/t_cover_big_2x/");
 }

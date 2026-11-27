@@ -50,6 +50,7 @@ interface TmdbMapper {
         return genreDto.getName();
     }
 
+    @Mapping(target = "id", ignore = true)
     @Mapping(source = "id", target = "tmdbId")
     @Mapping(source = "name", target = "name")
     @Mapping(source = "poster_path", target = "posterPath")

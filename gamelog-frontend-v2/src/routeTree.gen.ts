@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as GamesRouteRouteImport } from './routes/games/route'
+import { Route as TvShowsRouteRouteImport } from './routes/tv-shows/route'
 import { Route as GamesIndexRouteImport } from './routes/games/index'
 import { Route as GamesLibraryRouteImport } from './routes/games/library'
 import { Route as MoviesIndexRouteImport } from './routes/movies/index'
@@ -29,6 +30,11 @@ const GamesRouteRoute = GamesRouteRouteImport.update({
   path: '/games',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TvShowsRouteRoute = TvShowsRouteRouteImport.update({
+  id: '/tv-shows',
+  path: '/tv-shows',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GamesIndexRoute = GamesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -45,14 +51,14 @@ const MoviesIndexRoute = MoviesIndexRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const TvShowsIndexRoute = TvShowsIndexRouteImport.update({
-  id: '/tv-shows/',
-  path: '/tv-shows/',
-  getParentRoute: () => rootRouteImport,
+  id: '/',
+  path: '/',
+  getParentRoute: () => TvShowsRouteRoute,
 } as any)
 const TvShowsLibraryRoute = TvShowsLibraryRouteImport.update({
-  id: '/tv-shows/library',
-  path: '/tv-shows/library',
-  getParentRoute: () => rootRouteImport,
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => TvShowsRouteRoute,
 } as any)
 const GamesLibraryGameIdRoute = GamesLibraryGameIdRouteImport.update({
   id: '/library_/$gameId',
@@ -60,14 +66,15 @@ const GamesLibraryGameIdRoute = GamesLibraryGameIdRouteImport.update({
   getParentRoute: () => GamesRouteRoute,
 } as any)
 const TvShowsLibraryShowIdRoute = TvShowsLibraryShowIdRouteImport.update({
-  id: '/tv-shows/library_/$showId',
-  path: '/tv-shows/library/$showId',
-  getParentRoute: () => rootRouteImport,
+  id: '/library_/$showId',
+  path: '/library/$showId',
+  getParentRoute: () => TvShowsRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/games': typeof GamesRouteRouteWithChildren
+  '/tv-shows': typeof TvShowsRouteRouteWithChildren
   '/games/library': typeof GamesLibraryRoute
   '/tv-shows/library': typeof TvShowsLibraryRoute
   '/games/': typeof GamesIndexRoute
@@ -90,6 +97,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/games': typeof GamesRouteRouteWithChildren
+  '/tv-shows': typeof TvShowsRouteRouteWithChildren
   '/games/library': typeof GamesLibraryRoute
   '/tv-shows/library': typeof TvShowsLibraryRoute
   '/games/': typeof GamesIndexRoute
@@ -103,6 +111,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/games'
+    | '/tv-shows'
     | '/games/library'
     | '/tv-shows/library'
     | '/games/'
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/games'
+    | '/tv-shows'
     | '/games/library'
     | '/tv-shows/library'
     | '/games/'
@@ -136,10 +146,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   GamesRouteRoute: typeof GamesRouteRouteWithChildren
-  TvShowsLibraryRoute: typeof TvShowsLibraryRoute
+  TvShowsRouteRoute: typeof TvShowsRouteRouteWithChildren
   MoviesIndexRoute: typeof MoviesIndexRoute
-  TvShowsIndexRoute: typeof TvShowsIndexRoute
-  TvShowsLibraryShowIdRoute: typeof TvShowsLibraryShowIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -156,6 +164,13 @@ declare module '@tanstack/react-router' {
       path: '/games'
       fullPath: '/games'
       preLoaderRoute: typeof GamesRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tv-shows': {
+      id: '/tv-shows'
+      path: '/tv-shows'
+      fullPath: '/tv-shows'
+      preLoaderRoute: typeof TvShowsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/games/': {
@@ -181,17 +196,17 @@ declare module '@tanstack/react-router' {
     }
     '/tv-shows/': {
       id: '/tv-shows/'
-      path: '/tv-shows'
+      path: '/'
       fullPath: '/tv-shows/'
       preLoaderRoute: typeof TvShowsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof TvShowsRouteRoute
     }
     '/tv-shows/library': {
       id: '/tv-shows/library'
-      path: '/tv-shows/library'
+      path: '/library'
       fullPath: '/tv-shows/library'
       preLoaderRoute: typeof TvShowsLibraryRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof TvShowsRouteRoute
     }
     '/games/library_/$gameId': {
       id: '/games/library_/$gameId'
@@ -202,10 +217,10 @@ declare module '@tanstack/react-router' {
     }
     '/tv-shows/library_/$showId': {
       id: '/tv-shows/library_/$showId'
-      path: '/tv-shows/library/$showId'
+      path: '/library/$showId'
       fullPath: '/tv-shows/library/$showId'
       preLoaderRoute: typeof TvShowsLibraryShowIdRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof TvShowsRouteRoute
     }
   }
 }
@@ -226,13 +241,27 @@ const GamesRouteRouteWithChildren = GamesRouteRoute._addFileChildren(
   GamesRouteRouteChildren,
 )
 
+interface TvShowsRouteRouteChildren {
+  TvShowsLibraryRoute: typeof TvShowsLibraryRoute
+  TvShowsIndexRoute: typeof TvShowsIndexRoute
+  TvShowsLibraryShowIdRoute: typeof TvShowsLibraryShowIdRoute
+}
+
+const TvShowsRouteRouteChildren: TvShowsRouteRouteChildren = {
+  TvShowsLibraryRoute: TvShowsLibraryRoute,
+  TvShowsIndexRoute: TvShowsIndexRoute,
+  TvShowsLibraryShowIdRoute: TvShowsLibraryShowIdRoute,
+}
+
+const TvShowsRouteRouteWithChildren = TvShowsRouteRoute._addFileChildren(
+  TvShowsRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   GamesRouteRoute: GamesRouteRouteWithChildren,
-  TvShowsLibraryRoute: TvShowsLibraryRoute,
+  TvShowsRouteRoute: TvShowsRouteRouteWithChildren,
   MoviesIndexRoute: MoviesIndexRoute,
-  TvShowsIndexRoute: TvShowsIndexRoute,
-  TvShowsLibraryShowIdRoute: TvShowsLibraryShowIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

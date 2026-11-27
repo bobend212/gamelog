@@ -33,5 +33,6 @@ public class TVShowListResponse {
     private @Nullable Double ratingOverall;
     private OffsetDateTime updatedAt;
     private @Nullable String nextEpisode;
+    private @Nullable LocalDate nextEpisodeSeasonAirDate;
     private Set<String> vodProviders = new HashSet<>();
 }

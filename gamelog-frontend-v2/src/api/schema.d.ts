@@ -125,6 +125,23 @@ export interface paths {
         patch: operations["syncTVShows"];
         trace?: never;
     };
+    "/api/sync/tv-shows/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** [TMDB API] Sync all TV Shows with TMDB API */
+        patch: operations["syncAllTVShows"];
+        trace?: never;
+    };
     "/api/sync/movies": {
         parameters: {
             query?: never;
@@ -574,6 +591,8 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             nextEpisode: string | null;
+            /** Format: date */
+            nextEpisodeSeasonAirDate: string | null;
             vodProviders: string[];
         };
         TVShowStatsResponse: {
@@ -599,6 +618,10 @@ export interface components {
             /** Format: date */
             firstAirDate: string | null;
             posterPath: string | null;
+            /** Format: int64 */
+            libraryId: number | null;
+            /** @enum {string|null} */
+            libraryTrackingType: "WATCHING" | "UP_TO_DATE" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "WISHLIST" | null;
         };
         MovieListResponse: {
             /** Format: int64 */
@@ -1001,6 +1024,26 @@ export interface operations {
             query?: {
                 trackingType?: "WATCHING" | "UP_TO_DATE" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "WISHLIST";
             };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successfully retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SyncResponse"];
+                };
+            };
+        };
+    };
+    syncAllTVShows: {
+        parameters: {
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;

@@ -7,7 +7,7 @@ import { LoadError } from "@/components/load-error";
 import { SearchBox } from "@/components/search-box";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useOpenAddGame } from "@/features/games/add/add-game-dialog";
+import { useOpenAdd } from "@/features/add/add-dialog";
 import { EditGameSheet } from "@/features/games/edit-game-sheet";
 import { GameCard } from "@/features/games/library/game-card";
 import { GameTable } from "@/features/games/library/game-table";
@@ -52,7 +52,7 @@ function LibraryPage() {
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
   const removeGame = useRemoveGame();
-  const openAddGame = useOpenAddGame();
+  const openAdd = useOpenAdd();
   const [editing, setEditing] = useState<Game | null>(null);
 
   const sort = search.sort ?? "UPDATED_AT";
@@ -90,7 +90,7 @@ function LibraryPage() {
         eyebrow="Games"
         title="Library"
         actions={
-          <Button size="lg" onClick={openAddGame}>
+          <Button size="lg" onClick={() => openAdd("games")}>
             <Plus aria-hidden />
             Add game
           </Button>

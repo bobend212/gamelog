@@ -72,4 +72,13 @@ public class SyncController {
                 .body(syncApiMapper.mapSyncResultToSyncResponse(
                         syncTVShowsUseCase.syncTVShowsByTrackingType(trackingType)));
     }
+
+    @PatchMapping("/tv-shows/all")
+    @Operation(summary = "[TMDB API] Sync all TV Shows with TMDB API")
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved")
+    public ResponseEntity<SyncResponse> syncAllTVShows() {
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(syncApiMapper.mapSyncResultToSyncResponse(
+                        syncTVShowsUseCase.syncAllTVShows()));
+    }
 }

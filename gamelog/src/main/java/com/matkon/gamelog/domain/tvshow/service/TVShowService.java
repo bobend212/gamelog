@@ -95,11 +95,18 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     @Override
     @Cacheable(value = "tv_shows_search_results", key = "#query")
     public List<TVShow> searchTVShows(String query) {
-        return tvShowInfoPort.searchTVShows(query);
+        List<TVShow> results = tvShowInfoPort.searchTVShows(query);
+        Map<Long, TVShow> owned = tvShowPersistencePort.findByTmdbIds(results.stream().map(TVShow::getTmdbId).toList()).stream()
+                .collect(Collectors.toMap(TVShow::getTmdbId, Function.identity(), (first, second) -> first));
+        results.forEach(result -> Optional.ofNullable(owned.get(result.getTmdbId())).ifPresent(local -> {
+            result.setId(local.getId());
+            result.setTrackingType(local.getTrackingType());
+        }));
+        return results;
     }
 
     @Override
-    @CacheEvict(value = "single_tvShow", allEntries = true)
+    @CacheEvict(value = {"single_tvShow", "tv_shows_search_results"}, allEntries = true)
     public TVShow saveTVShow(Long tmdbId, TrackingType trackingType) {
         if (tvShowPersistencePort.existsByTmdbId(tmdbId)) {
             throw new ItemAlreadyExistsException(tmdbId);
@@ -124,7 +131,7 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     }
 
     @Override
-    @CacheEvict(value = "single_tvShow", allEntries = true)
+    @CacheEvict(value = {"single_tvShow", "tv_shows_search_results"}, allEntries = true)
     public void deleteTVShow(Long tvShowId) {
         if (!tvShowPersistencePort.existsById(tvShowId)) {
             throw tvShowNotFound(tvShowId);
@@ -133,7 +140,7 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     }
 
     @Override
-    @CacheEvict(value = "single_tvShow", allEntries = true)
+    @CacheEvict(value = {"single_tvShow", "tv_shows_search_results"}, allEntries = true)
     public void updateTrackingType(Long tvShowId, TrackingType trackingType) {
         TVShow tvShow = tvShowPersistencePort.findById(tvShowId)
                 .orElseThrow(() -> tvShowNotFound(tvShowId));
@@ -173,7 +180,16 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     @Override
     @CacheEvict(value = "single_tvShow", allEntries = true)
     public SyncResult syncTVShowsByTrackingType(TrackingType trackingType) {
-        List<TVShow> tvShows = tvShowPersistencePort.findByTrackingType(trackingType);
+        return syncTVShows(tvShowPersistencePort.findByTrackingType(trackingType));
+    }
+
+    @Override
+    @CacheEvict(value = "single_tvShow", allEntries = true)
+    public SyncResult syncAllTVShows() {
+        return syncTVShows(tvShowPersistencePort.findAll());
+    }
+
+    private SyncResult syncTVShows(List<TVShow> tvShows) {
         Map<Long, TVShow> latestDataByTmdbId = tvShowInfoPort.getTVShowsDetails(
                 tvShows.stream().map(TVShow::getTmdbId).toList());
 

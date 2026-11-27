@@ -49,6 +49,20 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
     }
 
     @Override
+    public List<TVShow> findAll() {
+        return tvShowJpaRepository.findAllWithSeasonsBy().stream()
+                .map(tvShowMapper::mapTVShowEntityToTVShow)
+                .toList();
+    }
+
+    @Override
+    public List<TVShow> findByTmdbIds(List<Long> tmdbIds) {
+        return tvShowJpaRepository.findByTmdbIdIn(tmdbIds).stream()
+                .map(tvShowMapper::mapTVShowEntityToTVShow)
+                .toList();
+    }
+
+    @Override
     public boolean existsById(Long id) {
         return tvShowJpaRepository.existsById(id);
     }

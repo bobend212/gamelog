@@ -2,33 +2,45 @@ import { Link, type LinkProps, Outlet } from "@tanstack/react-router";
 import { Film, Gamepad2, type LucideIcon, Search, Tv } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
-import { AddGameProvider, useOpenAddGame } from "@/features/games/add/add-game-dialog";
+import { AddProvider, useOpenAdd } from "@/features/add/add-dialog";
 import { Brand } from "./brand";
 import { Kbd, modKey, SidebarFooter } from "./sidebar-footer";
 
-type Section = { to: LinkProps["to"]; label: string; icon: LucideIcon };
+type SubPage = { to: LinkProps["to"]; label: string; exact: boolean };
+type Section = { to: LinkProps["to"]; label: string; icon: LucideIcon; pages: SubPage[] };
 
 const sections: Section[] = [
-  { to: "/games", label: "Games", icon: Gamepad2 },
-  { to: "/tv-shows", label: "TV shows", icon: Tv },
-  { to: "/movies", label: "Movies", icon: Film },
-];
-
-const gamePages: { to: LinkProps["to"]; label: string; exact: boolean }[] = [
-  { to: "/games", label: "Overview", exact: true },
-  { to: "/games/library", label: "Library", exact: false },
+  {
+    to: "/games",
+    label: "Games",
+    icon: Gamepad2,
+    pages: [
+      { to: "/games", label: "Overview", exact: true },
+      { to: "/games/library", label: "Library", exact: false },
+    ],
+  },
+  {
+    to: "/tv-shows",
+    label: "TV shows",
+    icon: Tv,
+    pages: [
+      { to: "/tv-shows", label: "Overview", exact: true },
+      { to: "/tv-shows/library", label: "Library", exact: false },
+    ],
+  },
+  { to: "/movies", label: "Movies", icon: Film, pages: [] },
 ];
 
 export function AppShell() {
   return (
-    <AddGameProvider>
+    <AddProvider>
       <Shell />
-    </AddGameProvider>
+    </AddProvider>
   );
 }
 
 function Shell() {
-  const openAddGame = useOpenAddGame();
+  const openAdd = useOpenAdd();
 
   return (
     <div className="min-h-dvh md:flex">
@@ -36,18 +48,18 @@ function Shell() {
         <Brand />
         <button
           type="button"
-          onClick={openAddGame}
+          onClick={() => openAdd()}
           className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border bg-background/60 px-3 text-[13.5px] text-muted-foreground outline-ring hover:text-foreground focus-visible:outline-2"
         >
           <Search className="size-4" aria-hidden />
-          <span className="flex-1 text-left">Add a game</span>
+          <span className="flex-1 text-left">Search and add</span>
           <span className="flex gap-1">
             <Kbd>{modKey}</Kbd>
             <Kbd>K</Kbd>
           </span>
         </button>
         <nav aria-label="Main" className="flex flex-col gap-0.5">
-          {sections.map(({ to, label, icon: Icon }) => (
+          {sections.map(({ to, label, icon: Icon, pages }) => (
             <div key={label} className="flex flex-col gap-0.5">
               <Link
                 to={to}
@@ -56,17 +68,16 @@ function Shell() {
                 <Icon className="size-[18px]" aria-hidden />
                 {label}
               </Link>
-              {to === "/games" &&
-                gamePages.map((page) => (
-                  <Link
-                    key={page.label}
-                    to={page.to}
-                    activeOptions={{ exact: page.exact }}
-                    className="flex min-h-9 items-center rounded-lg pl-[42px] text-[13.5px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[status=active]:bg-accent data-[status=active]:text-foreground"
-                  >
-                    {page.label}
-                  </Link>
-                ))}
+              {pages.map((page) => (
+                <Link
+                  key={page.label}
+                  to={page.to}
+                  activeOptions={{ exact: page.exact }}
+                  className="flex min-h-9 items-center rounded-lg pl-[42px] text-[13.5px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[status=active]:bg-accent data-[status=active]:text-foreground"
+                >
+                  {page.label}
+                </Link>
+              ))}
             </div>
           ))}
         </nav>
@@ -75,7 +86,12 @@ function Shell() {
 
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-sidebar-border bg-background/90 px-3 backdrop-blur md:hidden">
         <Brand />
-        <Button variant="ghost" size="icon-lg" aria-label="Add a game" onClick={openAddGame}>
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          aria-label="Search and add"
+          onClick={() => openAdd()}
+        >
           <Search aria-hidden />
         </Button>
       </header>

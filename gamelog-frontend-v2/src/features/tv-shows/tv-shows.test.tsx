@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import type { TVShow } from "@/features/tv-shows/types";
-import { aSeason, aTVPage, aTVShow, tvStats } from "@/test/fixtures";
+import { aSeason, aTVPage, aTVShow, type TVShowFixture, tvStats } from "@/test/fixtures";
 import { renderApp } from "@/test/render-app";
 import { server } from "@/test/server";
 
@@ -24,13 +24,13 @@ const ringsOfPower = aTVShow({
 
 const severance = aTVShow({ id: 1900, name: "Severance", trackingType: "WISHLIST" });
 
-function mockTVShows(shows: TVShow[]) {
+function mockTVShows(shows: TVShowFixture[]) {
   let current = shows.map((show) => ({ ...show }));
   const listRequests: URLSearchParams[] = [];
   const requests: string[] = [];
   const deletes: number[] = [];
 
-  const markAll = (show: TVShow): TVShow => ({
+  const markAll = (show: TVShowFixture): TVShowFixture => ({
     ...show,
     seasons: show.seasons.map((s) => ({ ...s, watchedCount: s.episodeCount })),
   });
@@ -82,9 +82,9 @@ function mockTVShows(shows: TVShow[]) {
 }
 
 describe("TV shows library", () => {
-  it("opens the library from /tv-shows and filters by status", async () => {
+  it("shows progress on cards and filters by status", async () => {
     const api = mockTVShows([ringsOfPower, severance]);
-    const { router } = renderApp("/tv-shows");
+    const { router } = renderApp("/tv-shows/library");
 
     const card = await screen.findByRole("link", { name: /The Rings of Power/ });
     expect(within(card).getByText("Next S03E01")).toBeInTheDocument();

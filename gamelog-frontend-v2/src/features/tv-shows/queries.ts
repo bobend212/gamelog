@@ -39,3 +39,19 @@ export function tvShowQuery(id: number) {
       unwrap(api.GET("/api/tv-shows/{tvShowId}", { params: { path: { tvShowId: id } } })),
   });
 }
+
+export function tmdbTVSearchQuery(query: string) {
+  return queryOptions({
+    queryKey: ["tv-shows", "tmdb-search", query],
+    queryFn: () => unwrap(api.GET("/api/tv-shows/search", { params: { query: { query } } })),
+    enabled: query.length >= 2,
+  });
+}
+
+export function tvByTypeQuery(trackingType: TrackingType) {
+  return queryOptions({
+    queryKey: ["tv-shows", "by-type", trackingType],
+    queryFn: () =>
+      unwrap(api.GET("/api/tv-shows", { params: { query: { trackingType, size: 100 } } })),
+  });
+}
