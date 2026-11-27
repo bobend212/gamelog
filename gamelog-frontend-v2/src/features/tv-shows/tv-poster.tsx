@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Tv } from "lucide-react";
-import { tmdbImage } from "./tmdb";
+import { tmdbImage } from "@/lib/tmdb";
 
 export function TVPoster({
   posterPath,

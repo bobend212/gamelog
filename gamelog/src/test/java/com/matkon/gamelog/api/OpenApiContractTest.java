@@ -56,6 +56,25 @@ class OpenApiContractTest {
     }
 
     @Test
+    void movieResponsesRequireEveryPropertyAndMarkOnlyEmptyableOnesNullable() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(SCHEMAS + "MovieListResponse.required", hasItems(
+                        "id", "title", "originalTitle", "releaseDate", "poster", "genres", "vodProviders")))
+                .andExpect(jsonPath(SCHEMAS + "MovieListResponse.properties.title.nullable").doesNotExist())
+                .andExpect(jsonPath(SCHEMAS + "MovieListResponse.properties.poster.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "MovieResponse.required", hasItems(
+                        "overview", "runtime", "releaseDatePL", "createdAt", "tmdbId")))
+                .andExpect(jsonPath(SCHEMAS + "MovieResponse.properties.overview.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "MovieResponse.properties.runtime.nullable").doesNotExist())
+                .andExpect(jsonPath(SCHEMAS + "MovieSearchResponse.required", hasItems("tmdbId", "title", "libraryId")))
+                .andExpect(jsonPath(SCHEMAS + "MovieSearchResponse.properties.libraryId.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "MovieProviderResponse.required",
+                        containsInAnyOrder("name", "logoPath", "count")))
+                .andExpect(jsonPath(SCHEMAS + "MovieProviderResponse.properties.logoPath.nullable").value(true));
+    }
+
+    @Test
     void gameUpdateRequestKeepsPropertiesOptionalAndClearableOnesNullable() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())

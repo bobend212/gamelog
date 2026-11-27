@@ -35,6 +35,8 @@ import static com.matkon.gamelog.IntegrationTestHelper.startWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.stopWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.wireMockServer;
 import static com.matkon.gamelog.IntegrationTestHelper.wiremockProperties;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -237,6 +239,92 @@ class MovieControllerTest {
     void getMoviesTest_tooLargePageSizeShouldReturnBadRequest() throws Exception {
         mockMvc.perform(get(MOVIES_API_URL).param("size", "1000"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getMoviesTest_shouldFilterByProviderName() throws Exception {
+        movieJpaRepository.save(createMovie(5L, "Diuna", "Dune", LocalDate.of(2021, 9, 15), "Released",
+                "/dune.jpg", Set.of("Sci-Fi"), Set.of("/netflix.jpg;Netflix", "/max.jpg;HBO Max")));
+        movieJpaRepository.save(createMovie(6L, "Netflix i ja", "Netflix and Me", LocalDate.of(2022, 1, 1), "Released",
+                "/me.jpg", Set.of("Komedia"), Set.of("/max.jpg;HBO Max")));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("provider", "Netflix"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.content[*].title", containsInAnyOrder("Diuna", "Paranormalna misja", "Wiedźmin")));
+    }
+
+    @Test
+    void getMoviesTest_shouldListUpcomingSoonestFirstAndReleasedNewestFirst() throws Exception {
+        LocalDate today = LocalDate.now();
+        movieJpaRepository.save(createMovie(7L, "Diuna: Część trzecia", "Dune: Part Three", today.plusDays(300),
+                "Post Production", null, Set.of(), Set.of()));
+        movieJpaRepository.save(createMovie(8L, "Avengers: Doomsday", "Avengers: Doomsday", today.plusDays(20),
+                "Post Production", null, Set.of(), Set.of()));
+        movieJpaRepository.save(createMovie(9L, "Bez tytułu", "Untitled", null, "Planned", null, Set.of(), Set.of()));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("availability", "UPCOMING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title",
+                        contains("Avengers: Doomsday", "Diuna: Część trzecia", "Bez tytułu")));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("availability", "RELEASED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title",
+                        contains("Jurassic World: Odrodzenie", "Bugonia", "Paranormalna misja", "Wiedźmin")));
+    }
+
+    @Test
+    void getMovieProvidersTest_shouldCountMoviesPerProviderName() throws Exception {
+        movieJpaRepository.save(createMovie(5L, "Diuna", "Dune", LocalDate.of(2021, 9, 15), "Released",
+                "/dune.jpg", Set.of("Sci-Fi"), Set.of("/netflix.jpg;Netflix", "/max.jpg;HBO Max")));
+
+        mockMvc.perform(get(MOVIES_API_URL + "/providers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", contains("Netflix", "HBO", "Disney+", "HBO Max", "Prime Video")))
+                .andExpect(jsonPath("$[0].count").value(3))
+                .andExpect(jsonPath("$[0].logoPath").value("/netflix.jpg"))
+                .andExpect(jsonPath("$[1].count").value(2))
+                .andExpect(jsonPath("$[1].logoPath").isEmpty());
+    }
+
+    @Test
+    void searchMoviesTest_shouldMarkMoviesAlreadyOnTheWatchlist() throws Exception {
+        Long id = movieJpaRepository.save(createMovie(701387L, "Bugonia", "Bugonia", LocalDate.of(2025, 10, 23),
+                "Released", "/bugonia.jpg", Set.of(), Set.of())).getId();
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/search/movie"))
+                .withQueryParam("query", equalTo("bugonia"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile("wiremock/tmdb_search_movies_response.json")));
+
+        mockMvc.perform(get(MOVIES_API_URL + "/search").param("query", "bugonia"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].libraryId").value(id))
+                .andExpect(jsonPath("$[0].originalTitle").value("Bugonia"));
+    }
+
+    @Test
+    void searchMoviesTest_shouldMarkAMovieAddedAfterTheSameSearch() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/search/movie"))
+                .withQueryParam("query", equalTo("saved"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"page": 1, "results": [{"id": 808, "title": "Shrek", "original_title": "Shrek",
+                                "poster_path": null, "release_date": "2020-01-01"}]}""")));
+        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile("wiremock/tmdb_get_movie_save_response.json")));
+
+        mockMvc.perform(get(MOVIES_API_URL + "/search").param("query", "saved"))
+                .andExpect(jsonPath("$[0].libraryId").isEmpty());
+        mockMvc.perform(post(MOVIES_API_URL + "/{tmdbId}", 808L))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get(MOVIES_API_URL + "/search").param("query", "saved"))
+                .andExpect(jsonPath("$[0].libraryId").isNumber());
     }
 
     // -- HELPERS --

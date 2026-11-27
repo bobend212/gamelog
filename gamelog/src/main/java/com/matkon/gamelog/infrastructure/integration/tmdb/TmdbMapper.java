@@ -23,8 +23,10 @@ interface TmdbMapper {
     @Mapping(target = "runtime", source = "tmdbInfo.runtime")
     Movie mapTmdbMovieInfoDtoToMovie(Movie movie, TmdbMovieInfoDto tmdbInfo);
 
+    @Mapping(target = "id", ignore = true)
     @Mapping(source = "id", target = "tmdbId")
     @Mapping(source = "title", target = "title")
+    @Mapping(source = "original_title", target = "originalTitle")
     @Mapping(source = "poster_path", target = "poster")
     @Mapping(source = "release_date", target = "releaseDate", qualifiedByName = "mapReleaseDate")
     Movie mapTmdbMovieSearchInfoDtoToMovie(TmdbMovieSearchInfoDto dto);

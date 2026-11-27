@@ -60,24 +60,26 @@ export function SyncDialog<T extends string>({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center gap-2.5">
-          <Select
-            value={scope}
-            onValueChange={(value) =>
-              setScope(options.find((option) => option.value === value)?.value ?? "ALL")
-            }
-          >
-            <SelectTrigger aria-label={`${manyTitle} to sync`} className="h-10 min-w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All {noun.many}</SelectItem>
-              {options.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {options.length > 0 && (
+            <Select
+              value={scope}
+              onValueChange={(value) =>
+                setScope(options.find((option) => option.value === value)?.value ?? "ALL")
+              }
+            >
+              <SelectTrigger aria-label={`${manyTitle} to sync`} className="h-10 min-w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All {noun.many}</SelectItem>
+                {options.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <Button size="lg" disabled={mutation.isPending} onClick={() => mutation.mutate(scope)}>
             <RefreshCw className={mutation.isPending ? "animate-spin" : undefined} aria-hidden />
             {mutation.isPending ? "Syncing..." : `Sync ${scopeLabel}`}

@@ -3,6 +3,7 @@ package com.matkon.gamelog.api.movie;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.Set;
@@ -14,10 +15,10 @@ public class MovieListResponse {
 
     private Long id;
     private String title;
-    private String originalTitle;
-    private LocalDate releaseDate;
-    private String status;
-    private String poster;
+    private @Nullable String originalTitle;
+    private @Nullable LocalDate releaseDate;
+    private @Nullable String status;
+    private @Nullable String poster;
     private Set<String> genres;
     private Set<String> vodProviders;
 }

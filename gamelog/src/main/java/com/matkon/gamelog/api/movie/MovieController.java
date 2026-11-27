@@ -2,6 +2,8 @@ package com.matkon.gamelog.api.movie;
 
 import com.matkon.gamelog.api.common.PageResponse;
 import com.matkon.gamelog.domain.movie.ports.in.DeleteMovieUseCase;
+import com.matkon.gamelog.domain.movie.model.MovieAvailability;
+import com.matkon.gamelog.domain.movie.ports.in.GetMovieProvidersUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetMoviesUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetSingleMovieUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.SaveMovieUseCase;
@@ -30,6 +32,7 @@ import java.util.List;
 public class MovieController {
 
     private final GetMoviesUseCase getMoviesUseCase;
+    private final GetMovieProvidersUseCase getMovieProvidersUseCase;
     private final GetSingleMovieUseCase getSingleMovieUseCase;
     private final SearchMoviesUseCase searchMoviesUseCase;
     private final SaveMovieUseCase saveMovieUseCase;
@@ -42,11 +45,22 @@ public class MovieController {
     public ResponseEntity<PageResponse<MovieListResponse>> getMovies(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
-            @RequestParam(defaultValue = "") String search) {
+            @RequestParam(defaultValue = "") String search,
+            @RequestParam(defaultValue = "") String provider,
+            @RequestParam(defaultValue = "ALL") MovieAvailability availability) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(PageResponse.from(
-                        getMoviesUseCase.getMovies(page, size, search),
+                        getMoviesUseCase.getMovies(page, size, search, provider, availability),
                         movieApiMapper::mapMovieToMovieListResponse));
+    }
+
+    @GetMapping("/providers")
+    @Operation(summary = "Count movies per streaming service")
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved")
+    public ResponseEntity<List<MovieProviderResponse>> getProviders() {
+        return ResponseEntity.ok(getMovieProvidersUseCase.getProviders().stream()
+                .map(movieApiMapper::mapMovieProviderToMovieProviderResponse)
+                .toList());
     }
 
     @GetMapping("/{id}")

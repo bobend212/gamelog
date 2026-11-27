@@ -330,6 +330,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/movies/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count movies per streaming service */
+        get: operations["getProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games": {
         parameters: {
             query?: never;
@@ -483,24 +500,24 @@ export interface components {
         };
         MovieResponse: {
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: int64 */
-            tmdbId?: number;
-            title?: string;
-            originalTitle?: string;
-            overview?: string;
+            tmdbId: number;
+            title: string;
+            originalTitle: string | null;
+            overview: string | null;
             /** Format: date */
-            releaseDate?: string;
+            releaseDate: string | null;
             /** Format: date */
-            releaseDatePL?: string;
+            releaseDatePL: string | null;
             /** Format: int32 */
-            runtime?: number;
-            status?: string;
-            poster?: string;
-            genres?: string[];
-            vodProviders?: string[];
+            runtime: number;
+            status: string | null;
+            poster: string | null;
+            genres: string[];
+            vodProviders: string[];
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
         };
         GameResponse: {
             /** Format: int64 */
@@ -625,15 +642,15 @@ export interface components {
         };
         MovieListResponse: {
             /** Format: int64 */
-            id?: number;
-            title?: string;
-            originalTitle?: string;
+            id: number;
+            title: string;
+            originalTitle: string | null;
             /** Format: date */
-            releaseDate?: string;
-            status?: string;
-            poster?: string;
-            genres?: string[];
-            vodProviders?: string[];
+            releaseDate: string | null;
+            status: string | null;
+            poster: string | null;
+            genres: string[];
+            vodProviders: string[];
         };
         PageResponseMovieListResponse: {
             content: components["schemas"]["MovieListResponse"][];
@@ -648,10 +665,20 @@ export interface components {
         };
         MovieSearchResponse: {
             /** Format: int64 */
-            tmdbId?: number;
-            poster?: string;
-            title?: string;
-            releaseDate?: string;
+            tmdbId: number;
+            poster: string | null;
+            title: string;
+            originalTitle: string | null;
+            /** Format: date */
+            releaseDate: string | null;
+            /** Format: int64 */
+            libraryId: number | null;
+        };
+        MovieProviderResponse: {
+            name: string;
+            logoPath: string | null;
+            /** Format: int64 */
+            count: number;
         };
         PageResponseGameResponse: {
             content: components["schemas"]["GameResponse"][];
@@ -1280,6 +1307,8 @@ export interface operations {
                 page?: number;
                 size?: number;
                 search?: string;
+                provider?: string;
+                availability?: "ALL" | "RELEASED" | "UPCOMING";
             };
             header?: never;
             path?: never;
@@ -1338,6 +1367,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MovieSearchResponse"][];
+                };
+            };
+        };
+    };
+    getProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successfully retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MovieProviderResponse"][];
                 };
             };
         };

@@ -8,7 +8,10 @@ import com.matkon.gamelog.domain.common.sync.FieldSync;
 import com.matkon.gamelog.domain.common.sync.SyncResult;
 import com.matkon.gamelog.domain.common.sync.VodProvidersSync;
 import com.matkon.gamelog.domain.movie.model.Movie;
+import com.matkon.gamelog.domain.movie.model.MovieAvailability;
+import com.matkon.gamelog.domain.movie.model.MovieProvider;
 import com.matkon.gamelog.domain.movie.ports.in.DeleteMovieUseCase;
+import com.matkon.gamelog.domain.movie.ports.in.GetMovieProvidersUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetMoviesUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetSingleMovieUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.SaveMovieUseCase;
@@ -26,6 +29,9 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.HashMap;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -35,7 +41,8 @@ import java.util.function.Function;
 @Service
 @RequiredArgsConstructor
 public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
-        SearchMoviesUseCase, DeleteMovieUseCase, SaveMovieUseCase, SyncSingleMovieUseCase, SyncAllMoviesUseCase {
+        SearchMoviesUseCase, DeleteMovieUseCase, SaveMovieUseCase, SyncSingleMovieUseCase, SyncAllMoviesUseCase,
+        GetMovieProvidersUseCase {
 
     private static final FieldSync<Movie, Set<String>> VOD_PROVIDERS_FIELD =
             VodProvidersSync.field(Movie::getVodProviders, Movie::setVodProviders);
@@ -53,8 +60,27 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     private final MovieInfoPort movieInfoPort;
 
     @Override
-    public PageResult<Movie> getMovies(int page, int size, String search) {
-        return moviePersistencePort.findMovies(page, size, search);
+    public PageResult<Movie> getMovies(int page, int size, String search, String provider, MovieAvailability availability) {
+        return moviePersistencePort.findMovies(page, size, search, provider, availability);
+    }
+
+    @Override
+    public List<MovieProvider> getProviders() {
+        Map<String, MovieProvider> providersByName = new HashMap<>();
+        moviePersistencePort.countMoviesPerProvider().forEach((provider, count) -> {
+            String[] parts = provider.split(";", 2);
+            MovieProvider counted = parts.length > 1
+                    ? new MovieProvider(parts[1], parts[0], count)
+                    : new MovieProvider(parts[0], null, count);
+            providersByName.merge(counted.name(), counted, (first, second) -> new MovieProvider(
+                    first.name(),
+                    first.logoPath() != null ? first.logoPath() : second.logoPath(),
+                    first.count() + second.count()));
+        });
+        return providersByName.values().stream()
+                .sorted(Comparator.comparingLong(MovieProvider::count).reversed()
+                        .thenComparing(MovieProvider::name))
+                .toList();
     }
 
     @Override
@@ -67,11 +93,15 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     @Override
     @Cacheable(value = "movies_search_results", key = "#query")
     public List<Movie> searchMovies(String query) {
-        return movieInfoPort.searchMovies(query);
+        List<Movie> results = movieInfoPort.searchMovies(query);
+        Map<Long, Long> ownedIds = moviePersistencePort.findByTmdbIds(results.stream().map(Movie::getTmdbId).toList()).stream()
+                .collect(Collectors.toMap(Movie::getTmdbId, Movie::getId, (first, second) -> first));
+        results.forEach(result -> result.setId(ownedIds.get(result.getTmdbId())));
+        return results;
     }
 
     @Override
-    @CacheEvict(value = "single_movie", allEntries = true)
+    @CacheEvict(value = {"single_movie", "movies_search_results"}, allEntries = true)
     public void deleteMovie(Long movieId) {
         if (!moviePersistencePort.existsById(movieId)) {
             throw new ItemNotFoundException("Movie with ID '%s' not found in the database".formatted(movieId));
@@ -80,7 +110,7 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     }
 
     @Override
-    @CacheEvict(value = "single_movie", allEntries = true)
+    @CacheEvict(value = {"single_movie", "movies_search_results"}, allEntries = true)
     public Movie saveMovie(Long tmdbId) {
         if (moviePersistencePort.existsByTmdbId(tmdbId)) {
             throw new ItemAlreadyExistsException(tmdbId);

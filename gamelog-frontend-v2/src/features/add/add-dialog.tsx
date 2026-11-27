@@ -4,15 +4,23 @@ import { Search } from "lucide-react";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { GameResults } from "@/features/games/add/game-results";
+import { MovieResults } from "@/features/movies/add/movie-results";
 import { TVResults } from "@/features/tv-shows/add/tv-results";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 
-export type AddScope = "games" | "tv";
+export type AddScope = "games" | "tv" | "movies";
 
 const scopes: Record<AddScope, { label: string; source: string; placeholder: string }> = {
   games: { label: "Games", source: "IGDB", placeholder: "Search IGDB for a game" },
   tv: { label: "TV shows", source: "TMDB", placeholder: "Search TMDB for a TV show" },
+  movies: { label: "Movies", source: "TMDB", placeholder: "Search TMDB for a movie" },
 };
+
+function scopeOf(pathname: string): AddScope {
+  if (pathname.startsWith("/tv-shows")) return "tv";
+  if (pathname.startsWith("/movies")) return "movies";
+  return "games";
+}
 
 const OpenAddContext = createContext<(scope?: AddScope) => void>(() => {});
 
@@ -22,7 +30,7 @@ export function useOpenAdd() {
 
 export function AddProvider({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const sectionScope: AddScope = pathname.startsWith("/tv-shows") ? "tv" : "games";
+  const sectionScope = scopeOf(pathname);
   const [openScope, setOpenScope] = useState<AddScope | null>(null);
   const open = useCallback(
     (scope?: AddScope) => setOpenScope(scope ?? sectionScope),
@@ -65,7 +73,7 @@ function AddSearch({ initialScope, onClose }: { initialScope: AddScope; onClose:
     <>
       <DialogTitle className="sr-only">Add to your library</DialogTitle>
       <DialogDescription className="sr-only">
-        Search IGDB for games or TMDB for TV shows and add them to your library.
+        Search IGDB for games or TMDB for TV shows and movies and add them to your library.
       </DialogDescription>
       <div className="flex items-center gap-3 border-b px-4">
         <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden />
@@ -106,8 +114,10 @@ function AddSearch({ initialScope, onClose }: { initialScope: AddScope; onClose:
           </p>
         ) : scope === "games" ? (
           <GameResults query={query} onClose={onClose} />
-        ) : (
+        ) : scope === "tv" ? (
           <TVResults query={query} onClose={onClose} />
+        ) : (
+          <MovieResults query={query} onClose={onClose} />
         )}
       </div>
     </>

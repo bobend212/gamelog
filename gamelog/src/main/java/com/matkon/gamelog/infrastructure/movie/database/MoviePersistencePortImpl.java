@@ -2,14 +2,19 @@ package com.matkon.gamelog.infrastructure.movie.database;
 
 import com.matkon.gamelog.domain.common.model.PageResult;
 import com.matkon.gamelog.domain.movie.model.Movie;
+import com.matkon.gamelog.domain.movie.model.MovieAvailability;
 import com.matkon.gamelog.domain.movie.ports.out.MoviePersistencePort;
 import com.matkon.gamelog.infrastructure.common.PageResults;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Component
 @AllArgsConstructor
@@ -19,10 +24,23 @@ public class MoviePersistencePortImpl implements MoviePersistencePort {
     private final MovieMapper movieMapper;
 
     @Override
-    public PageResult<Movie> findMovies(int page, int size, String search) {
+    public PageResult<Movie> findMovies(int page, int size, String search, String provider, MovieAvailability availability) {
         return PageResults.from(
-                movieJpaRepository.findMovies(PageRequest.of(page, size), search),
+                movieJpaRepository.findMovies(PageRequest.of(page, size), search, provider, availability.name(), LocalDate.now()),
                 movieMapper::mapMovieEntityToMovie);
+    }
+
+    @Override
+    public List<Movie> findByTmdbIds(Collection<Long> tmdbIds) {
+        return movieJpaRepository.findByTmdbIdIn(tmdbIds).stream()
+                .map(movieMapper::mapMovieEntityToMovie)
+                .toList();
+    }
+
+    @Override
+    public Map<String, Long> countMoviesPerProvider() {
+        return movieJpaRepository.countMoviesPerProvider().stream()
+                .collect(Collectors.toMap(row -> (String) row[0], row -> (Long) row[1]));
     }
 
     @Override

@@ -1,5 +1,6 @@
 import type { components } from "@/api/schema";
 import type { Game, GamePage } from "@/features/games/types";
+import type { Movie, MovieListItem, MoviePage } from "@/features/movies/types";
 import type {
   Season,
   TVShow,
@@ -103,3 +104,28 @@ export const tvStats: TVShowStats = {
   dropped: 10,
   wishlist: 33,
 };
+
+export type MovieFixture = Movie & MovieListItem;
+
+export function aMovie(
+  overrides: Partial<MovieFixture> & Pick<MovieFixture, "id" | "title">,
+): MovieFixture {
+  return {
+    tmdbId: overrides.id + 9000,
+    originalTitle: overrides.title,
+    overview: null,
+    releaseDate: "2024-01-01",
+    releaseDatePL: null,
+    runtime: 0,
+    status: "Released",
+    poster: null,
+    genres: [],
+    vodProviders: [],
+    createdAt: "2026-11-01T10:00:00+01:00",
+    ...overrides,
+  };
+}
+
+export function aMoviePage(content: MovieListItem[]): MoviePage {
+  return { content, page: 0, size: 48, totalElements: content.length, totalPages: 1 };
+}

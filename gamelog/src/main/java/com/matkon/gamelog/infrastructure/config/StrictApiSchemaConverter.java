@@ -22,6 +22,7 @@ class StrictApiSchemaConverter implements ModelConverter {
     private static final List<String> STRICT_PACKAGES = List.of(
             "com.matkon.gamelog.api.common",
             "com.matkon.gamelog.api.game",
+            "com.matkon.gamelog.api.movie",
             "com.matkon.gamelog.api.sync",
             "com.matkon.gamelog.api.tvshow");
 

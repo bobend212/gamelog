@@ -3,12 +3,22 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import type { components } from "@/api/schema";
-import { aGame, aPage, aTVPage, aTVShow, dashboard, tvStats } from "@/test/fixtures";
+import {
+  aGame,
+  aMovie,
+  aMoviePage,
+  aPage,
+  aTVPage,
+  aTVShow,
+  dashboard,
+  tvStats,
+} from "@/test/fixtures";
 import { renderApp } from "@/test/render-app";
 import { server } from "@/test/server";
 
 type SearchResult = components["schemas"]["GameSearchResponse"];
 type TVSearchResult = components["schemas"]["TVShowSearchResponse"];
+type MovieSearchResult = components["schemas"]["MovieSearchResponse"];
 
 const results: SearchResult[] = [
   {
@@ -213,5 +223,87 @@ describe("add TV show", () => {
     expect(await within(dialog).findByText("Severance")).toBeInTheDocument();
     expect(games.searches).toEqual(["hades"]);
     expect(tv.searches).toEqual(["hades"]);
+  });
+});
+
+const movieResults: MovieSearchResult[] = [
+  {
+    tmdbId: 438631,
+    title: "Diuna",
+    originalTitle: "Dune",
+    poster: null,
+    releaseDate: "2021-09-15",
+    libraryId: null,
+  },
+  {
+    tmdbId: 693134,
+    title: "Diuna: Część druga",
+    originalTitle: "Dune: Part Two",
+    poster: null,
+    releaseDate: "2024-02-27",
+    libraryId: 1,
+  },
+];
+
+function mockAddMovie() {
+  const searches: string[] = [];
+  const posts: number[] = [];
+  const deletes: number[] = [];
+
+  server.use(
+    http.get("*/api/movies/providers", () => HttpResponse.json([])),
+    http.get("*/api/movies/search", ({ request }) => {
+      searches.push(new URL(request.url).searchParams.get("query") ?? "");
+      return HttpResponse.json(movieResults);
+    }),
+    http.get("*/api/movies", () => HttpResponse.json(aMoviePage([]))),
+    http.post<{ tmdbId: string }>("*/api/movies/:tmdbId", ({ params }) => {
+      posts.push(Number(params.tmdbId));
+      return HttpResponse.json(aMovie({ id: 600, title: "Diuna" }), { status: 201 });
+    }),
+    http.delete<{ id: string }>("*/api/movies/:id", ({ params }) => {
+      deletes.push(Number(params.id));
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  return { searches, posts, deletes };
+}
+
+describe("add movie", () => {
+  it("opens TMDB movie search with Ctrl+K on the watchlist and adds a movie with undo", async () => {
+    const api = mockAddMovie();
+    renderApp("/movies");
+
+    await screen.findByRole("heading", { name: "Watchlist" });
+    await userEvent.keyboard("{Control>}k{/Control}");
+    const dialog = await screen.findByRole("dialog", { name: "Add to your library" });
+    expect(within(dialog).getByRole("button", { name: "Movies" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await userEvent.type(within(dialog).getByRole("searchbox", { name: "Search TMDB" }), "dune");
+
+    const list = await within(dialog).findByRole("list", { name: "Results" });
+    const [dune, duneTwo] = within(list).getAllByRole("listitem");
+    if (!dune || !duneTwo) throw new Error("expected two results");
+    expect(within(duneTwo).getByText("Dune: Part Two · 2024")).toBeInTheDocument();
+    expect(within(duneTwo).getByText("On watchlist")).toBeInTheDocument();
+    expect(within(duneTwo).getByRole("link", { name: "Open" })).toHaveAttribute(
+      "href",
+      "/movies/1",
+    );
+
+    await userEvent.click(within(dune).getByRole("button", { name: "Add to watchlist" }));
+
+    expect(await within(dune).findByText("Added to Watchlist")).toBeInTheDocument();
+    expect(within(dune).getByRole("link", { name: "Open" })).toHaveAttribute("href", "/movies/600");
+    expect(api.posts).toEqual([438631]);
+
+    await userEvent.click(within(dune).getByRole("button", { name: "Undo" }));
+
+    await waitFor(() => expect(api.deletes).toEqual([600]));
+    expect(
+      await within(dune).findByRole("button", { name: "Add to watchlist" }),
+    ).toBeInTheDocument();
   });
 });

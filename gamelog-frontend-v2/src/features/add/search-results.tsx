@@ -54,11 +54,13 @@ export function SearchResults<T>({
 export function ResultRow({
   cover,
   title,
+  subtitle,
   year,
   children,
 }: {
   cover: ReactNode;
   title: string;
+  subtitle?: string | null;
   year: string | null;
   children: ReactNode;
 }) {
@@ -67,7 +69,9 @@ export function ResultRow({
       {cover}
       <div className="min-w-0 flex-1 basis-40">
         <p className="leading-snug font-semibold">{title}</p>
-        <p className="text-[13px] text-muted-foreground">{year ? year.slice(0, 4) : "TBA"}</p>
+        <p className="text-[13px] text-muted-foreground">
+          {[subtitle, year ? year.slice(0, 4) : "TBA"].filter(Boolean).join(" · ")}
+        </p>
       </div>
       {children}
     </li>
