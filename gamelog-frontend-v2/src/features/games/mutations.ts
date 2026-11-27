@@ -1,0 +1,72 @@
+import {
+  type InfiniteData,
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { toast } from "sonner";
+import { api, ensureOk, unwrap } from "@/api/client";
+import type { Game, GameDetails, GamePage, GameUpdate } from "./types";
+
+function updateLibraryPages(queryClient: QueryClient, change: (games: Game[]) => Game[]) {
+  queryClient.setQueriesData<InfiniteData<GamePage>>({ queryKey: ["games", "library"] }, (data) =>
+    data ? { ...data, pages: data.pages.map((p) => ({ ...p, content: change(p.content) })) } : data,
+  );
+  queryClient.setQueryData<GamePage>(["games", "playing"], (data) =>
+    data ? { ...data, content: change(data.content) } : data,
+  );
+}
+
+export function useUpdateGame() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    scope: { id: "game-update" },
+    mutationFn: ({ id, patch }: { id: number; patch: GameUpdate }) =>
+      unwrap(api.PATCH("/api/games/{id}", { params: { path: { id } }, body: patch })),
+    onSuccess: (game) => {
+      updateLibraryPages(queryClient, (games) => games.map((g) => (g.id === game.id ? game : g)));
+      queryClient.setQueryData<GameDetails>(["games", "details", game.id], (data) =>
+        data ? { ...data, game } : data,
+      );
+      queryClient.invalidateQueries({ queryKey: ["games", "dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["games", "playing"] });
+    },
+    onError: () => {
+      toast.error("Could not save the change. Try again.");
+    },
+  });
+}
+
+export function useRemoveGame() {
+  const queryClient = useQueryClient();
+
+  return (game: Game) => {
+    let undone = false;
+    let committed = false;
+    const refresh = () => queryClient.invalidateQueries({ queryKey: ["games"] });
+    const commit = async () => {
+      if (undone || committed) return;
+      committed = true;
+      try {
+        await ensureOk(api.DELETE("/api/games/{id}", { params: { path: { id: game.id } } }));
+      } catch {
+        toast.error(`Could not remove ${game.title}.`);
+      }
+      await refresh();
+    };
+
+    updateLibraryPages(queryClient, (games) => games.filter((g) => g.id !== game.id));
+    toast(`${game.title} removed`, {
+      action: {
+        label: "Undo",
+        onClick: () => {
+          undone = true;
+          refresh();
+        },
+      },
+      onAutoClose: commit,
+      onDismiss: commit,
+    });
+  };
+}

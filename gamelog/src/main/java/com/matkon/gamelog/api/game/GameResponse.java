@@ -4,6 +4,7 @@ import com.matkon.gamelog.domain.game.model.GameStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -14,16 +15,16 @@ import java.time.OffsetDateTime;
 class GameResponse {
     private Long id;
     private GameStatus status;
-    private Double rating;
-    private String notes;
-    private String platform;
+    private @Nullable Double rating;
+    private @Nullable String notes;
+    private @Nullable String platform;
     private boolean favorite;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
-    private LocalDate completedAt;
+    private @Nullable LocalDate completedAt;
     private Long igdbId;
     private String title;
-    private LocalDate releaseDate;
-    private String imageUrl;
-    private Integer playTime;
+    private @Nullable LocalDate releaseDate;
+    private @Nullable String imageUrl;
+    private @Nullable Integer playTime;
 }

@@ -19,6 +19,22 @@ export function timeAgo(iso: string, now = Date.now()) {
   return "just now";
 }
 
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+export function formatDate(isoDate: string) {
+  return dateFormat.format(new Date(`${isoDate.slice(0, 10)}T00:00:00Z`));
+}
+
+export function todayIso(now = new Date()) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 export function igdbCover(url: string) {
   return url.replace(/\/t_[^/]+\//, "/t_cover_big_2x/");
 }

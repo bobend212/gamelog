@@ -1,16 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { Gamepad2 } from "lucide-react";
-import type { components } from "@/api/schema";
+import { Link } from "@tanstack/react-router";
 import { LoadError } from "@/components/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
-import { igdbCover, timeAgo } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
+import { GameCover } from "./game-cover";
 import { playingGamesQuery } from "./queries";
-
-type Game = components["schemas"]["GameResponse"];
+import type { Game } from "./types";
 
 export function NowPlaying() {
   const { data, isPending, isError, refetch } = useQuery(playingGamesQuery);
-  const games = data?.content ?? [];
 
   return (
     <section aria-labelledby="now-playing" className="flex flex-col gap-3">
@@ -21,13 +19,13 @@ export function NowPlaying() {
         <Skeleton className="h-40 rounded-2xl lg:w-1/2" />
       ) : isError ? (
         <LoadError onRetry={() => refetch()} />
-      ) : games.length === 0 ? (
+      ) : data.content.length === 0 ? (
         <p className="rounded-2xl border border-dashed p-5 text-sm text-muted-foreground">
           Nothing in progress. Pick something from your wishlist.
         </p>
       ) : (
         <ul className="grid gap-4 lg:grid-cols-2">
-          {games.map((game) => (
+          {data.content.map((game) => (
             <li key={game.id}>
               <PlayingCard game={game} />
             </li>
@@ -44,27 +42,19 @@ function PlayingCard({ game }: { game: Game }) {
     .join(" · ");
 
   return (
-    <article className="flex h-full gap-5 rounded-2xl border bg-card p-4">
-      {game.imageUrl ? (
-        <img
-          src={igdbCover(game.imageUrl)}
-          alt=""
-          className="aspect-[3/4] w-24 shrink-0 rounded-lg bg-muted object-cover md:w-28"
-        />
-      ) : (
-        <div className="flex aspect-[3/4] w-24 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground md:w-28">
-          <Gamepad2 className="size-8" aria-hidden />
-        </div>
-      )}
+    <Link
+      to="/games/library/$gameId"
+      params={{ gameId: game.id }}
+      className="flex h-full gap-5 rounded-2xl border bg-card p-4 transition-colors hover:border-muted-foreground/40"
+    >
+      <GameCover game={game} className="w-24 shrink-0 md:w-28" />
       <div className="flex min-w-0 flex-col gap-1.5 py-1">
-        <h3 className="text-lg font-semibold leading-snug tracking-tight md:text-xl">
+        <h3 className="text-lg leading-snug font-semibold tracking-tight md:text-xl">
           {game.title}
         </h3>
         {details && <p className="text-sm text-muted-foreground">{details}</p>}
-        {game.updatedAt && (
-          <p className="text-[13px] text-muted-foreground">Updated {timeAgo(game.updatedAt)}</p>
-        )}
+        <p className="text-[13px] text-muted-foreground">Updated {timeAgo(game.updatedAt)}</p>
       </div>
-    </article>
+    </Link>
   );
 }

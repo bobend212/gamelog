@@ -126,6 +126,18 @@ class GameControllerTest {
     }
 
     @Test
+    void getGamesTest_sortByRatingDescendingShouldPutUnratedGamesLast() throws Exception {
+        mockMvc.perform(get(GAMES_API_URL)
+                        .param("sortBy", "RATING")
+                        .param("sortDirection", "DESC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].title").value("The Witcher 3"))
+                .andExpect(jsonPath("$.content[1].title").value("Cyberpunk 2077"))
+                .andExpect(jsonPath("$.content[2].rating").doesNotExist())
+                .andExpect(jsonPath("$.content[3].rating").doesNotExist());
+    }
+
+    @Test
     void getGamesTest_SpecifiedStatus() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(GAMES_API_URL)

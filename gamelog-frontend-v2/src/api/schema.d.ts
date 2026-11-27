@@ -453,65 +453,65 @@ export interface components {
         };
         GameResponse: {
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** @enum {string} */
-            status?: "WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
+            status: "WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
             /** Format: double */
-            rating?: number;
-            notes?: string;
-            platform?: string;
-            favorite?: boolean;
+            rating: number | null;
+            notes: string | null;
+            platform: string | null;
+            favorite: boolean;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            updatedAt?: string;
+            updatedAt: string;
             /** Format: date */
-            completedAt?: string;
+            completedAt: string | null;
             /** Format: int64 */
-            igdbId?: number;
-            title?: string;
+            igdbId: number;
+            title: string;
             /** Format: date */
-            releaseDate?: string;
-            imageUrl?: string;
+            releaseDate: string | null;
+            imageUrl: string | null;
             /** Format: int32 */
-            playTime?: number;
+            playTime: number | null;
         };
         FieldChange: {
-            title?: string;
-            fieldName?: string;
-            oldValue?: string;
-            newValue?: string;
+            title: string;
+            fieldName: string;
+            oldValue: string | null;
+            newValue: string | null;
         };
         SyncResponse: {
             /** Format: int32 */
-            itemsProcessed?: number;
+            itemsProcessed: number;
             /** Format: int32 */
-            itemsUpdated?: number;
-            fieldChanges?: components["schemas"]["FieldChange"][];
+            itemsUpdated: number;
+            fieldChanges: components["schemas"]["FieldChange"][];
         };
         GameUpdateRequest: {
-            platform?: string;
+            platform?: string | null;
             /** @enum {string} */
             status?: "WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
             /** Format: double */
-            rating?: number;
-            notes?: string;
+            rating?: number | null;
+            notes?: string | null;
             /** Format: date */
-            completedAt?: string;
+            completedAt?: string | null;
             favorite?: boolean;
             /** Format: int32 */
-            playTime?: number;
+            playTime?: number | null;
         };
         PageResponseTVShowListResponse: {
-            content?: components["schemas"]["TVShowListResponse"][];
+            content: components["schemas"]["TVShowListResponse"][];
             /** Format: int32 */
-            page?: number;
+            page: number;
             /** Format: int32 */
-            size?: number;
+            size: number;
             /** Format: int64 */
-            totalElements?: number;
+            totalElements: number;
             /** Format: int32 */
-            totalPages?: number;
+            totalPages: number;
         };
         TVShowListResponse: {
             /** Format: int64 */
@@ -563,15 +563,15 @@ export interface components {
             vodProviders?: string[];
         };
         PageResponseMovieListResponse: {
-            content?: components["schemas"]["MovieListResponse"][];
+            content: components["schemas"]["MovieListResponse"][];
             /** Format: int32 */
-            page?: number;
+            page: number;
             /** Format: int32 */
-            size?: number;
+            size: number;
             /** Format: int64 */
-            totalElements?: number;
+            totalElements: number;
             /** Format: int32 */
-            totalPages?: number;
+            totalPages: number;
         };
         MovieSearchResponse: {
             /** Format: int64 */
@@ -581,107 +581,107 @@ export interface components {
             releaseDate?: string;
         };
         PageResponseGameResponse: {
-            content?: components["schemas"]["GameResponse"][];
+            content: components["schemas"]["GameResponse"][];
             /** Format: int32 */
-            page?: number;
+            page: number;
             /** Format: int32 */
-            size?: number;
+            size: number;
             /** Format: int64 */
-            totalElements?: number;
+            totalElements: number;
             /** Format: int32 */
-            totalPages?: number;
+            totalPages: number;
         };
         GameWishlistResponse: {
             /** Format: int64 */
-            id?: number;
-            title?: string;
+            id: number;
+            title: string;
             /** Format: date */
-            releaseDate?: string;
-            tba?: boolean;
+            releaseDate: string | null;
+            tba: boolean;
             /** Format: int64 */
-            daysToRelease?: number;
-            released?: boolean;
-            imageUrl?: string;
+            daysToRelease: number | null;
+            released: boolean;
+            imageUrl: string | null;
         };
         PageResponseGameWishlistResponse: {
-            content?: components["schemas"]["GameWishlistResponse"][];
+            content: components["schemas"]["GameWishlistResponse"][];
             /** Format: int32 */
-            page?: number;
+            page: number;
             /** Format: int32 */
-            size?: number;
+            size: number;
             /** Format: int64 */
-            totalElements?: number;
+            totalElements: number;
             /** Format: int32 */
-            totalPages?: number;
+            totalPages: number;
         };
         GameSearchResponse: {
             /** Format: int64 */
-            externalId?: number;
-            title?: string;
-            imageUrl?: string;
+            externalId: number;
+            title: string;
+            imageUrl: string | null;
             /** Format: date */
-            releaseDate?: string;
+            releaseDate: string | null;
         };
         ExternalDetails: {
-            storyline?: string;
-            summary?: string;
+            storyline: string | null;
+            summary: string | null;
             /** Format: date */
-            igdbLastUpdated?: string;
-            additionalImageUrl?: string;
-            igdbUrl?: string;
-            releaseDates?: components["schemas"]["PlatformReleaseDates"][];
+            igdbLastUpdated: string | null;
+            additionalImageUrl: string | null;
+            igdbUrl: string | null;
+            releaseDates: components["schemas"]["PlatformReleaseDates"][];
         };
         GameDetailsResponse: {
-            game?: components["schemas"]["GameResponse"];
-            details?: components["schemas"]["ExternalDetails"];
+            game: components["schemas"]["GameResponse"];
+            details: components["schemas"]["ExternalDetails"] | null;
         };
         PlatformReleaseDates: {
-            platform?: string;
-            releases?: components["schemas"]["ReleaseInfo"][];
+            platform: string;
+            releases: components["schemas"]["ReleaseInfo"][];
         };
         ReleaseInfo: {
             /** Format: date */
-            date?: string;
-            status?: string;
+            date: string;
+            status: string | null;
         };
         DashboardResponse: {
-            stats?: components["schemas"]["GameStats"];
-            yearlyCompletions?: components["schemas"]["YearCompletionStat"][];
-            recentlyUpdated?: components["schemas"]["RecentGame"][];
+            stats: components["schemas"]["GameStats"];
+            yearlyCompletions: components["schemas"]["YearCompletionStat"][];
+            recentlyUpdated: components["schemas"]["RecentGame"][];
         };
         GameStats: {
             /** Format: int64 */
-            totalGames?: number;
+            totalGames: number;
             /** Format: int64 */
-            wishlisted?: number;
+            wishlisted: number;
             /** Format: int64 */
-            playing?: number;
+            playing: number;
             /** Format: int64 */
-            completed?: number;
+            completed: number;
             /** Format: int64 */
-            dropped?: number;
+            dropped: number;
             /** Format: int64 */
-            online?: number;
+            online: number;
         };
         RecentGame: {
             /** Format: int64 */
-            id?: number;
-            title?: string;
+            id: number;
+            title: string;
             /** Format: date-time */
-            updatedAt?: string;
+            updatedAt: string;
             /** @enum {string} */
-            status?: "WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
+            status: "WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
             /** Format: date */
-            releaseDate?: string;
-            imageUrl?: string;
+            releaseDate: string | null;
+            imageUrl: string | null;
             /** Format: int32 */
-            playTime?: number;
+            playTime: number | null;
         };
         YearCompletionStat: {
             /** Format: int32 */
-            year?: number;
+            year: number;
             /** Format: int64 */
-            count?: number;
+            count: number;
         };
     };
     responses: never;

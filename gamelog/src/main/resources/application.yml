@@ -31,6 +31,10 @@ spring:
     caffeine:
       spec: maximumSize=500,expireAfterWrite=1h
 
+springdoc:
+  api-docs:
+    version: openapi_3_0
+
 server:
   port: 8080
 

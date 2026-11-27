@@ -2,42 +2,28 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
-import type { components } from "@/api/schema";
+import type { Game } from "@/features/games/types";
+import { aGame, aPage, dashboard } from "@/test/fixtures";
 import { renderApp } from "@/test/render-app";
 import { server } from "@/test/server";
 
-type Game = components["schemas"]["GameResponse"];
-
-const dashboard: components["schemas"]["DashboardResponse"] = {
-  stats: {
-    totalGames: 336,
-    wishlisted: 78,
-    playing: 2,
-    completed: 147,
-    dropped: 100,
-    online: 10,
-  },
-  yearlyCompletions: [],
-  recentlyUpdated: [],
-};
-
-const gta: Game = {
+const gta = aGame({
   id: 110,
   title: "Grand Theft Auto VI",
   status: "PLAYING",
   platform: "PS5",
   imageUrl: "https://images.igdb.com/igdb/image/upload/t_1080p/cocv1v.jpg",
   updatedAt: "2026-11-19T11:50:56+01:00",
-};
+});
 
-const hades: Game = {
+const hades = aGame({
   id: 7,
   title: "Hades II",
   status: "PLAYING",
   platform: "PC",
   playTime: 12,
   updatedAt: "2026-11-25T20:00:00+01:00",
-};
+});
 
 function mockOverview(games: Game[], dashboardResponses: (() => Response)[] = []) {
   let dashboardCalls = 0;
@@ -49,13 +35,7 @@ function mockOverview(games: Game[], dashboardResponses: (() => Response)[] = []
     }),
     http.get("*/api/games", ({ request }) =>
       new URL(request.url).searchParams.get("status") === "PLAYING"
-        ? HttpResponse.json({
-            content: games,
-            page: 0,
-            size: 20,
-            totalElements: games.length,
-            totalPages: 1,
-          })
+        ? HttpResponse.json(aPage(games))
         : HttpResponse.json({ detail: "unexpected status filter" }, { status: 400 }),
     ),
   );

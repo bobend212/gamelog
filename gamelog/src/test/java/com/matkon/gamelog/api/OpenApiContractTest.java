@@ -1,0 +1,49 @@
+package com.matkon.gamelog.api;
+
+import com.matkon.gamelog.IntegrationTest;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasItems;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@IntegrationTest
+class OpenApiContractTest {
+
+    private static final String SCHEMAS = "$.components.schemas.";
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @Test
+    void gameResponsesRequireEveryPropertyAndMarkOnlyEmptyableOnesNullable() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(SCHEMAS + "GameResponse.required", containsInAnyOrder(
+                        "id", "status", "rating", "notes", "platform", "favorite", "createdAt", "updatedAt",
+                        "completedAt", "igdbId", "title", "releaseDate", "imageUrl", "playTime")))
+                .andExpect(jsonPath(SCHEMAS + "GameResponse.properties.title.nullable").doesNotExist())
+                .andExpect(jsonPath(SCHEMAS + "GameResponse.properties.status.nullable").doesNotExist())
+                .andExpect(jsonPath(SCHEMAS + "GameResponse.properties.rating.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "GameResponse.properties.imageUrl.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "GameDetailsResponse.required", containsInAnyOrder("game", "details")))
+                .andExpect(jsonPath(SCHEMAS + "GameDetailsResponse.properties.details.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "PageResponseGameResponse.required",
+                        hasItems("content", "page", "size", "totalElements", "totalPages")))
+                .andExpect(jsonPath(SCHEMAS + "GameStats.required", hasItems("totalGames", "wishlisted")))
+                .andExpect(jsonPath(SCHEMAS + "FieldChange.properties.oldValue.nullable").value(true));
+    }
+
+    @Test
+    void gameUpdateRequestKeepsPropertiesOptionalAndClearableOnesNullable() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(SCHEMAS + "GameUpdateRequest.required").doesNotExist())
+                .andExpect(jsonPath(SCHEMAS + "GameUpdateRequest.properties.rating.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "GameUpdateRequest.properties.status.nullable").doesNotExist());
+    }
+}

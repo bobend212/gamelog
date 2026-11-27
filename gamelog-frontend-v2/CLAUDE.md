@@ -30,6 +30,12 @@ docker compose --env-file src/main/resources/.env up -d --build postgres backend
 
 v2 runs on http://localhost:3001, the old frontend on :3000.
 
+Backend tests, from `../gamelog` (`mvnw` has no execute bit and the default JDK is 17); always check the exit code and the "Tests run" summary of this run, never old surefire reports:
+
+```bash
+JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
+```
+
 ## Structure
 
 - `src/api`: `client.ts` (`api`, `unwrap`) and generated `schema.d.ts`
@@ -44,8 +50,11 @@ v2 runs on http://localhost:3001, the old frontend on :3000.
 - Game statuses: Wishlist, Playing, Completed, Online, Dropped. Backlog was removed on purpose (V5 migration); new games default to Wishlist, and the mockup's "Add to backlog" action becomes "Start playing".
 - Follow the approved mockup: https://claude.ai/artifact/GTuYirkqnbd5BctBXp5kfg, with the owner's later changes: Geist as the only font, dark theme only (no light theme, no toggle), no status distribution bar, library counts as an even grid (Total plus statuses, one row on desktop, Total full width over a 2x2 grid on phone), and "Now playing" cards replace the Playing count. Use theme tokens (`bg-card`, `text-muted-foreground`, `bg-status-*`), no raw colors in components.
 - IGDB images come as `t_1080p`; use `igdbCover` (or a sibling helper) for smaller sizes.
-- Generated API fields are all optional (springdoc marks nothing required) and nullable fields arrive as `null`: check with `== null` or `??`, never `=== undefined`.
+- API types are strict for games: the backend `StrictApiSchemaConverter` marks every response property required and only `@Nullable` (JSpecify) or `Optional` fields nullable, for DTOs in `api.common`, `api.game`, `api.sync`; `OpenApiContractTest` guards it. TV and movie DTOs are not strict yet: when phase 3/4 starts, add `@Nullable` to their nullable fields and their package to the converter. Until then their fields are optional and may be `null`.
 - After changing backend DTOs or endpoints run `npm run api:gen` and commit the schema.
+- Edits autosave: `useGameEntry` applies the change locally, PATCHes only the changed field (absent means unchanged, `null` clears) and keeps the server response. Text and number fields debounce through `useAutosave`.
+- Removing a game hides it at once and shows an Undo toast; the DELETE runs only when the toast closes.
+- Game details live at `/games/library/$gameId` so the Library nav item stays active.
 - Every feature: behavior tests through `renderApp` and MSW, then a check in the browser at desktop and phone width.
 - Keep check, typecheck, test and build green; CI (`.github/workflows/frontend-v2.yml`) runs them on push to master.
 - No code comments, no em dashes.
@@ -53,7 +62,9 @@ v2 runs on http://localhost:3001, the old frontend on :3000.
 ## Roadmap
 
 1. Foundation: shell, dark theme, API client, overview with now playing and library counts, Docker on :3001, CI. Done.
-2. Games: library (status tabs, search, sort, grid and list, edit panel with autosave, remove with undo), details, add from IGDB search, rest of the overview (quick actions on now playing, coming up, completed per year), sync. Backend: required fields in game DTOs, "in library" flag in search results.
+2. Games.
+   - 2a, done: strict game API types, library (status tabs, search, sort, grid and list, show more), edit panel with autosave, remove with undo, details page. Backend: nulls last when sorting by rating, release or completion date.
+   - 2b: add from IGDB search (Cmd+K) with an "in library" flag in search results, rest of the overview (quick actions on now playing, coming up, completed per year, out now), sync.
 3. TV shows: list with continue watching and +1 episode, details with seasons, add, sync. Backend: next episode endpoint, status counts.
 4. Movies: watchlist grid with VOD providers, details, add, sync.
 5. Switch: Cmd+K global search, mobile and accessibility pass, v2 on port 3000, old frontend under compose profile `legacy`, README and screenshots.

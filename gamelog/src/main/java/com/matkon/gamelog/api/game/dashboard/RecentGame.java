@@ -1,6 +1,7 @@
 package com.matkon.gamelog.api.game.dashboard;
 
 import com.matkon.gamelog.domain.game.model.GameStatus;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -10,8 +11,8 @@ public record RecentGame(
         String title,
         OffsetDateTime updatedAt,
         GameStatus status,
-        LocalDate releaseDate,
-        String imageUrl,
-        Integer playTime
+        @Nullable LocalDate releaseDate,
+        @Nullable String imageUrl,
+        @Nullable Integer playTime
 ) {
 }

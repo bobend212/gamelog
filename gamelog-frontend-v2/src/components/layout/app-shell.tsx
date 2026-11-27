@@ -1,5 +1,6 @@
 import { Link, type LinkProps, Outlet } from "@tanstack/react-router";
 import { Film, Gamepad2, type LucideIcon, Tv } from "lucide-react";
+import { Toaster } from "@/components/ui/sonner";
 import { Brand } from "./brand";
 
 type Section = { to: LinkProps["to"]; label: string; icon: LucideIcon };
@@ -10,9 +11,9 @@ const sections: Section[] = [
   { to: "/movies", label: "Movies", icon: Film },
 ];
 
-const gamePages: { to: LinkProps["to"]; label: string }[] = [
-  { to: "/games", label: "Overview" },
-  { to: "/games/library", label: "Library" },
+const gamePages: { to: LinkProps["to"]; label: string; exact: boolean }[] = [
+  { to: "/games", label: "Overview", exact: true },
+  { to: "/games/library", label: "Library", exact: false },
 ];
 
 export function AppShell() {
@@ -35,7 +36,7 @@ export function AppShell() {
                   <Link
                     key={page.label}
                     to={page.to}
-                    activeOptions={{ exact: true }}
+                    activeOptions={{ exact: page.exact }}
                     className="flex min-h-9 items-center rounded-lg pl-[42px] text-[13.5px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[status=active]:bg-accent data-[status=active]:text-foreground"
                   >
                     {page.label}
@@ -72,6 +73,8 @@ export function AppShell() {
           </Link>
         ))}
       </nav>
+
+      <Toaster position="bottom-right" mobileOffset={{ bottom: 84 }} />
     </div>
   );
 }
