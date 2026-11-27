@@ -96,6 +96,20 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
 
     @Override
     @Transactional
+    public void markAllEpisodesWatched(Long id) {
+        tvShowJpaRepository.findById(id).ifPresent(tvShow ->
+                tvShow.getSeasons().forEach(season -> season.setWatchedCount(season.getEpisodeCount())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<TrackingType, Long> countByTrackingType() {
+        return tvShowJpaRepository.countByTrackingType().stream()
+                .collect(Collectors.toMap(TrackingTypeCount::trackingType, TrackingTypeCount::count));
+    }
+
+    @Override
+    @Transactional
     public void updateSeasonWatchedCount(Long seasonId, int watchedCount) {
         seasonJpaRepository.findById(seasonId).ifPresent(season -> {
             season.setWatchedCount(watchedCount);

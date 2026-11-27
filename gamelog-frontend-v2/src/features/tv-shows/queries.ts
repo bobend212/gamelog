@@ -1,0 +1,41 @@
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { api, unwrap } from "@/api/client";
+import type { TrackingType } from "./types";
+
+export type TVLibraryFilters = { type: TrackingType | "ALL"; q: string };
+
+export const TV_PAGE_SIZE = 48;
+
+export const tvStatsQuery = queryOptions({
+  queryKey: ["tv-shows", "stats"],
+  queryFn: () => unwrap(api.GET("/api/tv-shows/stats")),
+});
+
+export function tvLibraryQuery(filters: TVLibraryFilters) {
+  return infiniteQueryOptions({
+    queryKey: ["tv-shows", "library", filters],
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET("/api/tv-shows", {
+          params: {
+            query: {
+              page: pageParam,
+              size: TV_PAGE_SIZE,
+              search: filters.q,
+              ...(filters.type === "ALL" ? {} : { trackingType: filters.type }),
+            },
+          },
+        }),
+      ),
+    initialPageParam: 0,
+    getNextPageParam: (last) => (last.page + 1 < last.totalPages ? last.page + 1 : undefined),
+  });
+}
+
+export function tvShowQuery(id: number) {
+  return queryOptions({
+    queryKey: ["tv-shows", "details", id],
+    queryFn: () =>
+      unwrap(api.GET("/api/tv-shows/{tvShowId}", { params: { path: { tvShowId: id } } })),
+  });
+}

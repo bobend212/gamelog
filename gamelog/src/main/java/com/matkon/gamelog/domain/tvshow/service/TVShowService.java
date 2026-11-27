@@ -9,6 +9,7 @@ import com.matkon.gamelog.domain.common.sync.SyncResult;
 import com.matkon.gamelog.domain.common.sync.VodProvidersSync;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
+import com.matkon.gamelog.domain.tvshow.model.TVShowStats;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.in.DeleteTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSingleTVShowUseCase;
@@ -18,6 +19,7 @@ import com.matkon.gamelog.domain.tvshow.ports.in.SaveTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.SearchTVShowsUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.SetWatchCountTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.SyncTVShowsUseCase;
+import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowStatsUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.UpdateTrackingTypeTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.out.TVShowInfoPort;
 import com.matkon.gamelog.domain.tvshow.ports.out.TVShowPersistencePort;
@@ -42,7 +44,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
         SearchTVShowsUseCase, SaveTVShowUseCase, DeleteTVShowUseCase, UpdateTrackingTypeTVShowUseCase,
-        RateSeasonTVShowUseCase, SetWatchCountTVShowUseCase, SyncTVShowsUseCase {
+        RateSeasonTVShowUseCase, SetWatchCountTVShowUseCase, SyncTVShowsUseCase, GetTVShowStatsUseCase {
 
     private static final List<FieldSync<TVShow, ?>> SYNCED_FIELDS = List.of(
             new FieldSync<TVShow, String>("Name", TVShow::getName, TVShow::setName, Function.identity()),
@@ -67,6 +69,20 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     @Override
     public PageResult<TVShow> getAllTVShows(int page, int size, String search, TrackingType trackingType) {
         return tvShowPersistencePort.findTVShows(page, size, search, trackingType);
+    }
+
+    @Override
+    public TVShowStats getStats() {
+        Map<TrackingType, Long> counts = tvShowPersistencePort.countByTrackingType();
+        return new TVShowStats(
+                counts.values().stream().mapToLong(Long::longValue).sum(),
+                counts.getOrDefault(TrackingType.WATCHING, 0L),
+                counts.getOrDefault(TrackingType.UP_TO_DATE, 0L),
+                counts.getOrDefault(TrackingType.COMPLETED, 0L),
+                counts.getOrDefault(TrackingType.ON_HOLD, 0L),
+                counts.getOrDefault(TrackingType.DROPPED, 0L),
+                counts.getOrDefault(TrackingType.WISHLIST, 0L)
+        );
     }
 
     @Override
@@ -100,6 +116,9 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
                 : tvShow.getSeasons().stream()
                 .filter(season -> !isSpecialOrEmpty(season))
                 .collect(Collectors.toCollection(LinkedHashSet::new)));
+        if (trackingType == TrackingType.COMPLETED) {
+            tvShow.getSeasons().forEach(season -> season.setWatchedCount(season.getEpisodeCount()));
+        }
 
         return tvShowPersistencePort.save(tvShow);
     }
@@ -126,6 +145,9 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
             }
         }
         tvShowPersistencePort.updateTrackingType(tvShowId, trackingType);
+        if (trackingType == TrackingType.COMPLETED) {
+            tvShowPersistencePort.markAllEpisodesWatched(tvShowId);
+        }
     }
 
     @Override

@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Page, PageHeader } from "@/components/layout/page";
 import { LoadError } from "@/components/load-error";
+import { SearchBox } from "@/components/search-box";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useOpenAddGame } from "@/features/games/add/add-game-dialog";
@@ -12,7 +13,6 @@ import { GameCard } from "@/features/games/library/game-card";
 import { GameTable } from "@/features/games/library/game-table";
 import {
   type LibrarySort,
-  SearchBox,
   SortControl,
   StatusFilter,
   sortLabels,

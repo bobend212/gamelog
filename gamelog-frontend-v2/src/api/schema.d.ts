@@ -228,6 +228,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tv-shows/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count TV Shows per tracking type */
+        get: operations["getStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tv-shows/search": {
         parameters: {
             query?: never;
@@ -404,48 +421,48 @@ export interface components {
     schemas: {
         SeasonResponse: {
             /** Format: int64 */
-            id?: number;
-            name?: string;
+            id: number;
+            name: string;
             /** Format: int32 */
-            seasonNumber?: number;
+            seasonNumber: number;
             /** Format: date */
-            airDate?: string;
+            airDate: string | null;
             /** Format: int32 */
-            episodeCount?: number;
+            episodeCount: number;
             /** Format: int32 */
-            watchedCount?: number;
+            watchedCount: number;
             /** Format: double */
-            rating?: number;
+            rating: number | null;
         };
         TVShowResponse: {
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: int64 */
-            tmdbId?: number;
-            name?: string;
+            tmdbId: number;
+            name: string;
             /** Format: date */
-            firstAirDate?: string;
+            firstAirDate: string | null;
             /** Format: int32 */
-            numberOfEpisodes?: number;
+            numberOfEpisodes: number;
             /** Format: int32 */
-            numberOfSeasons?: number;
-            posterPath?: string;
+            numberOfSeasons: number;
+            posterPath: string | null;
             /** Format: date */
-            lastAirDate?: string;
-            status?: string;
+            lastAirDate: string | null;
+            status: string | null;
             /** @enum {string} */
-            trackingType?: "WATCHING" | "UP_TO_DATE" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "WISHLIST";
-            seasons?: components["schemas"]["SeasonResponse"][];
+            trackingType: "WATCHING" | "UP_TO_DATE" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "WISHLIST";
+            seasons: components["schemas"]["SeasonResponse"][];
             /** Format: int32 */
-            totalWatchedEpisodes?: number;
+            totalWatchedEpisodes: number;
             /** Format: int32 */
-            percentageProgress?: number;
+            percentageProgress: number;
             /** Format: double */
-            ratingOverall?: number;
+            ratingOverall: number | null;
             /** Format: date-time */
-            updatedAt?: string;
-            nextEpisode?: string;
-            vodProviders?: string[];
+            updatedAt: string;
+            nextEpisode: string | null;
+            vodProviders: string[];
         };
         MovieResponse: {
             /** Format: int64 */
@@ -532,40 +549,56 @@ export interface components {
         };
         TVShowListResponse: {
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: int64 */
-            tmdbId?: number;
-            name?: string;
+            tmdbId: number;
+            name: string;
             /** Format: date */
-            firstAirDate?: string;
+            firstAirDate: string | null;
             /** Format: int32 */
-            numberOfEpisodes?: number;
+            numberOfEpisodes: number;
             /** Format: int32 */
-            numberOfSeasons?: number;
-            posterPath?: string;
+            numberOfSeasons: number;
+            posterPath: string | null;
             /** Format: date */
-            lastAirDate?: string;
-            status?: string;
+            lastAirDate: string | null;
+            status: string | null;
             /** @enum {string} */
-            trackingType?: "WATCHING" | "UP_TO_DATE" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "WISHLIST";
+            trackingType: "WATCHING" | "UP_TO_DATE" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "WISHLIST";
             /** Format: int32 */
-            totalWatchedEpisodes?: number;
+            totalWatchedEpisodes: number;
             /** Format: int32 */
-            percentageProgress?: number;
+            percentageProgress: number;
             /** Format: double */
-            ratingOverall?: number;
+            ratingOverall: number | null;
             /** Format: date-time */
-            updatedAt?: string;
-            nextEpisode?: string;
-            vodProviders?: string[];
+            updatedAt: string;
+            nextEpisode: string | null;
+            vodProviders: string[];
+        };
+        TVShowStatsResponse: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            watching: number;
+            /** Format: int64 */
+            upToDate: number;
+            /** Format: int64 */
+            completed: number;
+            /** Format: int64 */
+            onHold: number;
+            /** Format: int64 */
+            dropped: number;
+            /** Format: int64 */
+            wishlist: number;
         };
         TVShowSearchResponse: {
             /** Format: int64 */
-            tmdbId?: number;
-            name?: string;
+            tmdbId: number;
+            name: string;
             /** Format: date */
-            firstAirDate?: string;
-            posterPath?: string;
+            firstAirDate: string | null;
+            posterPath: string | null;
         };
         MovieListResponse: {
             /** Format: int64 */
@@ -1152,6 +1185,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseTVShowListResponse"];
+                };
+            };
+        };
+    };
+    getStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successfully retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TVShowStatsResponse"];
                 };
             };
         };

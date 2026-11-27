@@ -46,15 +46,16 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
 
 ## Rules
 
-- UI text in English. Game rating is 0-5 in 0.5 steps; TV season rating is 0-10.
+- UI text in English. Game rating is 0-5 in 0.5 steps; TV season rating is 0-10, shown as 5 stars where each half star is one point (`RatingInput` with `labelFor`).
 - Game statuses: Wishlist, Playing, Completed, Online, Dropped. Backlog was removed on purpose (V5 migration); new games default to Wishlist, and the mockup's "Add to backlog" action becomes "Start playing".
 - Follow the approved mockup: https://claude.ai/artifact/GTuYirkqnbd5BctBXp5kfg, with the owner's later changes: Geist as the only font, dark theme only (no light theme, no toggle), no status distribution bar, library counts as an even grid (Total plus statuses, one row on desktop, Total full width over a 2x2 grid on phone), and "Now playing" cards replace the Playing count. Use theme tokens (`bg-card`, `text-muted-foreground`, `bg-status-*`), no raw colors in components.
 - IGDB images come as `t_1080p`; use `igdbCover` (or a sibling helper) for smaller sizes.
-- API types are strict for games: the backend `StrictApiSchemaConverter` marks every response property required and only `@Nullable` (JSpecify) or `Optional` fields nullable, for DTOs in `api.common`, `api.game`, `api.sync`; `OpenApiContractTest` guards it. TV and movie DTOs are not strict yet: when phase 3/4 starts, add `@Nullable` to their nullable fields and their package to the converter. Until then their fields are optional and may be `null`.
+- API types are strict for games: the backend `StrictApiSchemaConverter` marks every response property required and only `@Nullable` (JSpecify) or `Optional` fields nullable, for DTOs in `api.common`, `api.game`, `api.sync`; `OpenApiContractTest` guards it. TV DTOs (`api.tvshow`) are strict too. Movie DTOs are not yet: in phase 4 add `@Nullable` to their nullable fields and `api.movie` to the converter.
 - After changing backend DTOs or endpoints run `npm run api:gen` and commit the schema.
 - Edits autosave: `useGameEntry` applies the change locally, PATCHes only the changed field (absent means unchanged, `null` clears) and keeps the server response. Text and number fields debounce through `useAutosave`.
 - Removing a game hides it at once and shows an Undo toast; the DELETE runs only when the toast closes.
-- Game details live at `/games/library/$gameId` so the Library nav item stays active.
+- Game details live at `/games/library/$gameId` and TV show pages at `/tv-shows/library/$showId`, so the Library nav item stays active.
+- TV episodes are tracked only on the show page (no +1 episode on cards, owner decision). Setting or adding a show as Completed marks every episode watched (backend). Season changes apply to the cache at once and run in order through `useShowEditor`; the show refetches after the last one.
 - IGDB search results are cached in the backend (`games_search_results`); saving, updating or deleting a game evicts that cache so the "in library" flag stays right.
 - Every feature: behavior tests through `renderApp` and MSW, then a check in the browser at desktop and phone width. On the phone check `window.innerWidth` stays 375: mobile Chrome widens the page for anything wider, even inside a scroll box. Give every `fieldset` `min-w-0` (browsers default it to its content width) and every single-column grid `grid-cols-1`.
 - `src/test/setup.ts` starts MSW when the file loads, not in `beforeAll`: the API client keeps the `fetch` it saw when it was created, and the app shell imports it before hooks run.
@@ -67,7 +68,9 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
 2. Games.
    - 2a, done: strict game API types, library (status tabs, search, sort, grid and list, show more), edit panel with autosave, remove with undo, details page. Backend: nulls last when sorting by rating, release or completion date.
    - 2b, done: add from IGDB search (Cmd+K, sidebar, header buttons) with an "in library" flag and undo, coming up, out now (five latest released wishlist games) with Start playing, games and hours tile (total, completed and dropped hours, completions per year as games or hours), recently updated, sync dialog for all games or one status, sidebar shortcuts and data sources. The owner does not want quick actions (+1 h, Finished) on now playing.
-3. TV shows: list with continue watching and +1 episode, details with seasons, add, sync. Backend: next episode endpoint, status counts.
+3. TV shows.
+   - 3a, done: strict TV API types, status counts endpoint, Completed marks all episodes, library (status tabs with counts, search, posters with progress), show page (status, seasons with -1/+1/All and 0-10 rating, remove with undo). `/tv-shows` redirects to the library until the overview exists.
+   - 3b: TV overview (continue watching, new episodes for up to date shows, counts), add from TMDB search in the Cmd+K dialog with an "in library" flag, sync all or per status.
 4. Movies: watchlist grid with VOD providers, details, add, sync.
 5. Switch: Cmd+K global search, mobile and accessibility pass, v2 on port 3000, old frontend under compose profile `legacy`, README and screenshots.
 6. Later: server deploy with auth, PWA.

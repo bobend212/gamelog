@@ -32,6 +32,7 @@
   --color-status-completed: var(--status-completed);
   --color-status-online: var(--status-online);
   --color-status-dropped: var(--status-dropped);
+  --color-status-on-hold: var(--status-on-hold);
   --color-rating: var(--rating);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -70,6 +71,7 @@
   --status-completed: #63d69e;
   --status-online: #66cdf2;
   --status-dropped: #a3aab8;
+  --status-on-hold: #f3b65b;
   --rating: #f5c451;
 }
 

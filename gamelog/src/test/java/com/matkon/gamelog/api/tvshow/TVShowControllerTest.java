@@ -102,6 +102,61 @@ class TVShowControllerTest {
     }
 
     @Test
+    void getSingleTVShowTest_shouldHaveNoOverallRatingWhenNoSeasonIsRated() throws Exception {
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}", tvShowId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ratingOverall").isEmpty());
+    }
+
+    @Test
+    void getStatsTest_shouldCountShowsPerTrackingType() throws Exception {
+        TVShowEntity wishlisted = new TVShowEntity();
+        wishlisted.setTmdbId(1500L);
+        wishlisted.setName("Severance");
+        wishlisted.setTrackingType(TrackingType.WISHLIST);
+        wishlisted.setUpdatedAt(UPDATED_AT);
+        tvShowJpaRepository.save(wishlisted);
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/stats"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.watching").value(1))
+                .andExpect(jsonPath("$.wishlist").value(1))
+                .andExpect(jsonPath("$.upToDate").value(0))
+                .andExpect(jsonPath("$.completed").value(0))
+                .andExpect(jsonPath("$.onHold").value(0))
+                .andExpect(jsonPath("$.dropped").value(0));
+    }
+
+    @Test
+    void updateTrackingTypeTest_toCompletedShouldMarkAllEpisodesWatched() throws Exception {
+        mockMvc.perform(patch(TV_SHOWS_API_URL + "/{id}", tvShowId)
+                        .param("trackingType", "COMPLETED"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}", tvShowId))
+                .andExpect(jsonPath("$.totalWatchedEpisodes").value(20))
+                .andExpect(jsonPath("$.percentageProgress").value(100))
+                .andExpect(jsonPath("$.nextEpisode").isEmpty());
+    }
+
+    @Test
+    void saveTVShowTest_asCompletedShouldMarkAllEpisodesWatched() throws Exception {
+        tvShowJpaRepository.deleteAll();
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1396"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile("wiremock/tmdb_tv_show_with_seasons_response.json")));
+
+        mockMvc.perform(post(TV_SHOWS_API_URL + "/{tmdbId}", 1396L)
+                        .param("trackingType", "COMPLETED"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.trackingType").value("COMPLETED"))
+                .andExpect(jsonPath("$.totalWatchedEpisodes").value(20))
+                .andExpect(jsonPath("$.nextEpisode").isEmpty());
+    }
+
+    @Test
     void updateTrackingTypeTest_shouldBumpUpdatedAt() throws Exception {
         mockMvc.perform(patch(TV_SHOWS_API_URL + "/{id}", tvShowId)
                         .param("trackingType", "COMPLETED"))

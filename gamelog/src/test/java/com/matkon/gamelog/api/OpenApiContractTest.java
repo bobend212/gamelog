@@ -39,6 +39,23 @@ class OpenApiContractTest {
     }
 
     @Test
+    void tvShowResponsesRequireEveryPropertyAndMarkOnlyEmptyableOnesNullable() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(SCHEMAS + "TVShowResponse.required", hasItems(
+                        "id", "name", "trackingType", "seasons", "posterPath", "ratingOverall", "nextEpisode")))
+                .andExpect(jsonPath(SCHEMAS + "TVShowResponse.properties.name.nullable").doesNotExist())
+                .andExpect(jsonPath(SCHEMAS + "TVShowResponse.properties.posterPath.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "TVShowResponse.properties.ratingOverall.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "TVShowResponse.properties.nextEpisode.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "TVShowListResponse.required", hasItems("name", "percentageProgress")))
+                .andExpect(jsonPath(SCHEMAS + "SeasonResponse.required", hasItems("id", "episodeCount", "rating")))
+                .andExpect(jsonPath(SCHEMAS + "SeasonResponse.properties.airDate.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "SeasonResponse.properties.rating.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "TVShowStatsResponse.required", hasItems("total", "watching")));
+    }
+
+    @Test
     void gameUpdateRequestKeepsPropertiesOptionalAndClearableOnesNullable() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())

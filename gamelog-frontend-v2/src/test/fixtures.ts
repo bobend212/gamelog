@@ -1,5 +1,12 @@
 import type { components } from "@/api/schema";
 import type { Game, GamePage } from "@/features/games/types";
+import type {
+  Season,
+  TVShow,
+  TVShowListItem,
+  TVShowPage,
+  TVShowStats,
+} from "@/features/tv-shows/types";
 
 export function aGame(overrides: Partial<Game> & Pick<Game, "id" | "title">): Game {
   return {
@@ -44,4 +51,50 @@ export const dashboard: components["schemas"]["DashboardResponse"] = {
   },
   yearlyCompletions: [],
   recentlyUpdated: [],
+};
+
+export function aSeason(overrides: Partial<Season> & Pick<Season, "id" | "seasonNumber">): Season {
+  return {
+    name: `Season ${overrides.seasonNumber}`,
+    airDate: "2024-01-10",
+    episodeCount: 8,
+    watchedCount: 0,
+    rating: null,
+    ...overrides,
+  };
+}
+
+export function aTVShow(overrides: Partial<TVShow> & Pick<TVShow, "id" | "name">): TVShow {
+  return {
+    tmdbId: overrides.id + 5000,
+    firstAirDate: "2022-09-01",
+    numberOfEpisodes: 0,
+    numberOfSeasons: 0,
+    posterPath: null,
+    lastAirDate: null,
+    status: "Returning Series",
+    trackingType: "WATCHING",
+    seasons: [],
+    totalWatchedEpisodes: 0,
+    percentageProgress: 0,
+    ratingOverall: null,
+    updatedAt: "2026-11-20T10:00:00+01:00",
+    nextEpisode: null,
+    vodProviders: [],
+    ...overrides,
+  };
+}
+
+export function aTVPage(content: TVShowListItem[]): TVShowPage {
+  return { content, page: 0, size: 48, totalElements: content.length, totalPages: 1 };
+}
+
+export const tvStats: TVShowStats = {
+  total: 157,
+  watching: 28,
+  upToDate: 13,
+  completed: 67,
+  onHold: 6,
+  dropped: 10,
+  wishlist: 33,
 };

@@ -6,6 +6,7 @@ import com.matkon.gamelog.domain.tvshow.model.TVShow;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface TVShowPersistencePort {
@@ -25,6 +26,10 @@ public interface TVShowPersistencePort {
     void deleteById(Long id);
 
     void updateTrackingType(Long id, TrackingType trackingType);
+
+    void markAllEpisodesWatched(Long id);
+
+    Map<TrackingType, Long> countByTrackingType();
 
     Optional<Season> findSeasonById(Long seasonId);
 

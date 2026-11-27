@@ -6,10 +6,12 @@ export function RatingInput({
   value,
   onChange,
   labelledBy,
+  labelFor = (rating) => `Rate ${rating} of 5`,
 }: {
   value: number | null;
   onChange: (rating: number) => void;
   labelledBy: string;
+  labelFor?: (rating: number) => string;
 }) {
   return (
     <fieldset aria-labelledby={labelledBy} className="min-w-0 flex">
@@ -31,14 +33,14 @@ export function RatingInput({
             </span>
             <button
               type="button"
-              aria-label={`Rate ${star - 0.5} of 5`}
+              aria-label={labelFor(star - 0.5)}
               aria-pressed={value === star - 0.5}
               onClick={() => onChange(star - 0.5)}
               className="absolute inset-y-0 left-0 w-1/2 cursor-pointer rounded-l-md outline-ring focus-visible:outline-2"
             />
             <button
               type="button"
-              aria-label={`Rate ${star} of 5`}
+              aria-label={labelFor(star)}
               aria-pressed={value === star}
               onClick={() => onChange(star)}
               className="absolute inset-y-0 right-0 w-1/2 cursor-pointer rounded-r-md outline-ring focus-visible:outline-2"

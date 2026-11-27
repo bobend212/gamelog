@@ -1,11 +1,11 @@
 import { cn } from "cn";
 import { Heart } from "lucide-react";
 import { useId } from "react";
+import { RatingInput } from "@/components/rating-input";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { todayIso } from "@/lib/format";
-import { RatingInput } from "./rating-input";
 import { gameStatuses } from "./status";
 import type { Game, GameStatus, GameUpdate } from "./types";
 import { useAutosave } from "./use-game-entry";

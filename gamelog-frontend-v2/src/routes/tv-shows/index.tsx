@@ -1,6 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { NotMigrated } from "@/components/layout/page";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/tv-shows/")({
-  component: () => <NotMigrated title="TV shows" />,
+  beforeLoad: () => {
+    throw redirect({ to: "/tv-shows/library" });
+  },
 });

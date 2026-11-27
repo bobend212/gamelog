@@ -21,6 +21,10 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
             "WHERE t.id = :id")
     Optional<TVShowEntity> findById(@Param("id") Long id);
 
+    @Query("SELECT new com.matkon.gamelog.infrastructure.tvshow.database.TrackingTypeCount(t.trackingType, COUNT(t)) " +
+            "FROM TVShowEntity t GROUP BY t.trackingType")
+    List<TrackingTypeCount> countByTrackingType();
+
     Optional<TVShowEntity> findByTmdbId(Long tmdbId);
 
     boolean existsByTmdbId(Long tmdbId);

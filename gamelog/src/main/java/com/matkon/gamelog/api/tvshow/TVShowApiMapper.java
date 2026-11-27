@@ -2,10 +2,13 @@ package com.matkon.gamelog.api.tvshow;
 
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
+import com.matkon.gamelog.domain.tvshow.model.TVShowStats;
 import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
+
+import java.util.OptionalDouble;
 
 @Mapper(componentModel = "spring")
 public interface TVShowApiMapper {
@@ -21,6 +24,8 @@ public interface TVShowApiMapper {
     TVShowResponse mapTVShowToTVShowResponse(TVShow tvShow);
 
     TVShowSearchResponse mapTVShowToTVShowSearchResponse(TVShow tvShow);
+
+    TVShowStatsResponse mapTVShowStatsToTVShowStatsResponse(TVShowStats stats);
 
     default int getTotalWatched(TVShow tvShow) {
         int totalWatched = 0;
@@ -54,12 +59,11 @@ public interface TVShowApiMapper {
 
     default Double getRatingOverall(TVShow tvShow) {
         if (tvShow.getSeasons() != null && !tvShow.getSeasons().isEmpty()) {
-            double avgRating = tvShow.getSeasons().stream()
+            OptionalDouble avgRating = tvShow.getSeasons().stream()
                     .filter(s -> s.getRating() != null)
                     .mapToDouble(Season::getRating)
-                    .average()
-                    .orElse(0.0);
-            return Math.round(avgRating * 10) / 10.0;
+                    .average();
+            return avgRating.isPresent() ? Math.round(avgRating.getAsDouble() * 10) / 10.0 : null;
         } else {
             return null;
         }

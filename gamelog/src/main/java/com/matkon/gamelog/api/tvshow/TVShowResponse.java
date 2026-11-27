@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -20,18 +21,18 @@ public class TVShowResponse {
     private Long id;
     private Long tmdbId;
     private String name;
-    private LocalDate firstAirDate;
+    private @Nullable LocalDate firstAirDate;
     private int numberOfEpisodes;
     private int numberOfSeasons;
-    private String posterPath;
-    private LocalDate lastAirDate;
-    private String status;
+    private @Nullable String posterPath;
+    private @Nullable LocalDate lastAirDate;
+    private @Nullable String status;
     private TrackingType trackingType;
     private Set<SeasonResponse> seasons = new HashSet<>();
     private int totalWatchedEpisodes;
     private int percentageProgress;
-    private Double ratingOverall;
+    private @Nullable Double ratingOverall;
     private OffsetDateTime updatedAt;
-    private String nextEpisode;
+    private @Nullable String nextEpisode;
     private Set<String> vodProviders = new HashSet<>();
 }

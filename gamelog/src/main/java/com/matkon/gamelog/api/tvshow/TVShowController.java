@@ -4,6 +4,7 @@ import com.matkon.gamelog.api.common.PageResponse;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.in.DeleteTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSingleTVShowUseCase;
+import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowStatsUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowsUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.RateSeasonTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.SaveTVShowUseCase;
@@ -44,6 +45,7 @@ public class TVShowController {
     private final UpdateTrackingTypeTVShowUseCase updateTrackingTypeUseCase;
     private final RateSeasonTVShowUseCase rateSeasonUseCase;
     private final SetWatchCountTVShowUseCase setWatchCountUseCase;
+    private final GetTVShowStatsUseCase getTVShowStatsUseCase;
     private final TVShowApiMapper tvShowApiMapper;
 
     @GetMapping
@@ -58,6 +60,13 @@ public class TVShowController {
                 .body(PageResponse.from(
                         getTVShowsUseCase.getAllTVShows(page, size, search, trackingType),
                         tvShowApiMapper::mapTVShowToTVShowListResponse));
+    }
+
+    @GetMapping("/stats")
+    @Operation(summary = "Count TV Shows per tracking type")
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved")
+    public ResponseEntity<TVShowStatsResponse> getStats() {
+        return ResponseEntity.ok(tvShowApiMapper.mapTVShowStatsToTVShowStatsResponse(getTVShowStatsUseCase.getStats()));
     }
 
     @GetMapping("/{tvShowId}")
