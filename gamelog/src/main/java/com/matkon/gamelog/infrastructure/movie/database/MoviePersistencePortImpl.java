@@ -1,19 +1,27 @@
 package com.matkon.gamelog.infrastructure.movie.database;
 
 import com.matkon.gamelog.domain.common.model.PageResult;
+import com.matkon.gamelog.domain.common.model.VodProviderCount;
+import com.matkon.gamelog.domain.movie.model.Genre;
+import com.matkon.gamelog.domain.movie.model.GenreCount;
 import com.matkon.gamelog.domain.movie.model.Movie;
 import com.matkon.gamelog.domain.movie.model.MovieAvailability;
 import com.matkon.gamelog.domain.movie.ports.out.MoviePersistencePort;
 import com.matkon.gamelog.infrastructure.common.PageResults;
+import com.matkon.gamelog.infrastructure.common.database.VodProviderResolver;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Component
@@ -21,12 +29,14 @@ import java.util.stream.Collectors;
 public class MoviePersistencePortImpl implements MoviePersistencePort {
 
     private final MovieJpaRepository movieJpaRepository;
+    private final GenreJpaRepository genreJpaRepository;
+    private final VodProviderResolver vodProviderResolver;
     private final MovieMapper movieMapper;
 
     @Override
-    public PageResult<Movie> findMovies(int page, int size, String search, String provider, MovieAvailability availability) {
+    public PageResult<Movie> findMovies(int page, int size, String search, Long provider, Long genre, MovieAvailability availability) {
         return PageResults.from(
-                movieJpaRepository.findMovies(PageRequest.of(page, size), search, provider, availability.name(), LocalDate.now()),
+                movieJpaRepository.findMovies(PageRequest.of(page, size), search, provider, genre, availability.name(), LocalDate.now()),
                 movieMapper::mapMovieEntityToMovie);
     }
 
@@ -38,9 +48,17 @@ public class MoviePersistencePortImpl implements MoviePersistencePort {
     }
 
     @Override
-    public Map<String, Long> countMoviesPerProvider() {
-        return movieJpaRepository.countMoviesPerProvider().stream()
-                .collect(Collectors.toMap(row -> (String) row[0], row -> (Long) row[1]));
+    public List<VodProviderCount> countMoviesPerProvider(Long genre) {
+        return movieJpaRepository.countMoviesPerProvider(genre).stream()
+                .map(row -> new VodProviderCount((Long) row[0], (String) row[1], (String) row[2], (Long) row[3]))
+                .toList();
+    }
+
+    @Override
+    public List<GenreCount> countMoviesPerGenre(Long provider) {
+        return movieJpaRepository.countMoviesPerGenre(provider).stream()
+                .map(row -> new GenreCount((Long) row[0], (String) row[1], (Long) row[2]))
+                .toList();
     }
 
     @Override
@@ -66,8 +84,24 @@ public class MoviePersistencePortImpl implements MoviePersistencePort {
     }
 
     @Override
+    @Transactional
     public Movie save(Movie movie) {
-        return movieMapper.mapMovieEntityToMovie(movieJpaRepository.save(movieMapper.mapMovieToMovieEntity(movie)));
+        MovieEntity movieEntity = movieMapper.mapMovieToMovieEntity(movie);
+        movieEntity.setGenres(managedGenres(movie.getGenres()));
+        movieEntity.setVodProviders(vodProviderResolver.resolve(movie.getVodProviders()));
+        return movieMapper.mapMovieEntityToMovie(movieJpaRepository.save(movieEntity));
+    }
+
+    private Set<GenreEntity> managedGenres(Set<Genre> genres) {
+        if (genres == null) {
+            return new HashSet<>();
+        }
+        Map<Long, GenreEntity> known = genreJpaRepository.findAllById(genres.stream().map(Genre::id).toList()).stream()
+                .collect(Collectors.toMap(GenreEntity::getId, Function.identity()));
+        Set<GenreEntity> managed = new HashSet<>();
+        genres.forEach(genre -> managed.add(Optional.ofNullable(known.get(genre.id()))
+                .orElseGet(() -> genreJpaRepository.save(new GenreEntity(genre.id(), genre.name())))));
+        return managed;
     }
 
     @Override

@@ -1,5 +1,12 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export type FilterChip<T extends string> = {
   value: T;
@@ -52,5 +59,50 @@ export function FilterChips<T extends string>({
         );
       })}
     </fieldset>
+  );
+}
+
+export function FilterChipsWithMore<T extends string>({
+  label,
+  moreLabel,
+  options,
+  more,
+  value,
+  onChange,
+}: {
+  label: string;
+  moreLabel: string;
+  options: FilterChip<T>[];
+  more: { value: T; label: string; count: number }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="flex min-w-0 items-start gap-2">
+      <FilterChips label={label} options={options} value={value} onChange={onChange} />
+      {more.length > 0 && (
+        <Select
+          value=""
+          onValueChange={(picked) => {
+            const option = more.find((o) => o.value === picked);
+            if (option) onChange(option.value);
+          }}
+        >
+          <SelectTrigger
+            aria-label={moreLabel}
+            className="h-10! shrink-0 rounded-full px-3.5 text-[13.5px] font-semibold text-muted-foreground"
+          >
+            <SelectValue placeholder="More" />
+          </SelectTrigger>
+          <SelectContent>
+            {more.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label} · {option.count}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    </div>
   );
 }

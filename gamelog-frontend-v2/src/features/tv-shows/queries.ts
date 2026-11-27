@@ -2,11 +2,11 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
 import type { TrackingType } from "./types";
 
-export type TVLibraryFilters = { type: TrackingType | "ALL"; q: string; provider: string };
+export type TVLibraryFilters = { type: TrackingType | "ALL"; q: string; provider?: number };
 
 export const TV_PAGE_SIZE = 48;
 
-export function tvStatsQuery(provider = "") {
+export function tvStatsQuery(provider?: number) {
   return queryOptions({
     queryKey: ["tv-shows", "stats", provider],
     queryFn: () => unwrap(api.GET("/api/tv-shows/stats", { params: { query: { provider } } })),

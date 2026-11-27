@@ -7,5 +7,6 @@ import lombok.Setter;
 @Setter
 public class TmdbMovieSaveGenreDto {
 
+    private Long id;
     private String name;
 }

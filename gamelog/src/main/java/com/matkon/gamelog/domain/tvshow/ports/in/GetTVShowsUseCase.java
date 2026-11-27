@@ -6,5 +6,5 @@ import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 
 public interface GetTVShowsUseCase {
 
-    PageResult<TVShow> getAllTVShows(int page, int size, String search, String provider, TrackingType trackingType);
+    PageResult<TVShow> getAllTVShows(int page, int size, String search, Long provider, TrackingType trackingType);
 }

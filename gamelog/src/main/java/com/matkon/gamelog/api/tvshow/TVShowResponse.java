@@ -1,5 +1,6 @@
 package com.matkon.gamelog.api.tvshow;
 
+import com.matkon.gamelog.api.common.VodProviderResponse;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -34,5 +35,5 @@ public class TVShowResponse {
     private @Nullable Double ratingOverall;
     private OffsetDateTime updatedAt;
     private @Nullable String nextEpisode;
-    private Set<String> vodProviders = new HashSet<>();
+    private Set<VodProviderResponse> vodProviders = new HashSet<>();
 }

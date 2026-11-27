@@ -14,7 +14,8 @@
         "flatrate": [
           {
             "logo_path": "/max.jpg",
-            "provider_name": "Max"
+            "provider_id": 1899,
+              "provider_name": "HBO Max"
           }
         ]
       }

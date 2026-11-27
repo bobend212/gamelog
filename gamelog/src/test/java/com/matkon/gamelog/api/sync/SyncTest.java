@@ -5,6 +5,7 @@ import com.matkon.gamelog.IntegrationTest;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.out.TVShowPersistencePort;
+import com.matkon.gamelog.infrastructure.common.database.VodProviderJpaRepository;
 import com.matkon.gamelog.infrastructure.movie.database.MovieEntity;
 import com.matkon.gamelog.infrastructure.movie.database.MovieJpaRepository;
 import com.matkon.gamelog.infrastructure.tvshow.database.SeasonEntity;
@@ -64,6 +65,9 @@ class SyncTest {
 
     @Autowired
     TVShowPersistencePort tvShowPersistencePort;
+
+    @Autowired
+    VodProviderJpaRepository vodProviderJpaRepository;
 
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
@@ -185,7 +189,7 @@ class SyncTest {
         tvShow.setNumberOfSeasons(1);
         tvShow.setTrackingType(TrackingType.WATCHING);
         tvShow.setUpdatedAt(updatedAt);
-        tvShow.getVodProviders().add("/netflix.jpg;Netflix");
+        tvShow.getVodProviders().add(vodProviderJpaRepository.findById(8L).orElseThrow());
         SeasonEntity firstSeason = new SeasonEntity();
         firstSeason.setName("Season 1");
         firstSeason.setSeasonNumber(1);

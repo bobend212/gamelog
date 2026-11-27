@@ -252,6 +252,7 @@ function mockAddMovie() {
 
   server.use(
     http.get("*/api/movies/providers", () => HttpResponse.json([])),
+    http.get("*/api/movies/genres", () => HttpResponse.json([])),
     http.get("*/api/movies/search", ({ request }) => {
       searches.push(new URL(request.url).searchParams.get("query") ?? "");
       return HttpResponse.json(movieResults);

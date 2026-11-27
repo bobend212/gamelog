@@ -4,13 +4,17 @@ import com.matkon.gamelog.common.exception.ItemAlreadyExistsException;
 import com.matkon.gamelog.common.exception.ItemNotFoundException;
 import com.matkon.gamelog.domain.common.model.PageResult;
 import com.matkon.gamelog.domain.common.model.VodProvider;
+import com.matkon.gamelog.domain.common.model.VodProviderCount;
 import com.matkon.gamelog.domain.common.sync.FieldDifference;
 import com.matkon.gamelog.domain.common.sync.FieldSync;
 import com.matkon.gamelog.domain.common.sync.SyncResult;
 import com.matkon.gamelog.domain.common.sync.VodProvidersSync;
+import com.matkon.gamelog.domain.movie.model.Genre;
+import com.matkon.gamelog.domain.movie.model.GenreCount;
 import com.matkon.gamelog.domain.movie.model.Movie;
 import com.matkon.gamelog.domain.movie.model.MovieAvailability;
 import com.matkon.gamelog.domain.movie.ports.in.DeleteMovieUseCase;
+import com.matkon.gamelog.domain.movie.ports.in.GetMovieGenresUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetMovieProvidersUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetMoviesUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetSingleMovieUseCase;
@@ -40,9 +44,9 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
         SearchMoviesUseCase, DeleteMovieUseCase, SaveMovieUseCase, SyncSingleMovieUseCase, SyncAllMoviesUseCase,
-        GetMovieProvidersUseCase {
+        GetMovieProvidersUseCase, GetMovieGenresUseCase {
 
-    private static final FieldSync<Movie, Set<String>> VOD_PROVIDERS_FIELD =
+    private static final FieldSync<Movie, Set<VodProvider>> VOD_PROVIDERS_FIELD =
             VodProvidersSync.field(Movie::getVodProviders, Movie::setVodProviders);
 
     private static final List<FieldSync<Movie, ?>> SINGLE_MOVIE_SYNCED_FIELDS = List.of(
@@ -51,6 +55,9 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
             new FieldSync<Movie, LocalDate>("Release Date", Movie::getReleaseDate, Movie::setReleaseDate, String::valueOf),
             new FieldSync<Movie, String>("Status", Movie::getStatus, Movie::setStatus, Function.identity()),
             new FieldSync<Movie, String>("Poster", Movie::getPoster, Movie::setPoster, Function.identity()),
+            new FieldSync<Movie, Set<Genre>>("Genres", Movie::getGenres, Movie::setGenres,
+                    genres -> genres.stream().map(Genre::name).sorted().toList().toString(),
+                    genres -> genres.stream().map(Genre::id).collect(Collectors.toSet())),
             VOD_PROVIDERS_FIELD
     );
 
@@ -58,13 +65,18 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     private final MovieInfoPort movieInfoPort;
 
     @Override
-    public PageResult<Movie> getMovies(int page, int size, String search, String provider, MovieAvailability availability) {
-        return moviePersistencePort.findMovies(page, size, search, provider, availability);
+    public PageResult<Movie> getMovies(int page, int size, String search, Long provider, Long genre, MovieAvailability availability) {
+        return moviePersistencePort.findMovies(page, size, search, provider, genre, availability);
     }
 
     @Override
-    public List<VodProvider> getProviders() {
-        return VodProvider.fromCounts(moviePersistencePort.countMoviesPerProvider());
+    public List<VodProviderCount> getProviders(Long genre) {
+        return moviePersistencePort.countMoviesPerProvider(genre);
+    }
+
+    @Override
+    public List<GenreCount> getGenres(Long provider) {
+        return moviePersistencePort.countMoviesPerGenre(provider);
     }
 
     @Override
@@ -128,7 +140,7 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     @CacheEvict(value = "single_movie", allEntries = true)
     public SyncResult syncAllMovies() {
         List<Movie> movies = moviePersistencePort.findAll();
-        Map<Long, Set<String>> vodProvidersByTmdbId = movieInfoPort.getMovieVodProviders(
+        Map<Long, Set<VodProvider>> vodProvidersByTmdbId = movieInfoPort.getMovieVodProviders(
                 movies.stream().map(Movie::getTmdbId).toList());
 
         int updatedCount = 0;

@@ -1,21 +1,24 @@
 package com.matkon.gamelog.domain.movie.ports.out;
 
 import com.matkon.gamelog.domain.common.model.PageResult;
+import com.matkon.gamelog.domain.common.model.VodProviderCount;
+import com.matkon.gamelog.domain.movie.model.GenreCount;
 import com.matkon.gamelog.domain.movie.model.Movie;
 import com.matkon.gamelog.domain.movie.model.MovieAvailability;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 public interface MoviePersistencePort {
 
-    PageResult<Movie> findMovies(int page, int size, String search, String provider, MovieAvailability availability);
+    PageResult<Movie> findMovies(int page, int size, String search, Long provider, Long genre, MovieAvailability availability);
 
     List<Movie> findByTmdbIds(Collection<Long> tmdbIds);
 
-    Map<String, Long> countMoviesPerProvider();
+    List<VodProviderCount> countMoviesPerProvider(Long genre);
+
+    List<GenreCount> countMoviesPerGenre(Long provider);
 
     Optional<Movie> findById(Long id);
 

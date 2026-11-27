@@ -7,7 +7,7 @@ import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { countdown, daysBetween, formatDate, todayIso } from "@/lib/format";
-import { parseProvider, tmdbImage } from "@/lib/tmdb";
+import { tmdbImage } from "@/lib/tmdb";
 import { MoviePoster, originalTitleOf } from "./movie-poster";
 import { useRefreshMovie, useRemoveMovie } from "./mutations";
 import { movieQuery } from "./queries";
@@ -61,7 +61,7 @@ function MovieContent({ movie }: { movie: Movie }) {
   const overviewId = useId();
   const today = todayIso();
   const original = originalTitleOf(movie);
-  const providers = movie.vodProviders.map(parseProvider);
+  const providers = movie.vodProviders;
   const meta = [
     movie.releaseDate?.slice(0, 4),
     movie.runtime > 0 && formatRuntime(movie.runtime),
@@ -139,10 +139,16 @@ function MovieContent({ movie }: { movie: Movie }) {
           <ul className="flex flex-wrap gap-2">
             {providers.map((provider) => (
               <li
-                key={provider.name}
+                key={provider.id}
                 className="flex items-center gap-2.5 rounded-xl border bg-card py-1.5 pr-3.5 pl-1.5"
               >
-                <img src={tmdbImage(provider.logo, "w92")} alt="" className="size-8 rounded-lg" />
+                {provider.logoPath && (
+                  <img
+                    src={tmdbImage(provider.logoPath, "w92")}
+                    alt=""
+                    className="size-8 rounded-lg"
+                  />
+                )}
                 <span className="text-sm font-medium">{provider.name}</span>
               </li>
             ))}

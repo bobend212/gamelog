@@ -1,7 +1,7 @@
 package com.matkon.gamelog.api.tvshow;
 
 import com.matkon.gamelog.api.common.PageResponse;
-import com.matkon.gamelog.api.common.VodProviderResponse;
+import com.matkon.gamelog.api.common.VodProviderCountResponse;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.in.DeleteTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSingleTVShowUseCase;
@@ -58,7 +58,7 @@ public class TVShowController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "") String search,
-            @RequestParam(defaultValue = "") String provider,
+            @RequestParam(required = false) Long provider,
             @RequestParam(defaultValue = "") TrackingType trackingType) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(PageResponse.from(
@@ -69,17 +69,17 @@ public class TVShowController {
     @GetMapping("/stats")
     @Operation(summary = "Count TV Shows per tracking type, optionally for one streaming service")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved")
-    public ResponseEntity<TVShowStatsResponse> getStats(@RequestParam(defaultValue = "") String provider) {
+    public ResponseEntity<TVShowStatsResponse> getStats(@RequestParam(required = false) Long provider) {
         return ResponseEntity.ok(tvShowApiMapper.mapTVShowStatsToTVShowStatsResponse(getTVShowStatsUseCase.getStats(provider)));
     }
 
     @GetMapping("/providers")
     @Operation(summary = "Count TV Shows per streaming service, optionally for one tracking type")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved")
-    public ResponseEntity<List<VodProviderResponse>> getProviders(
+    public ResponseEntity<List<VodProviderCountResponse>> getProviders(
             @RequestParam(defaultValue = "") TrackingType trackingType) {
         return ResponseEntity.ok(getTVShowProvidersUseCase.getProviders(trackingType).stream()
-                .map(tvShowApiMapper::mapVodProviderToVodProviderResponse)
+                .map(tvShowApiMapper::mapVodProviderCountToVodProviderCountResponse)
                 .toList());
     }
 

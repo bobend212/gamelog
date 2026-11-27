@@ -4,7 +4,7 @@ import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import type { components } from "@/api/schema";
 import { todayIso } from "@/lib/format";
-import { aMovie, aMoviePage, type MovieFixture } from "@/test/fixtures";
+import { aMovie, aMoviePage, hboMax, type MovieFixture, netflix } from "@/test/fixtures";
 import { renderApp } from "@/test/render-app";
 import { server } from "@/test/server";
 
@@ -22,14 +22,14 @@ const dune = aMovie({
   releaseDate: "2024-02-27",
   runtime: 167,
   genres: ["Sci-Fi", "Przygodowy"],
-  vodProviders: ["/max.png;HBO Max", "/netflix.png;Netflix"],
+  vodProviders: [hboMax, netflix],
   overview: "Paul Atryda jednoczy siły z Fremenami.",
 });
 const shrek = aMovie({
   id: 2,
   title: "Shrek",
   releaseDate: "2001-05-18",
-  vodProviders: ["/netflix.png;Netflix"],
+  vodProviders: [netflix],
 });
 const doomsday = aMovie({
   id: 3,
@@ -38,25 +38,47 @@ const doomsday = aMovie({
   status: "Post Production",
 });
 
-const providers: components["schemas"]["VodProviderResponse"][] = [
-  { name: "Netflix", logoPath: "/netflix.png", count: 2 },
-  { name: "HBO Max", logoPath: "/max.png", count: 1 },
-  { name: "Polsat Box Go", logoPath: "/polsat.png", count: 5 },
+const providers: components["schemas"]["VodProviderCountResponse"][] = [
+  { ...netflix, count: 2 },
+  { ...hboMax, count: 1 },
+  { id: 2363, name: "Polsat Box Go", logoPath: "/polsat.png", count: 5 },
+];
+
+const genres: components["schemas"]["MovieGenreResponse"][] = [
+  { id: 878, name: "Sci-Fi", count: 2 },
+  { id: 12, name: "Przygodowy", count: 1 },
+  { id: 35, name: "Komedia", count: 1 },
+  { id: 18, name: "Dramat", count: 1 },
+  { id: 28, name: "Akcja", count: 1 },
+  { id: 53, name: "Thriller", count: 1 },
+  { id: 27, name: "Horror", count: 1 },
+  { id: 80, name: "Kryminał", count: 1 },
+  { id: 37, name: "Western", count: 1 },
 ];
 
 function mockMovies(movies: MovieFixture[] = [dune, shrek, doomsday]) {
   const listRequests: URLSearchParams[] = [];
+  const providerRequests: (string | null)[] = [];
+  const genreRequests: (string | null)[] = [];
   const requests: string[] = [];
   const deletes: number[] = [];
   const today = todayIso();
 
   server.use(
-    http.get("*/api/movies/providers", () => HttpResponse.json(providers)),
+    http.get("*/api/movies/providers", ({ request }) => {
+      providerRequests.push(new URL(request.url).searchParams.get("genre"));
+      return HttpResponse.json(providers);
+    }),
+    http.get("*/api/movies/genres", ({ request }) => {
+      genreRequests.push(new URL(request.url).searchParams.get("provider"));
+      return HttpResponse.json(genres);
+    }),
     http.get("*/api/movies", ({ request }) => {
       const params = new URL(request.url).searchParams;
       listRequests.push(params);
       const availability = params.get("availability");
-      const provider = params.get("provider") ?? "";
+      const provider = Number(params.get("provider"));
+      const genre = genres.find((g) => String(g.id) === params.get("genre"))?.name;
       const q = (params.get("search") ?? "").toLowerCase();
       return HttpResponse.json(
         aMoviePage(
@@ -64,7 +86,8 @@ function mockMovies(movies: MovieFixture[] = [dune, shrek, doomsday]) {
             (m) =>
               (availability !== "RELEASED" || (m.releaseDate ?? "9999") <= today) &&
               (availability !== "UPCOMING" || (m.releaseDate ?? "9999") > today) &&
-              (!provider || m.vodProviders.some((p) => p.endsWith(`;${provider}`))) &&
+              (!provider || m.vodProviders.some((p) => p.id === provider)) &&
+              (!genre || m.genres.includes(genre)) &&
               m.title.toLowerCase().includes(q),
           ),
         ),
@@ -97,7 +120,7 @@ function mockMovies(movies: MovieFixture[] = [dune, shrek, doomsday]) {
       return new HttpResponse(null, { status: 204 });
     }),
   );
-  return { listRequests, requests, deletes };
+  return { listRequests, providerRequests, genreRequests, requests, deletes };
 }
 
 describe("movies watchlist", () => {
@@ -137,13 +160,59 @@ describe("movies watchlist", () => {
     expect(screen.getByRole("link", { name: /Diuna: Część druga/ })).toBeInTheDocument();
     expect(screen.getByText("1 movie on HBO Max")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Coming soon" })).not.toBeInTheDocument();
-    expect(api.listRequests.at(-1)?.get("provider")).toBe("HBO Max");
-    expect(router.state.location.search).toEqual({ provider: "HBO Max" });
+    expect(api.listRequests.at(-1)?.get("provider")).toBe("1899");
+    await waitFor(() => expect(api.genreRequests).toContain("1899"));
+    expect(router.state.location.search).toEqual({ provider: 1899 });
+  });
+
+  it("filters by genre with service counts for that genre and keeps its movies coming soon", async () => {
+    const api = mockMovies([dune, shrek, { ...doomsday, genres: ["Sci-Fi"] }]);
+    const { router } = renderApp("/movies");
+
+    const genreChips = await screen.findByRole("group", { name: "Genre" });
+    await waitFor(() =>
+      expect(
+        within(genreChips)
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual([
+        "All",
+        "Sci-Fi2",
+        "Przygodowy1",
+        "Komedia1",
+        "Dramat1",
+        "Akcja1",
+        "Thriller1",
+        "Horror1",
+        "Kryminał1",
+      ]),
+    );
+    expect(screen.getByRole("combobox", { name: "More genres" })).toBeInTheDocument();
+
+    await userEvent.click(within(genreChips).getByRole("button", { name: /^Sci-Fi/ }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: /Shrek/ })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("link", { name: /Diuna: Część druga/ })).toBeInTheDocument();
+    expect(screen.getByText("1 movie in Sci-Fi")).toBeInTheDocument();
+    const comingSoon = await screen.findByRole("region", { name: "Coming soon" });
+    expect(
+      within(comingSoon).getByRole("link", { name: /Avengers: Doomsday/ }),
+    ).toBeInTheDocument();
+    expect(
+      api.listRequests
+        .filter((p) => p.get("genre") === "878")
+        .map((p) => p.get("availability"))
+        .sort(),
+    ).toEqual(["RELEASED", "UPCOMING"]);
+    await waitFor(() => expect(api.providerRequests).toContain("878"));
+    expect(router.state.location.search).toEqual({ genre: 878 });
   });
 
   it("shows a service picked from More as a selected chip", async () => {
     mockMovies();
-    renderApp("/movies?provider=Polsat%20Box%20Go");
+    renderApp("/movies?provider=2363");
 
     expect(await screen.findByRole("button", { name: /^Polsat Box Go/ })).toHaveAttribute(
       "aria-pressed",

@@ -354,8 +354,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Count movies per streaming service */
+        /** Count movies per streaming service, optionally for one genre */
         get: operations["getProviders_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/movies/genres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count movies per genre, optionally for one streaming service */
+        get: operations["getGenres"];
         put?: never;
         post?: never;
         delete?: never;
@@ -513,7 +530,13 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             nextEpisode: string | null;
-            vodProviders: string[];
+            vodProviders: components["schemas"]["VodProviderResponse"][];
+        };
+        VodProviderResponse: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            logoPath: string | null;
         };
         MovieResponse: {
             /** Format: int64 */
@@ -532,7 +555,7 @@ export interface components {
             status: string | null;
             poster: string | null;
             genres: string[];
-            vodProviders: string[];
+            vodProviders: components["schemas"]["VodProviderResponse"][];
             /** Format: date-time */
             createdAt: string;
         };
@@ -627,7 +650,7 @@ export interface components {
             nextEpisode: string | null;
             /** Format: date */
             nextEpisodeSeasonAirDate: string | null;
-            vodProviders: string[];
+            vodProviders: components["schemas"]["VodProviderResponse"][];
         };
         TVShowStatsResponse: {
             /** Format: int64 */
@@ -657,7 +680,9 @@ export interface components {
             /** @enum {string|null} */
             libraryTrackingType: "WATCHING" | "UP_TO_DATE" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "WISHLIST" | null;
         };
-        VodProviderResponse: {
+        VodProviderCountResponse: {
+            /** Format: int64 */
+            id: number;
             name: string;
             logoPath: string | null;
             /** Format: int64 */
@@ -673,7 +698,7 @@ export interface components {
             status: string | null;
             poster: string | null;
             genres: string[];
-            vodProviders: string[];
+            vodProviders: components["schemas"]["VodProviderResponse"][];
         };
         PageResponseMovieListResponse: {
             content: components["schemas"]["MovieListResponse"][];
@@ -696,6 +721,13 @@ export interface components {
             releaseDate: string | null;
             /** Format: int64 */
             libraryId: number | null;
+        };
+        MovieGenreResponse: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** Format: int64 */
+            count: number;
         };
         PageResponseGameResponse: {
             content: components["schemas"]["GameResponse"][];
@@ -1257,7 +1289,7 @@ export interface operations {
                 page?: number;
                 size?: number;
                 search?: string;
-                provider?: string;
+                provider?: number;
                 trackingType?: "WATCHING" | "UP_TO_DATE" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "WISHLIST";
             };
             header?: never;
@@ -1280,7 +1312,7 @@ export interface operations {
     getStats: {
         parameters: {
             query?: {
-                provider?: string;
+                provider?: number;
             };
             header?: never;
             path?: never;
@@ -1338,7 +1370,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["VodProviderResponse"][];
+                    "*/*": components["schemas"]["VodProviderCountResponse"][];
                 };
             };
         };
@@ -1349,7 +1381,8 @@ export interface operations {
                 page?: number;
                 size?: number;
                 search?: string;
-                provider?: string;
+                provider?: number;
+                genre?: number;
                 availability?: "ALL" | "RELEASED" | "UPCOMING";
             };
             header?: never;
@@ -1415,7 +1448,9 @@ export interface operations {
     };
     getProviders_1: {
         parameters: {
-            query?: never;
+            query?: {
+                genre?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1428,7 +1463,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["VodProviderResponse"][];
+                    "*/*": components["schemas"]["VodProviderCountResponse"][];
+                };
+            };
+        };
+    };
+    getGenres: {
+        parameters: {
+            query?: {
+                provider?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successfully retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MovieGenreResponse"][];
                 };
             };
         };

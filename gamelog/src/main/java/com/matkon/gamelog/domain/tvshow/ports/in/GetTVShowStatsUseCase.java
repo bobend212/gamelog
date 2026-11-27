@@ -4,5 +4,5 @@ import com.matkon.gamelog.domain.tvshow.model.TVShowStats;
 
 public interface GetTVShowStatsUseCase {
 
-    TVShowStats getStats(String provider);
+    TVShowStats getStats(Long provider);
 }

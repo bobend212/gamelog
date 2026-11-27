@@ -1,9 +1,10 @@
 package com.matkon.gamelog.api.movie;
 
 import com.matkon.gamelog.api.common.PageResponse;
-import com.matkon.gamelog.api.common.VodProviderResponse;
+import com.matkon.gamelog.api.common.VodProviderCountResponse;
 import com.matkon.gamelog.domain.movie.ports.in.DeleteMovieUseCase;
 import com.matkon.gamelog.domain.movie.model.MovieAvailability;
+import com.matkon.gamelog.domain.movie.ports.in.GetMovieGenresUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetMovieProvidersUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetMoviesUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetSingleMovieUseCase;
@@ -34,6 +35,7 @@ public class MovieController {
 
     private final GetMoviesUseCase getMoviesUseCase;
     private final GetMovieProvidersUseCase getMovieProvidersUseCase;
+    private final GetMovieGenresUseCase getMovieGenresUseCase;
     private final GetSingleMovieUseCase getSingleMovieUseCase;
     private final SearchMoviesUseCase searchMoviesUseCase;
     private final SaveMovieUseCase saveMovieUseCase;
@@ -47,20 +49,30 @@ public class MovieController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "") String search,
-            @RequestParam(defaultValue = "") String provider,
+            @RequestParam(required = false) Long provider,
+            @RequestParam(required = false) Long genre,
             @RequestParam(defaultValue = "ALL") MovieAvailability availability) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(PageResponse.from(
-                        getMoviesUseCase.getMovies(page, size, search, provider, availability),
+                        getMoviesUseCase.getMovies(page, size, search, provider, genre, availability),
                         movieApiMapper::mapMovieToMovieListResponse));
     }
 
     @GetMapping("/providers")
-    @Operation(summary = "Count movies per streaming service")
+    @Operation(summary = "Count movies per streaming service, optionally for one genre")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved")
-    public ResponseEntity<List<VodProviderResponse>> getProviders() {
-        return ResponseEntity.ok(getMovieProvidersUseCase.getProviders().stream()
-                .map(movieApiMapper::mapVodProviderToVodProviderResponse)
+    public ResponseEntity<List<VodProviderCountResponse>> getProviders(@RequestParam(required = false) Long genre) {
+        return ResponseEntity.ok(getMovieProvidersUseCase.getProviders(genre).stream()
+                .map(movieApiMapper::mapVodProviderCountToVodProviderCountResponse)
+                .toList());
+    }
+
+    @GetMapping("/genres")
+    @Operation(summary = "Count movies per genre, optionally for one streaming service")
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved")
+    public ResponseEntity<List<MovieGenreResponse>> getGenres(@RequestParam(required = false) Long provider) {
+        return ResponseEntity.ok(getMovieGenresUseCase.getGenres(provider).stream()
+                .map(movieApiMapper::mapGenreCountToMovieGenreResponse)
                 .toList());
     }
 

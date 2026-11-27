@@ -10,7 +10,7 @@ import { RatingInput } from "@/components/rating-input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/format";
-import { parseProvider, tmdbImage } from "@/lib/tmdb";
+import { tmdbImage } from "@/lib/tmdb";
 import { useRemoveTVShow, useShowEditor } from "./mutations";
 import { tvShowQuery } from "./queries";
 import { trackingMeta, trackingTypes } from "./tracking";
@@ -72,7 +72,7 @@ function ShowContent({ show }: { show: TVShow }) {
     .map((date) => date?.slice(0, 4))
     .filter((year, i, all): year is string => !!year && all.indexOf(year) === i)
     .join("-");
-  const providers = show.vodProviders.map(parseProvider);
+  const providers = show.vodProviders;
 
   const remove = async () => {
     await navigate({ to: "/tv-shows/library" });
@@ -110,13 +110,15 @@ function ShowContent({ show }: { show: TVShow }) {
           {providers.length > 0 && (
             <ul aria-label="Where to watch" className="flex flex-wrap gap-2">
               {providers.map((provider) => (
-                <li key={provider.name}>
-                  <img
-                    src={tmdbImage(provider.logo, "w92")}
-                    alt={provider.name}
-                    title={provider.name}
-                    className="size-9 rounded-lg"
-                  />
+                <li key={provider.id}>
+                  {provider.logoPath && (
+                    <img
+                      src={tmdbImage(provider.logoPath, "w92")}
+                      alt={provider.name}
+                      title={provider.name}
+                      className="size-9 rounded-lg"
+                    />
+                  )}
                 </li>
               ))}
             </ul>

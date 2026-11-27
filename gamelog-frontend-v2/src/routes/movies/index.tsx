@@ -9,19 +9,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ProviderFilter } from "@/components/vod-providers";
 import { useOpenAdd } from "@/features/add/add-dialog";
 import { ComingSoon } from "@/features/movies/coming-soon";
+import { GenreFilter } from "@/features/movies/genre-filter";
 import { MovieCard } from "@/features/movies/movie-card";
 import { MovieSyncDialog } from "@/features/movies/movie-sync-dialog";
-import { movieProvidersQuery, watchlistQuery } from "@/features/movies/queries";
+import { movieGenresQuery, movieProvidersQuery, watchlistQuery } from "@/features/movies/queries";
+import { nonEmpty, positiveInt } from "@/lib/search-params";
 
-type WatchlistSearch = { provider?: string; q?: string };
-
-const nonEmpty = (value: unknown) =>
-  typeof value === "string" && value !== "" ? value : undefined;
+type WatchlistSearch = { provider?: number; q?: string; genre?: number };
 
 export const Route = createFileRoute("/movies/")({
   validateSearch: (search: Record<string, unknown>): WatchlistSearch => ({
-    provider: nonEmpty(search.provider),
+    provider: positiveInt(search.provider),
     q: nonEmpty(search.q),
+    genre: positiveInt(search.genre),
   }),
   component: WatchlistPage,
 });
@@ -32,12 +32,16 @@ function WatchlistPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const openAdd = useOpenAdd();
-  const filters = { provider: search.provider ?? "", q: search.q ?? "" };
+  const filters = { provider: search.provider, q: search.q ?? "", genre: search.genre };
   const watchlist = useInfiniteQuery(watchlistQuery(filters));
-  const providers = useQuery(movieProvidersQuery);
+  const providers = useQuery(movieProvidersQuery(filters.genre));
+  const genres = useQuery(movieGenresQuery(filters.provider));
+  const genreName = genres.data?.find((genre) => genre.id === filters.genre)?.name;
+  const providerName = providers.data?.find((provider) => provider.id === filters.provider)?.name;
   const movies = watchlist.data?.pages.flatMap((page) => page.content) ?? [];
   const total = watchlist.data?.pages[0]?.totalElements ?? 0;
-  const filtered = filters.provider !== "" || filters.q !== "";
+  const filtered =
+    filters.provider !== undefined || filters.q !== "" || filters.genre !== undefined;
 
   const setSearch = (patch: WatchlistSearch) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
@@ -64,6 +68,11 @@ function WatchlistPage() {
           value={filters.provider}
           onChange={(provider) => setSearch({ provider })}
         />
+        <GenreFilter
+          genres={genres.data ?? []}
+          value={filters.genre}
+          onChange={(genre) => setSearch({ genre })}
+        />
         <div className="flex">
           <SearchBox
             label="Search your watchlist"
@@ -73,7 +82,7 @@ function WatchlistPage() {
         </div>
       </div>
 
-      {!filters.provider && <ComingSoon q={filters.q} />}
+      {filters.provider === undefined && <ComingSoon q={filters.q} genre={filters.genre} />}
 
       {watchlist.isPending ? (
         <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] sm:gap-x-5">
@@ -91,11 +100,11 @@ function WatchlistPage() {
           {filtered ? (
             <>
               <p className="text-lg font-semibold">No movies match</p>
-              <p className="text-sm text-muted-foreground">Try another title or service.</p>
+              <p className="text-sm text-muted-foreground">Try another title, service or genre.</p>
               <Button
                 variant="outline"
                 size="lg"
-                onClick={() => setSearch({ provider: undefined, q: undefined })}
+                onClick={() => setSearch({ provider: undefined, q: undefined, genre: undefined })}
               >
                 Clear filters
               </Button>
@@ -116,8 +125,8 @@ function WatchlistPage() {
           <p aria-live="polite" className="text-[13px] text-muted-foreground">
             {filters.q
               ? `${total} ${total === 1 ? "movie matches" : "movies match"} "${filters.q}"`
-              : filters.provider
-                ? `${total} ${total === 1 ? "movie" : "movies"} on ${filters.provider}`
+              : filters.provider !== undefined || filters.genre !== undefined
+                ? `${total} ${total === 1 ? "movie" : "movies"}${genreName ? ` in ${genreName}` : ""}${providerName ? ` on ${providerName}` : ""}`
                 : `Showing ${movies.length} of ${total} released movies`}
           </p>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] sm:gap-x-5">

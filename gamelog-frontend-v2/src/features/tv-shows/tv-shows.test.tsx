@@ -3,7 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import type { TVShow } from "@/features/tv-shows/types";
-import { aSeason, aTVPage, aTVShow, type TVShowFixture, tvStats } from "@/test/fixtures";
+import {
+  appleTvAmazonChannel,
+  aSeason,
+  aTVPage,
+  aTVShow,
+  disneyPlus,
+  primeVideo,
+  type TVShowFixture,
+  tvStats,
+} from "@/test/fixtures";
 import { renderApp } from "@/test/render-app";
 import { server } from "@/test/server";
 
@@ -14,7 +23,7 @@ const ringsOfPower = aTVShow({
   numberOfSeasons: 3,
   totalWatchedEpisodes: 16,
   nextEpisode: "S03:E01",
-  vodProviders: ["/prime.png;Amazon Prime Video"],
+  vodProviders: [primeVideo],
   seasons: [
     aSeason({ id: 11, seasonNumber: 1, watchedCount: 8, rating: 8 }),
     aSeason({ id: 12, seasonNumber: 2, watchedCount: 8, rating: 8 }),
@@ -26,14 +35,14 @@ const severance = aTVShow({ id: 1900, name: "Severance", trackingType: "WISHLIST
 const theBear = aTVShow({
   id: 1950,
   name: "The Bear",
-  vodProviders: ["/apple-amazon.png;Apple TV Amazon Channel", "/disney.png;Disney Plus"],
+  vodProviders: [appleTvAmazonChannel, disneyPlus],
 });
 
 const providers = [
-  { name: "Polsat Box Go", logoPath: "/polsat.png", count: 5 },
-  { name: "Amazon Prime Video", logoPath: "/prime.png", count: 1 },
-  { name: "Disney Plus", logoPath: "/disney.png", count: 1 },
-  { name: "Apple TV Amazon Channel", logoPath: "/apple-amazon.png", count: 1 },
+  { id: 2363, name: "Polsat Box Go", logoPath: "/polsat.png", count: 5 },
+  { ...primeVideo, count: 1 },
+  { ...disneyPlus, count: 1 },
+  { ...appleTvAmazonChannel, count: 1 },
 ];
 
 function mockTVShows(shows: TVShowFixture[]) {
@@ -60,13 +69,13 @@ function mockTVShows(shows: TVShowFixture[]) {
       const params = new URL(request.url).searchParams;
       listRequests.push(params);
       const type = params.get("trackingType");
-      const provider = params.get("provider") ?? "";
+      const provider = Number(params.get("provider"));
       return HttpResponse.json(
         aTVPage(
           current.filter(
             (s) =>
               (!type || s.trackingType === type) &&
-              (!provider || s.vodProviders.some((p) => p.endsWith(`;${provider}`))),
+              (!provider || s.vodProviders.some((p) => p.id === provider)),
           ),
         ),
       );
@@ -164,11 +173,11 @@ describe("TV shows library", () => {
     );
     const statuses = screen.getByRole("group", { name: "Filter by status" });
     expect(within(statuses).getByRole("button", { name: /^All/ })).toHaveTextContent("All1");
-    expect(api.listRequests.at(-1)?.get("provider")).toBe("Amazon Prime Video");
+    expect(api.listRequests.at(-1)?.get("provider")).toBe("119");
     expect(api.listRequests.at(-1)?.get("trackingType")).toBe("WATCHING");
     expect(router.state.location.search).toEqual({
       type: "WATCHING",
-      provider: "Amazon Prime Video",
+      provider: 119,
     });
   });
 });

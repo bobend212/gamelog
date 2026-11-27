@@ -1,28 +1,15 @@
 import type { components } from "@/api/schema";
-import { FilterChips } from "@/components/filter-chips";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { parseProvider, tmdbImage } from "@/lib/tmdb";
+import { FilterChipsWithMore } from "@/components/filter-chips";
+import { tmdbImage } from "@/lib/tmdb";
 
 export type VodProvider = components["schemas"]["VodProviderResponse"];
+export type VodProviderCount = components["schemas"]["VodProviderCountResponse"];
 
-const MAIN_PROVIDERS = [
-  "Disney Plus",
-  "Netflix",
-  "HBO Max",
-  "Amazon Prime Video",
-  "SkyShowtime",
-  "Apple TV",
-];
+const MAIN_PROVIDERS = [337, 8, 1899, 119, 1773, 350];
 
-const SHORT_NAMES: Record<string, string> = {
-  "Disney Plus": "Disney+",
-  "Amazon Prime Video": "Prime Video",
+const SHORT_NAMES: Record<number, string> = {
+  337: "Disney+",
+  119: "Prime Video",
 };
 
 const ALL = "ALL";
@@ -33,18 +20,17 @@ export function ProviderFilter({
   value,
   onChange,
 }: {
-  providers: VodProvider[];
-  value: string;
-  onChange: (provider: string | undefined) => void;
+  providers: VodProviderCount[];
+  value: number | undefined;
+  onChange: (provider: number | undefined) => void;
 }) {
-  const main = MAIN_PROVIDERS.flatMap((name) =>
-    providers.filter((provider) => provider.name === name),
-  );
+  const main = MAIN_PROVIDERS.flatMap((id) => providers.filter((provider) => provider.id === id));
   const selected =
-    value === "" || main.some((provider) => provider.name === value)
+    value === undefined || main.some((provider) => provider.id === value)
       ? undefined
-      : (providers.find((provider) => provider.name === value) ?? {
-          name: value,
+      : (providers.find((provider) => provider.id === value) ?? {
+          id: value,
+          name: "Selected service",
           logoPath: null,
           count: 0,
         });
@@ -52,73 +38,64 @@ export function ProviderFilter({
   const more = providers.filter((provider) => !chips.includes(provider));
 
   return (
-    <div className="flex min-w-0 items-start gap-2">
-      <FilterChips
-        label="Where to watch"
-        value={value || ALL}
-        onChange={(provider) => onChange(provider === ALL ? undefined : provider)}
-        options={[
-          { value: ALL, label: "All" },
-          ...chips.map((provider) => ({
-            value: provider.name,
-            label: SHORT_NAMES[provider.name] ?? provider.name,
-            count: provider.count,
-            icon: provider.logoPath ? (
-              <img
-                src={tmdbImage(provider.logoPath, "w92")}
-                alt=""
-                className="-ml-1.5 size-6 rounded-full"
-              />
-            ) : undefined,
-          })),
-        ]}
-      />
-      {more.length > 0 && (
-        <Select value="" onValueChange={onChange}>
-          <SelectTrigger
-            aria-label="More services"
-            className="h-10! shrink-0 rounded-full px-3.5 text-[13.5px] font-semibold text-muted-foreground"
-          >
-            <SelectValue placeholder="More" />
-          </SelectTrigger>
-          <SelectContent>
-            {more.map((provider) => (
-              <SelectItem key={provider.name} value={provider.name}>
-                {provider.name} · {provider.count}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
-    </div>
+    <FilterChipsWithMore
+      label="Where to watch"
+      moreLabel="More services"
+      value={value === undefined ? ALL : String(value)}
+      onChange={(provider) => onChange(provider === ALL ? undefined : Number(provider))}
+      options={[
+        { value: ALL, label: "All" },
+        ...chips.map((provider) => ({
+          value: String(provider.id),
+          label: SHORT_NAMES[provider.id] ?? provider.name,
+          count: provider.count,
+          icon: provider.logoPath ? (
+            <img
+              src={tmdbImage(provider.logoPath, "w92")}
+              alt=""
+              className="-ml-1.5 size-6 rounded-full"
+            />
+          ) : undefined,
+        })),
+      ]}
+      more={more.map((provider) => ({
+        value: String(provider.id),
+        label: provider.name,
+        count: provider.count,
+      }))}
+    />
   );
 }
 
-export function ProviderLogos({ providers }: { providers: string[] }) {
+export function ProviderLogos({ providers }: { providers: VodProvider[] }) {
   if (providers.length === 0) {
     return null;
   }
-  const rank = (name: string) => {
-    const index = MAIN_PROVIDERS.indexOf(name);
+  const rank = (id: number) => {
+    const index = MAIN_PROVIDERS.indexOf(id);
     return index === -1 ? MAIN_PROVIDERS.length : index;
   };
-  const parsed = providers.map(parseProvider).sort((a, b) => rank(a.name) - rank(b.name));
+  const sorted = [...providers].sort((a, b) => rank(a.id) - rank(b.id));
   return (
     <span className="absolute bottom-2 left-2 flex items-center gap-1">
-      {parsed.slice(0, SHOWN_LOGOS).map((provider) => (
-        <img
-          key={provider.name}
-          src={tmdbImage(provider.logo, "w92")}
-          alt=""
-          className="size-6 rounded-md ring-1 ring-black/40"
-        />
-      ))}
-      {parsed.length > SHOWN_LOGOS && (
+      {sorted
+        .slice(0, SHOWN_LOGOS)
+        .map((provider) =>
+          provider.logoPath ? (
+            <img
+              key={provider.id}
+              src={tmdbImage(provider.logoPath, "w92")}
+              alt=""
+              className="size-6 rounded-md ring-1 ring-black/40"
+            />
+          ) : null,
+        )}
+      {sorted.length > SHOWN_LOGOS && (
         <span className="flex h-6 items-center rounded-md bg-black/75 px-1.5 text-[11px] font-semibold text-white">
-          +{parsed.length - SHOWN_LOGOS}
+          +{sorted.length - SHOWN_LOGOS}
         </span>
       )}
-      <span className="sr-only">On {parsed.map((p) => p.name).join(", ")}</span>
+      <span className="sr-only">On {sorted.map((p) => p.name).join(", ")}</span>
     </span>
   );
 }

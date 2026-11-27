@@ -1,6 +1,7 @@
 package com.matkon.gamelog.domain.tvshow.ports.out;
 
 import com.matkon.gamelog.domain.common.model.PageResult;
+import com.matkon.gamelog.domain.common.model.VodProviderCount;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
@@ -11,7 +12,7 @@ import java.util.Optional;
 
 public interface TVShowPersistencePort {
 
-    PageResult<TVShow> findTVShows(int page, int size, String search, String provider, TrackingType trackingType);
+    PageResult<TVShow> findTVShows(int page, int size, String search, Long provider, TrackingType trackingType);
 
     Optional<TVShow> findById(Long id);
 
@@ -33,9 +34,9 @@ public interface TVShowPersistencePort {
 
     void markAllEpisodesWatched(Long id);
 
-    Map<TrackingType, Long> countByTrackingType(String provider);
+    Map<TrackingType, Long> countByTrackingType(Long provider);
 
-    Map<String, Long> countTVShowsPerProvider(TrackingType trackingType);
+    List<VodProviderCount> countTVShowsPerProvider(TrackingType trackingType);
 
     Optional<Season> findSeasonById(Long seasonId);
 

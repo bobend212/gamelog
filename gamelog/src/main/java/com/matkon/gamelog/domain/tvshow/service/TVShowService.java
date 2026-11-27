@@ -3,7 +3,7 @@ package com.matkon.gamelog.domain.tvshow.service;
 import com.matkon.gamelog.common.exception.ItemAlreadyExistsException;
 import com.matkon.gamelog.common.exception.ItemNotFoundException;
 import com.matkon.gamelog.domain.common.model.PageResult;
-import com.matkon.gamelog.domain.common.model.VodProvider;
+import com.matkon.gamelog.domain.common.model.VodProviderCount;
 import com.matkon.gamelog.domain.common.sync.FieldDifference;
 import com.matkon.gamelog.domain.common.sync.FieldSync;
 import com.matkon.gamelog.domain.common.sync.SyncResult;
@@ -70,17 +70,17 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     private final TVShowInfoPort tvShowInfoPort;
 
     @Override
-    public PageResult<TVShow> getAllTVShows(int page, int size, String search, String provider, TrackingType trackingType) {
+    public PageResult<TVShow> getAllTVShows(int page, int size, String search, Long provider, TrackingType trackingType) {
         return tvShowPersistencePort.findTVShows(page, size, search, provider, trackingType);
     }
 
     @Override
-    public List<VodProvider> getProviders(TrackingType trackingType) {
-        return VodProvider.fromCounts(tvShowPersistencePort.countTVShowsPerProvider(trackingType));
+    public List<VodProviderCount> getProviders(TrackingType trackingType) {
+        return tvShowPersistencePort.countTVShowsPerProvider(trackingType);
     }
 
     @Override
-    public TVShowStats getStats(String provider) {
+    public TVShowStats getStats(Long provider) {
         Map<TrackingType, Long> counts = tvShowPersistencePort.countByTrackingType(provider);
         return new TVShowStats(
                 counts.values().stream().mapToLong(Long::longValue).sum(),

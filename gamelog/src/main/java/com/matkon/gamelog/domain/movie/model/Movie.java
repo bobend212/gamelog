@@ -1,5 +1,6 @@
 package com.matkon.gamelog.domain.movie.model;
 
+import com.matkon.gamelog.domain.common.model.VodProvider;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -25,8 +26,8 @@ public class Movie {
     private LocalDate releaseDatePL;
     private String status;
     private String poster;
-    private Set<String> genres;
-    private Set<String> vodProviders;
+    private Set<Genre> genres;
+    private Set<VodProvider> vodProviders;
     private OffsetDateTime createdAt;
     private String overview;
     private int runtime;

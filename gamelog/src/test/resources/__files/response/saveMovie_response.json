@@ -16,7 +16,7 @@
     "Familijny"
   ],
   "vodProviders": [
-    "/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg;Netflix",
-    "/h0ZYcYHicKQ4Ixm5nOjqvwni5NG.jpg;SkyShowtime"
+    {"id": 8, "name": "Netflix", "logoPath": "/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"},
+    {"id": 1773, "name": "SkyShowtime", "logoPath": "/h0ZYcYHicKQ4Ixm5nOjqvwni5NG.jpg"}
   ]
 }

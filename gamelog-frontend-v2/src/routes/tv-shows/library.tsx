@@ -13,15 +13,15 @@ import { tvLibraryQuery, tvProvidersQuery, tvStatsQuery } from "@/features/tv-sh
 import { isTrackingType, trackingMeta, trackingTypes } from "@/features/tv-shows/tracking";
 import { TVCard } from "@/features/tv-shows/tv-card";
 import type { TrackingType } from "@/features/tv-shows/types";
+import { positiveInt } from "@/lib/search-params";
 
-type TVLibrarySearch = { type?: TrackingType; q?: string; provider?: string };
+type TVLibrarySearch = { type?: TrackingType; q?: string; provider?: number };
 
 export const Route = createFileRoute("/tv-shows/library")({
   validateSearch: (search: Record<string, unknown>): TVLibrarySearch => ({
     type: isTrackingType(search.type) ? search.type : undefined,
     q: typeof search.q === "string" && search.q !== "" ? search.q : undefined,
-    provider:
-      typeof search.provider === "string" && search.provider !== "" ? search.provider : undefined,
+    provider: positiveInt(search.provider),
   }),
   component: TVLibraryPage,
 });
@@ -35,11 +35,12 @@ function TVLibraryPage() {
   const filters = {
     type: search.type ?? ("ALL" as const),
     q: search.q ?? "",
-    provider: search.provider ?? "",
+    provider: search.provider,
   };
   const library = useInfiniteQuery(tvLibraryQuery(filters));
   const stats = useQuery(tvStatsQuery(filters.provider));
   const providers = useQuery(tvProvidersQuery(filters.type));
+  const providerName = providers.data?.find((provider) => provider.id === filters.provider)?.name;
   const shows = library.data?.pages.flatMap((page) => page.content) ?? [];
   const total = library.data?.pages[0]?.totalElements ?? 0;
   const scope = filters.type === "ALL" ? "your TV shows" : trackingMeta[filters.type].label;
@@ -117,8 +118,8 @@ function TVLibraryPage() {
           <p aria-live="polite" className="-mt-3 text-[13px] text-muted-foreground">
             {filters.q
               ? `${total} ${total === 1 ? "show matches" : "shows match"} "${filters.q}"`
-              : filters.provider
-                ? `${total} ${total === 1 ? "show" : "shows"} on ${filters.provider}${filters.type === "ALL" ? "" : ` in ${scope}`}`
+              : filters.provider !== undefined
+                ? `${total} ${total === 1 ? "show" : "shows"}${providerName ? ` on ${providerName}` : ""}${filters.type === "ALL" ? "" : ` in ${scope}`}`
                 : `Showing ${shows.length} of ${total} in ${scope}`}
           </p>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] sm:gap-x-5">

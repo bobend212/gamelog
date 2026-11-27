@@ -13,8 +13,8 @@
     "Fantasy"
   ],
   "vodProviders": [
-    "Netflix",
-    "HBO"
+    {"id": 8, "name": "Netflix"},
+    {"id": 1899, "name": "HBO Max"}
   ],
   "createdAt" : "2023-02-09T10:10:10+01:00"
 }

@@ -1,10 +1,9 @@
 package com.matkon.gamelog.infrastructure.tvshow.database;
 
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
+import com.matkon.gamelog.infrastructure.common.database.VodProviderEntity;
 import jakarta.persistence.CascadeType;
-import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -13,6 +12,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
@@ -59,10 +60,11 @@ public class TVShowEntity {
     @OrderBy("seasonNumber ASC")
     private Set<SeasonEntity> seasons = new HashSet<>();
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "tv_show_vod_providers", joinColumns = @JoinColumn(name = "tv_show_id"))
-    @Column(name = "provider")
-    private Set<String> vodProviders = new HashSet<>();
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "tv_show_vod_providers",
+            joinColumns = @JoinColumn(name = "tv_show_id"),
+            inverseJoinColumns = @JoinColumn(name = "provider_id"))
+    private Set<VodProviderEntity> vodProviders = new HashSet<>();
 
     public void addSeason(SeasonEntity seasonEntity) {
         seasons.add(seasonEntity);

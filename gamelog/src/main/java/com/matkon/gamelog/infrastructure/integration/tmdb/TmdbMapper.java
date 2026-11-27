@@ -1,5 +1,6 @@
 package com.matkon.gamelog.infrastructure.integration.tmdb;
 
+import com.matkon.gamelog.domain.movie.model.Genre;
 import com.matkon.gamelog.domain.movie.model.Movie;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
@@ -48,8 +49,8 @@ interface TmdbMapper {
     @Mapping(source = "release_date", target = "releaseDate")
     Movie mapTmdbMovieSaveDtoToMovie(TmdbMovieSaveDto tmdbMovieSaveDto);
 
-    default String map(TmdbMovieSaveGenreDto genreDto) {
-        return genreDto.getName();
+    default Genre map(TmdbMovieSaveGenreDto genreDto) {
+        return new Genre(genreDto.getId(), genreDto.getName());
     }
 
     @Mapping(target = "id", ignore = true)

@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
 
-export type WatchlistFilters = { provider: string; q: string };
+export type WatchlistFilters = { provider?: number; q: string; genre?: number };
 
 export const MOVIES_PAGE_SIZE = 48;
 
@@ -17,6 +17,7 @@ export function watchlistQuery(filters: WatchlistFilters) {
               size: MOVIES_PAGE_SIZE,
               search: filters.q,
               provider: filters.provider,
+              genre: filters.genre,
               availability: "RELEASED",
             },
           },
@@ -27,22 +28,31 @@ export function watchlistQuery(filters: WatchlistFilters) {
   });
 }
 
-export function upcomingMoviesQuery(q: string) {
+export function upcomingMoviesQuery(q: string, genre?: number) {
   return queryOptions({
-    queryKey: ["movies", "upcoming", q],
+    queryKey: ["movies", "upcoming", q, genre],
     queryFn: () =>
       unwrap(
         api.GET("/api/movies", {
-          params: { query: { search: q, availability: "UPCOMING", size: 100 } },
+          params: { query: { search: q, genre, availability: "UPCOMING", size: 100 } },
         }),
       ),
   });
 }
 
-export const movieProvidersQuery = queryOptions({
-  queryKey: ["movies", "providers"],
-  queryFn: () => unwrap(api.GET("/api/movies/providers")),
-});
+export function movieProvidersQuery(genre?: number) {
+  return queryOptions({
+    queryKey: ["movies", "providers", genre],
+    queryFn: () => unwrap(api.GET("/api/movies/providers", { params: { query: { genre } } })),
+  });
+}
+
+export function movieGenresQuery(provider?: number) {
+  return queryOptions({
+    queryKey: ["movies", "genres", provider],
+    queryFn: () => unwrap(api.GET("/api/movies/genres", { params: { query: { provider } } })),
+  });
+}
 
 export function movieQuery(id: number) {
   return queryOptions({

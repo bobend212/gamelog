@@ -2,6 +2,8 @@ package com.matkon.gamelog.api.movie;
 
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.matkon.gamelog.IntegrationTest;
+import com.matkon.gamelog.infrastructure.common.database.VodProviderJpaRepository;
+import com.matkon.gamelog.infrastructure.movie.database.GenreJpaRepository;
 import com.matkon.gamelog.infrastructure.movie.database.MovieEntity;
 import com.matkon.gamelog.infrastructure.movie.database.MovieJpaRepository;
 import org.junit.jupiter.api.AfterAll;
@@ -20,9 +22,11 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
@@ -37,9 +41,11 @@ import static com.matkon.gamelog.IntegrationTestHelper.wireMockServer;
 import static com.matkon.gamelog.IntegrationTestHelper.wiremockProperties;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -54,6 +60,12 @@ class MovieControllerTest {
 
     @Autowired
     MovieJpaRepository movieJpaRepository;
+
+    @Autowired
+    GenreJpaRepository genreJpaRepository;
+
+    @Autowired
+    VodProviderJpaRepository vodProviderJpaRepository;
 
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
@@ -76,16 +88,16 @@ class MovieControllerTest {
         movieJpaRepository.deleteAll();
 
         MovieEntity me1 = createMovie(1L, "Wiedźmin", "The Wither", LocalDate.of(2015, 5, 19),
-                "Released", "/1s4OrFrEOpP3Pb89ETNxSDQyvQX.jpg", Set.of("Horror", "Fantasy"), Set.of("Netflix", "HBO"));
+                "Released", "/1s4OrFrEOpP3Pb89ETNxSDQyvQX.jpg", Set.of("Horror", "Fantasy"), Set.of(8L, 1899L));
 
         MovieEntity me2 = createMovie(2L, "Paranormalna misja", "Paranormal Mission", LocalDate.of(2025, 3, 12),
-                "Released", "/x8TdWFrEOpMaPb8AENSxGvQyvC9.jpg", Set.of("Horror", "Thriller"), Set.of("Netflix", "Prime Video"));
+                "Released", "/x8TdWFrEOpMaPb8AENSxGvQyvC9.jpg", Set.of("Horror", "Thriller"), Set.of(8L, 119L));
 
         MovieEntity me3 = createMovie(3L, "Bugonia", "Bugonia", LocalDate.of(2025, 6, 7),
-                "In Production", "/bugonia987sdsa3.jpg", Set.of("Sci-Fi", "Mystery"), Set.of("HBO", "Disney+"));
+                "In Production", "/bugonia987sdsa3.jpg", Set.of("Sci-Fi", "Tajemnica"), Set.of(1899L, 337L));
 
         MovieEntity me4 = createMovie(4L, "Jurassic World: Odrodzenie", "Jurassic World: Rebirth", LocalDate.of(2025, 7, 14),
-                "Released", "/jwrebirthpl54fd.jpg", Set.of("Action"), Set.of());
+                "Released", "/jwrebirthpl54fd.jpg", Set.of("Akcja"), Set.of());
 
         movieJpaRepository.saveAll(List.of(me1, me2, me3, me4));
     }
@@ -180,6 +192,7 @@ class MovieControllerTest {
 
         JSONAssert.assertEquals(expectedResponse, actualResponse, JSONCompareMode.LENIENT);
         wireMockServer.verify(1, WireMock.getRequestedFor(urlPathMatching("/movie/.*")));
+        assertEquals("/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", vodProviderJpaRepository.findById(8L).orElseThrow().getLogoPath());
     }
 
     @Test
@@ -244,11 +257,11 @@ class MovieControllerTest {
     @Test
     void getMoviesTest_shouldFilterByProviderName() throws Exception {
         movieJpaRepository.save(createMovie(5L, "Diuna", "Dune", LocalDate.of(2021, 9, 15), "Released",
-                "/dune.jpg", Set.of("Sci-Fi"), Set.of("/netflix.jpg;Netflix", "/max.jpg;HBO Max")));
+                "/dune.jpg", Set.of("Sci-Fi"), Set.of(8L, 1899L)));
         movieJpaRepository.save(createMovie(6L, "Netflix i ja", "Netflix and Me", LocalDate.of(2022, 1, 1), "Released",
-                "/me.jpg", Set.of("Komedia"), Set.of("/max.jpg;HBO Max")));
+                "/me.jpg", Set.of("Komedia"), Set.of(1899L)));
 
-        mockMvc.perform(get(MOVIES_API_URL).param("provider", "Netflix"))
+        mockMvc.perform(get(MOVIES_API_URL).param("provider", "8"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(3))
                 .andExpect(jsonPath("$.content[*].title", containsInAnyOrder("Diuna", "Paranormalna misja", "Wiedźmin")));
@@ -277,15 +290,109 @@ class MovieControllerTest {
     @Test
     void getMovieProvidersTest_shouldCountMoviesPerProviderName() throws Exception {
         movieJpaRepository.save(createMovie(5L, "Diuna", "Dune", LocalDate.of(2021, 9, 15), "Released",
-                "/dune.jpg", Set.of("Sci-Fi"), Set.of("/netflix.jpg;Netflix", "/max.jpg;HBO Max")));
+                "/dune.jpg", Set.of("Sci-Fi"), Set.of(8L, 1899L)));
 
         mockMvc.perform(get(MOVIES_API_URL + "/providers"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].name", contains("Netflix", "HBO", "Disney+", "HBO Max", "Prime Video")))
-                .andExpect(jsonPath("$[0].count").value(3))
-                .andExpect(jsonPath("$[0].logoPath").value("/netflix.jpg"))
-                .andExpect(jsonPath("$[1].count").value(2))
-                .andExpect(jsonPath("$[1].logoPath").isEmpty());
+                .andExpect(jsonPath("$[*].name", contains("HBO Max", "Netflix", "Amazon Prime Video", "Disney Plus")))
+                .andExpect(jsonPath("$[1].id").value(8))
+                .andExpect(jsonPath("$[1].count").value(3))
+                .andExpect(jsonPath("$[1].logoPath").isString())
+                .andExpect(jsonPath("$[3].count").value(1));
+    }
+
+    @Test
+    void getMoviesTest_shouldFilterByGenreId() throws Exception {
+        mockMvc.perform(get(MOVIES_API_URL).param("genre", "27"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[*].title", containsInAnyOrder("Wiedźmin", "Paranormalna misja")));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("genre", "27").param("provider", "119"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].title").value("Paranormalna misja"));
+    }
+
+    @Test
+    void getMovieGenresTest_shouldCountMoviesPerGenreForTheGivenProvider() throws Exception {
+        mockMvc.perform(get(MOVIES_API_URL + "/genres"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(6))
+                .andExpect(jsonPath("$[0].id").value(27))
+                .andExpect(jsonPath("$[0].name").value("Horror"))
+                .andExpect(jsonPath("$[0].count").value(2));
+
+        mockMvc.perform(get(MOVIES_API_URL + "/genres").param("provider", "1899"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", contains("Fantasy", "Horror", "Sci-Fi", "Tajemnica")));
+    }
+
+    @Test
+    void getMovieProvidersTest_shouldCountOnlyMoviesOfTheGivenGenre() throws Exception {
+        mockMvc.perform(get(MOVIES_API_URL + "/providers").param("genre", "27"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", contains("Netflix", "Amazon Prime Video", "HBO Max")))
+                .andExpect(jsonPath("$[0].count").value(2));
+    }
+
+    @Test
+    void saveMovieTest_shouldLinkGenresByTmdbIdAndAddUnknownOnes() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
+                .withQueryParam("append_to_response", equalTo("watch/providers"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id": 5002, "title": "Nowy film", "original_title": "New Movie",
+                                 "genres": [{"id": 18, "name": "Drama"}, {"id": 99999, "name": "Nowy gatunek"}]}
+                                """)));
+
+        mockMvc.perform(post(MOVIES_API_URL + "/{tmdbId}", 5002L))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.genres", containsInAnyOrder("Dramat", "Nowy gatunek")));
+
+        assertEquals("Dramat", genreJpaRepository.findById(18L).orElseThrow().getName());
+        assertEquals("Nowy gatunek", genreJpaRepository.findById(99999L).orElseThrow().getName());
+    }
+
+    @Test
+    void saveMovieTest_shouldAddAnUnknownProviderToTheDictionary() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
+                .withQueryParam("append_to_response", equalTo("watch/providers"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id": 5003, "title": "Nowy serwis", "original_title": "New Service",
+                                 "watch/providers": {"results": {"PL": {"flatrate": [
+                                   {"provider_id": 99998, "provider_name": "Nowy VOD", "logo_path": "/nowy.png"}]}}}}
+                                """)));
+
+        mockMvc.perform(post(MOVIES_API_URL + "/{tmdbId}", 5003L))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.vodProviders[0].id").value(99998))
+                .andExpect(jsonPath("$.vodProviders[0].name").value("Nowy VOD"));
+
+        assertEquals("/nowy.png", vodProviderJpaRepository.findById(99998L).orElseThrow().getLogoPath());
+    }
+
+    @Test
+    void syncSingleMovieTest_shouldRefreshGenres() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
+                .withQueryParam("append_to_response", equalTo("watch/providers"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile("wiremock/tmdb_get_movie_save_response.json")));
+        Long movieId = findByTitle("Jurassic World: Odrodzenie").orElseThrow().getId();
+
+        mockMvc.perform(patch("/api/sync/movies/{movieId}", movieId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fieldChanges[?(@.fieldName == 'Genres')].oldValue").value("[Akcja]"))
+                .andExpect(jsonPath("$.fieldChanges[?(@.fieldName == 'Genres')].newValue")
+                        .value("[Animacja, Familijny, Fantasy, Komedia, Przygodowy]"));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("genre", "16"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(movieId));
     }
 
     @Test
@@ -331,7 +438,7 @@ class MovieControllerTest {
 
     private MovieEntity createMovie(Long tmdbId, String title, String originalTitle,
                                     LocalDate releaseDate, String status, String poster,
-                                    Set<String> genres, Set<String> vodProviders) {
+                                    Set<String> genres, Set<Long> providerIds) {
         MovieEntity movieEntity = new MovieEntity();
         movieEntity.setTmdbId(tmdbId);
         movieEntity.setTitle(title);
@@ -339,8 +446,10 @@ class MovieControllerTest {
         movieEntity.setReleaseDate(releaseDate);
         movieEntity.setStatus(status);
         movieEntity.setPoster(poster);
-        movieEntity.setGenres(genres);
-        movieEntity.setVodProviders(vodProviders);
+        movieEntity.setGenres(genreJpaRepository.findAll().stream()
+                .filter(genre -> genres.contains(genre.getName()))
+                .collect(Collectors.toSet()));
+        movieEntity.setVodProviders(new HashSet<>(vodProviderJpaRepository.findAllById(providerIds)));
         movieEntity.setCreatedAt(MOCK_DATE);
         return movieEntity;
     }

@@ -1,5 +1,6 @@
 package com.matkon.gamelog.domain.tvshow.model;
 
+import com.matkon.gamelog.domain.common.model.VodProvider;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -29,5 +30,5 @@ public class TVShow {
     private OffsetDateTime updatedAt;
     private TrackingType trackingType;
     private Set<Season> seasons;
-    private Set<String> vodProviders;
+    private Set<VodProvider> vodProviders;
 }

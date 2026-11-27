@@ -1,14 +1,15 @@
 package com.matkon.gamelog.infrastructure.movie.database;
 
-import jakarta.persistence.CollectionTable;
+import com.matkon.gamelog.infrastructure.common.database.VodProviderEntity;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
@@ -39,15 +40,17 @@ public class MovieEntity {
     private String status;
     private String poster;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "movies_genres", joinColumns = @JoinColumn(name = "movie_id"))
-    @Column(name = "genre_name")
-    private Set<String> genres = new HashSet<>();
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "movie_genres",
+            joinColumns = @JoinColumn(name = "movie_id"),
+            inverseJoinColumns = @JoinColumn(name = "genre_id"))
+    private Set<GenreEntity> genres = new HashSet<>();
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "movies_vod_providers", joinColumns = @JoinColumn(name = "movie_id"))
-    @Column(name = "provider_name")
-    private Set<String> vodProviders = new HashSet<>();
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "movie_vod_providers",
+            joinColumns = @JoinColumn(name = "movie_id"),
+            inverseJoinColumns = @JoinColumn(name = "provider_id"))
+    private Set<VodProviderEntity> vodProviders = new HashSet<>();
 
     @Column(name = "created_at")
     private OffsetDateTime createdAt;

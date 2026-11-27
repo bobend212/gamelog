@@ -9,6 +9,16 @@ import type {
   TVShowStats,
 } from "@/features/tv-shows/types";
 
+export const netflix = { id: 8, name: "Netflix", logoPath: "/netflix.png" };
+export const hboMax = { id: 1899, name: "HBO Max", logoPath: "/max.png" };
+export const disneyPlus = { id: 337, name: "Disney Plus", logoPath: "/disney.png" };
+export const primeVideo = { id: 119, name: "Amazon Prime Video", logoPath: "/prime.png" };
+export const appleTvAmazonChannel = {
+  id: 2243,
+  name: "Apple TV Amazon Channel",
+  logoPath: "/apple-amazon.png",
+};
+
 export function aGame(overrides: Partial<Game> & Pick<Game, "id" | "title">): Game {
   return {
     status: "WISHLIST",

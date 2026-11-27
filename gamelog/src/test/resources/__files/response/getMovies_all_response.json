@@ -7,7 +7,7 @@
       "status": "Released",
       "poster": "/jwrebirthpl54fd.jpg",
       "genres": [
-        "Action"
+        "Akcja"
       ],
       "vodProviders": []
     },
@@ -19,11 +19,11 @@
       "poster": "/bugonia987sdsa3.jpg",
       "genres": [
         "Sci-Fi",
-        "Mystery"
+        "Tajemnica"
       ],
       "vodProviders": [
-        "HBO",
-        "Disney+"
+        {"id": 1899, "name": "HBO Max"},
+        {"id": 337, "name": "Disney Plus"}
       ]
     },
     {
@@ -37,8 +37,8 @@
         "Thriller"
       ],
       "vodProviders": [
-        "Netflix",
-        "Prime Video"
+        {"id": 8, "name": "Netflix"},
+        {"id": 119, "name": "Amazon Prime Video"}
       ]
     },
     {
@@ -52,8 +52,8 @@
         "Fantasy"
       ],
       "vodProviders": [
-        "Netflix",
-        "HBO"
+        {"id": 8, "name": "Netflix"},
+        {"id": 1899, "name": "HBO Max"}
       ]
     }
   ],

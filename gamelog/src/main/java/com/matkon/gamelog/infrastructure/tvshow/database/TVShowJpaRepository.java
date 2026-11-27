@@ -23,10 +23,10 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
 
     @Query("SELECT new com.matkon.gamelog.infrastructure.tvshow.database.TrackingTypeCount(t.trackingType, COUNT(t)) " +
             "FROM TVShowEntity t " +
-            "WHERE (:provider = '' OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
-            "WHERE tp.id = t.id AND (p = :provider OR p LIKE CONCAT('%;', :provider)))) " +
+            "WHERE (:provider IS NULL OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
+            "WHERE tp.id = t.id AND p.id = :provider)) " +
             "GROUP BY t.trackingType")
-    List<TrackingTypeCount> countByTrackingType(@Param("provider") String provider);
+    List<TrackingTypeCount> countByTrackingType(@Param("provider") Long provider);
 
     Optional<TVShowEntity> findByTmdbId(Long tmdbId);
 
@@ -45,26 +45,27 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
             "LEFT JOIN t.vodProviders vp " +
             "WHERE (:search IS NULL OR " +
             "LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-            "LOWER(vp) LIKE LOWER(CONCAT('%', :search, '%'))) " +
-            "AND (:provider = '' OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
-            "WHERE tp.id = t.id AND (p = :provider OR p LIKE CONCAT('%;', :provider)))) " +
+            "LOWER(vp.name) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "AND (:provider IS NULL OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
+            "WHERE tp.id = t.id AND p.id = :provider)) " +
             "AND (:trackingType IS NULL OR t.trackingType = :trackingType)",
 
             countQuery = "SELECT COUNT(DISTINCT t) FROM TVShowEntity t " +
                     "LEFT JOIN t.vodProviders vp " +
                     "WHERE (:search IS NULL OR " +
                     "LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-                    "LOWER(vp) LIKE LOWER(CONCAT('%', :search, '%'))) " +
-                    "AND (:provider = '' OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
-                    "WHERE tp.id = t.id AND (p = :provider OR p LIKE CONCAT('%;', :provider)))) " +
+                    "LOWER(vp.name) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+                    "AND (:provider IS NULL OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
+                    "WHERE tp.id = t.id AND p.id = :provider)) " +
                     "AND (:trackingType IS NULL OR t.trackingType = :trackingType)")
     Page<TVShowEntity> findTVShows(
             @Param("search") String search,
-            @Param("provider") String provider,
+            @Param("provider") Long provider,
             @Param("trackingType") TrackingType trackingType,
             Pageable pageable);
 
-    @Query("SELECT vp, COUNT(t) FROM TVShowEntity t JOIN t.vodProviders vp " +
-            "WHERE (:trackingType IS NULL OR t.trackingType = :trackingType) GROUP BY vp")
+    @Query("SELECT p.id, p.name, p.logoPath, COUNT(t) FROM TVShowEntity t JOIN t.vodProviders p " +
+            "WHERE (:trackingType IS NULL OR t.trackingType = :trackingType) " +
+            "GROUP BY p.id, p.name, p.logoPath ORDER BY COUNT(t) DESC, p.name")
     List<Object[]> countTVShowsPerProvider(@Param("trackingType") TrackingType trackingType);
 }

@@ -1,11 +1,14 @@
 package com.matkon.gamelog.infrastructure.tvshow.database;
 
 import com.matkon.gamelog.domain.common.model.PageResult;
+import com.matkon.gamelog.domain.common.model.VodProviderCount;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.out.TVShowPersistencePort;
 import com.matkon.gamelog.infrastructure.common.PageResults;
+import com.matkon.gamelog.infrastructure.common.database.VodProviderEntity;
+import com.matkon.gamelog.infrastructure.common.database.VodProviderResolver;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -16,6 +19,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -26,10 +30,11 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
     private final TVShowJpaRepository tvShowJpaRepository;
     private final SeasonJpaRepository seasonJpaRepository;
     private final TVShowMapper tvShowMapper;
+    private final VodProviderResolver vodProviderResolver;
 
     @Override
     @Transactional(readOnly = true)
-    public PageResult<TVShow> findTVShows(int page, int size, String search, String provider, TrackingType trackingType) {
+    public PageResult<TVShow> findTVShows(int page, int size, String search, Long provider, TrackingType trackingType) {
         return PageResults.from(
                 tvShowJpaRepository.findTVShows(search, provider, trackingType,
                         PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt"))),
@@ -76,6 +81,7 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
     @Transactional
     public TVShow save(TVShow tvShow) {
         TVShowEntity tvShowEntity = tvShowMapper.mapTVShowToTVShowEntity(tvShow);
+        tvShowEntity.setVodProviders(vodProviderResolver.resolve(tvShow.getVodProviders()));
         tvShow.getSeasons().forEach(season -> tvShowEntity.addSeason(tvShowMapper.mapSeasonToSeasonEntity(season)));
         return tvShowMapper.mapTVShowEntityToTVShow(tvShowJpaRepository.save(tvShowEntity));
     }
@@ -117,15 +123,16 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
 
     @Override
     @Transactional(readOnly = true)
-    public Map<TrackingType, Long> countByTrackingType(String provider) {
+    public Map<TrackingType, Long> countByTrackingType(Long provider) {
         return tvShowJpaRepository.countByTrackingType(provider).stream()
                 .collect(Collectors.toMap(TrackingTypeCount::trackingType, TrackingTypeCount::count));
     }
 
     @Override
-    public Map<String, Long> countTVShowsPerProvider(TrackingType trackingType) {
+    public List<VodProviderCount> countTVShowsPerProvider(TrackingType trackingType) {
         return tvShowJpaRepository.countTVShowsPerProvider(trackingType).stream()
-                .collect(Collectors.toMap(row -> (String) row[0], row -> (Long) row[1]));
+                .map(row -> new VodProviderCount((Long) row[0], (String) row[1], (String) row[2], (Long) row[3]))
+                .toList();
     }
 
     @Override
@@ -142,8 +149,9 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
     public void updateSyncedData(TVShow tvShow) {
         tvShowJpaRepository.findById(tvShow.getId()).ifPresent(tvShowEntity -> {
             tvShowMapper.updateEntityFromDomain(tvShow, tvShowEntity);
-            if (!tvShowEntity.getVodProviders().equals(tvShow.getVodProviders())) {
-                tvShowEntity.setVodProviders(tvShow.getVodProviders());
+            Set<VodProviderEntity> providers = vodProviderResolver.resolve(tvShow.getVodProviders());
+            if (!providers.equals(tvShowEntity.getVodProviders())) {
+                tvShowEntity.setVodProviders(providers);
             }
 
             Map<Integer, SeasonEntity> existingSeasons = tvShowEntity.getSeasons().stream()

@@ -1,7 +1,9 @@
 package com.matkon.gamelog.infrastructure.tvshow.database;
 
+import com.matkon.gamelog.domain.common.model.VodProvider;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
+import com.matkon.gamelog.infrastructure.common.database.VodProviderEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
@@ -12,7 +14,10 @@ public interface TVShowMapper {
     TVShow mapTVShowEntityToTVShow(TVShowEntity tvShowEntity);
 
     @Mapping(target = "seasons", ignore = true)
+    @Mapping(target = "vodProviders", ignore = true)
     TVShowEntity mapTVShowToTVShowEntity(TVShow tvShow);
+
+    VodProvider mapVodProviderEntityToVodProvider(VodProviderEntity vodProviderEntity);
 
     @Mapping(target = "tvShow", ignore = true)
     Season mapSeasonEntityToSeason(SeasonEntity seasonEntity);

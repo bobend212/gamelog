@@ -1,5 +1,6 @@
 package com.matkon.gamelog.api.movie;
 
+import com.matkon.gamelog.api.common.VodProviderResponse;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -25,6 +26,6 @@ public class MovieResponse {
     private @Nullable String status;
     private @Nullable String poster;
     private Set<String> genres;
-    private Set<String> vodProviders;
+    private Set<VodProviderResponse> vodProviders;
     private OffsetDateTime createdAt;
 }

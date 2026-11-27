@@ -70,8 +70,11 @@ class OpenApiContractTest {
                 .andExpect(jsonPath(SCHEMAS + "MovieSearchResponse.required", hasItems("tmdbId", "title", "libraryId")))
                 .andExpect(jsonPath(SCHEMAS + "MovieSearchResponse.properties.libraryId.nullable").value(true))
                 .andExpect(jsonPath(SCHEMAS + "VodProviderResponse.required",
-                        containsInAnyOrder("name", "logoPath", "count")))
-                .andExpect(jsonPath(SCHEMAS + "VodProviderResponse.properties.logoPath.nullable").value(true));
+                        containsInAnyOrder("id", "name", "logoPath")))
+                .andExpect(jsonPath(SCHEMAS + "VodProviderResponse.properties.logoPath.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "VodProviderCountResponse.required",
+                        containsInAnyOrder("id", "name", "logoPath", "count")))
+                .andExpect(jsonPath(SCHEMAS + "MovieGenreResponse.required", containsInAnyOrder("id", "name", "count")));
     }
 
     @Test

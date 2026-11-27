@@ -33,7 +33,8 @@
         "flatrate": [
           {
             "logo_path": "/netflix.jpg",
-            "provider_name": "Netflix"
+            "provider_id": 8,
+              "provider_name": "Netflix"
           }
         ]
       }

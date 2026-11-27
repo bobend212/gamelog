@@ -7,8 +7,8 @@ import { MoviePoster, originalTitleOf } from "./movie-poster";
 import { upcomingMoviesQuery } from "./queries";
 import type { MovieListItem } from "./types";
 
-export function ComingSoon({ q }: { q: string }) {
-  const { data, isError, refetch } = useQuery(upcomingMoviesQuery(q));
+export function ComingSoon({ q, genre }: { q: string; genre?: number }) {
+  const { data, isError, refetch } = useQuery(upcomingMoviesQuery(q, genre));
   const today = todayIso();
 
   if (isError) return <LoadError onRetry={() => refetch()} />;

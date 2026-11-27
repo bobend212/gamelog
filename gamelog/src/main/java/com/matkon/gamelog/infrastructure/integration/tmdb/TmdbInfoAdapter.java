@@ -1,6 +1,7 @@
 package com.matkon.gamelog.infrastructure.integration.tmdb;
 
 import com.matkon.gamelog.common.exception.ItemNotFoundException;
+import com.matkon.gamelog.domain.common.model.VodProvider;
 import com.matkon.gamelog.domain.movie.model.Movie;
 import com.matkon.gamelog.domain.movie.ports.out.MovieInfoPort;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
@@ -16,7 +17,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 
-import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collection;
@@ -105,11 +105,11 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
     }
 
     @Override
-    public Map<Long, Set<String>> getMovieVodProviders(Collection<Long> tmdbIds) {
+    public Map<Long, Set<VodProvider>> getMovieVodProviders(Collection<Long> tmdbIds) {
         return ParallelFetcher.fetchAll(tmdbIds, this::fetchMovieVodProviders);
     }
 
-    private Set<String> fetchMovieVodProviders(Long tmdbId) {
+    private Set<VodProvider> fetchMovieVodProviders(Long tmdbId) {
         JsonNode response = restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/movie/" + tmdbId + "/watch/providers")
@@ -166,10 +166,10 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
         return OffsetDateTime.parse(releaseDateStr).toLocalDate();
     }
 
-    private static Set<String> extractVodProviders(JsonNode watchProviders) {
-        Set<String> providerNames = new HashSet<>();
+    private static Set<VodProvider> extractVodProviders(JsonNode watchProviders) {
+        Set<VodProvider> providers = new HashSet<>();
         if (watchProviders == null) {
-            return providerNames;
+            return providers;
         }
 
         JsonNode providersForCountry = watchProviders.path("results").path("PL");
@@ -177,16 +177,17 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
             JsonNode flatrateArray = providersForCountry.get("flatrate");
             if (flatrateArray.isArray()) {
                 for (JsonNode provider : flatrateArray) {
+                    long id = provider.path("provider_id").asLong(0);
                     String name = provider.path("provider_name").asString();
                     String logoPath = provider.path("logo_path").asString();
-                    if (!name.isEmpty() && !logoPath.isEmpty()) {
-                        providerNames.add(MessageFormat.format("{0};{1}", logoPath, name));
+                    if (id > 0 && !name.isEmpty() && !logoPath.isEmpty()) {
+                        providers.add(new VodProvider(id, name, logoPath));
                     }
                 }
             }
         }
 
-        return providerNames;
+        return providers;
     }
 
     @Override
