@@ -3,9 +3,9 @@ import { Link } from "@tanstack/react-router";
 import { LoadError } from "@/components/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { timeAgo } from "@/lib/format";
-import { GameCover } from "./game-cover";
-import { playingGamesQuery } from "./queries";
-import type { Game } from "./types";
+import { GameCover } from "../game-cover";
+import { playingGamesQuery } from "../queries";
+import type { Game } from "../types";
 
 export function NowPlaying() {
   const { data, isPending, isError, refetch } = useQuery(playingGamesQuery);
@@ -24,7 +24,7 @@ export function NowPlaying() {
           Nothing in progress. Pick something from your wishlist.
         </p>
       ) : (
-        <ul className="grid gap-4 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {data.content.map((game) => (
             <li key={game.id}>
               <PlayingCard game={game} />

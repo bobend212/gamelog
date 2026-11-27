@@ -13,6 +13,7 @@ import com.matkon.gamelog.domain.game.model.GameStatus;
 import com.matkon.gamelog.domain.game.model.GameUpdate;
 import com.matkon.gamelog.domain.game.model.dashboard.DashboardDto;
 import com.matkon.gamelog.domain.game.model.dashboard.GameStatsDto;
+import com.matkon.gamelog.domain.game.model.dashboard.PlayTimeStatsDto;
 import com.matkon.gamelog.domain.game.ports.in.DeleteGameUseCase;
 import com.matkon.gamelog.domain.game.ports.in.GetGameDashboardUseCase;
 import com.matkon.gamelog.domain.game.ports.in.GetGameDetailsUseCase;
@@ -25,6 +26,7 @@ import com.matkon.gamelog.domain.game.ports.out.GameInfoPort;
 import com.matkon.gamelog.domain.game.ports.out.GamePersistencePort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,7 +60,14 @@ public class GameService implements SearchGamesUseCase, GetGamesUseCase, SaveGam
     @Override
     @Cacheable(value = "games_search_results", key = "#query")
     public List<Game> searchGames(String query) {
-        return gameInfoPort.searchGames(query);
+        List<Game> results = gameInfoPort.searchGames(query);
+        Map<Long, Game> owned = gamePersistencePort.findByIgdbIds(results.stream().map(Game::getIgdbId).toList()).stream()
+                .collect(Collectors.toMap(Game::getIgdbId, Function.identity(), (first, second) -> first));
+        results.forEach(result -> Optional.ofNullable(owned.get(result.getIgdbId())).ifPresent(local -> {
+            result.setId(local.getId());
+            result.setStatus(local.getStatus());
+        }));
+        return results;
     }
 
     @Override
@@ -67,6 +76,7 @@ public class GameService implements SearchGamesUseCase, GetGamesUseCase, SaveGam
     }
 
     @Override
+    @CacheEvict(value = "games_search_results", allEntries = true)
     public Game saveGame(Long externalId, GameStatus gameStatus) {
         log.info("Saving game with externalId: {}", externalId);
         if (gamePersistencePort.existsByIgdbId(externalId)) {
@@ -83,6 +93,7 @@ public class GameService implements SearchGamesUseCase, GetGamesUseCase, SaveGam
     }
 
     @Override
+    @CacheEvict(value = "games_search_results", allEntries = true)
     public void deleteGame(Long gameId) {
         log.info("Deleting game with id: {}", gameId);
         if (!gamePersistencePort.existsById(gameId)) {
@@ -92,6 +103,7 @@ public class GameService implements SearchGamesUseCase, GetGamesUseCase, SaveGam
     }
 
     @Override
+    @CacheEvict(value = "games_search_results", allEntries = true)
     @Transactional
     public Game updateGame(Long id, GameUpdate gameUpdate) {
         log.info("Updating game with id: {}", id);
@@ -104,8 +116,16 @@ public class GameService implements SearchGamesUseCase, GetGamesUseCase, SaveGam
     @Override
     public SyncResult syncGamesByStatus(GameStatus gameStatus) {
         log.info("Syncing games with status: {}", gameStatus);
-        List<Game> localGames = gamePersistencePort.findByStatus(gameStatus);
+        return syncGames(gamePersistencePort.findByStatus(gameStatus));
+    }
 
+    @Override
+    public SyncResult syncAllGames() {
+        log.info("Syncing all games");
+        return syncGames(gamePersistencePort.findAll());
+    }
+
+    private SyncResult syncGames(List<Game> localGames) {
         List<Long> igdbIds = localGames.stream()
                 .map(Game::getIgdbId)
                 .filter(Objects::nonNull)
@@ -147,9 +167,16 @@ public class GameService implements SearchGamesUseCase, GetGamesUseCase, SaveGam
                 countsByStatus.getOrDefault(GameStatus.DROPPED, 0L),
                 countsByStatus.getOrDefault(GameStatus.ONLINE, 0L)
         );
+        Map<GameStatus, Long> hoursByStatus = gamePersistencePort.sumPlayTimeByStatus();
+        PlayTimeStatsDto playTime = new PlayTimeStatsDto(
+                hoursByStatus.values().stream().mapToLong(Long::longValue).sum(),
+                hoursByStatus.getOrDefault(GameStatus.COMPLETED, 0L),
+                hoursByStatus.getOrDefault(GameStatus.DROPPED, 0L)
+        );
 
         return new DashboardDto(
                 stats,
+                playTime,
                 gamePersistencePort.findCompletionsPerYear(),
                 gamePersistencePort.findRecentlyUpdated(RECENTLY_UPDATED_LIMIT)
         );

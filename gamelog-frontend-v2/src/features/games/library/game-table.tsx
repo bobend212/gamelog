@@ -9,7 +9,7 @@ import type { Game } from "../types";
 export function GameTable({ games, onEdit }: { games: Game[]; onEdit: (game: Game) => void }) {
   return (
     <div className="overflow-x-auto rounded-2xl border bg-card">
-      <table className="w-full min-w-[820px] text-left text-sm">
+      <table className="w-full text-left text-sm">
         <thead className="border-b text-[11.5px] tracking-wide text-muted-foreground uppercase">
           <tr>
             <th scope="col" className="w-14 py-2.5 pl-4">
@@ -21,16 +21,16 @@ export function GameTable({ games, onEdit }: { games: Game[]; onEdit: (game: Gam
             <th scope="col" className="px-3 py-2.5 font-semibold">
               Status
             </th>
-            <th scope="col" className="px-3 py-2.5 font-semibold">
+            <th scope="col" className="hidden px-3 py-2.5 font-semibold md:table-cell">
               Platform
             </th>
-            <th scope="col" className="px-3 py-2.5 font-semibold">
+            <th scope="col" className="hidden px-3 py-2.5 font-semibold sm:table-cell">
               Rating
             </th>
-            <th scope="col" className="px-3 py-2.5 font-semibold">
+            <th scope="col" className="hidden px-3 py-2.5 font-semibold md:table-cell">
               Time
             </th>
-            <th scope="col" className="px-3 py-2.5 font-semibold">
+            <th scope="col" className="hidden px-3 py-2.5 font-semibold lg:table-cell">
               Completed
             </th>
             <th scope="col" className="w-14 pr-3">
@@ -59,14 +59,16 @@ export function GameTable({ games, onEdit }: { games: Game[]; onEdit: (game: Gam
               <td className="px-3 py-2">
                 <StatusBadge status={game.status} />
               </td>
-              <td className="px-3 py-2 text-muted-foreground">{game.platform ?? "-"}</td>
-              <td className="px-3 py-2 font-semibold text-rating">
+              <td className="hidden px-3 py-2 text-muted-foreground md:table-cell">
+                {game.platform ?? "-"}
+              </td>
+              <td className="hidden px-3 py-2 font-semibold text-rating sm:table-cell">
                 {game.rating != null ? game.rating.toFixed(1) : ""}
               </td>
-              <td className="px-3 py-2 text-muted-foreground">
+              <td className="hidden px-3 py-2 text-muted-foreground md:table-cell">
                 {game.playTime != null ? `${game.playTime} h` : "-"}
               </td>
-              <td className="px-3 py-2 text-muted-foreground">
+              <td className="hidden px-3 py-2 text-muted-foreground lg:table-cell">
                 {game.completedAt ? formatDate(game.completedAt) : "-"}
               </td>
               <td className="pr-3">

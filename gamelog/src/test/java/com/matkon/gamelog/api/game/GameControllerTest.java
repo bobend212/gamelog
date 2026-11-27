@@ -316,6 +316,45 @@ class GameControllerTest {
     }
 
     @Test
+    void searchGamesTest_shouldMarkAGameAddedAfterTheSameSearch() throws Exception {
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
+                .withRequestBody(containing("search \"added later\";"))
+                .willReturn(okJson("""
+                        [{"id": 5001, "name": "Hades II"}]
+                        """)));
+        stubIgdbGames("where id = 5001;", "wiremock/igdb_get_game_response.json");
+
+        mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "added later"))
+                .andExpect(jsonPath("$[0].libraryId").isEmpty());
+        mockMvc.perform(post(GAMES_API_URL + "/{externalId}", 5001L))
+                .andExpect(status().isCreated());
+
+        Long savedId = gameJpaRepository.findByIgdbId(5001L).orElseThrow().getId();
+        mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "added later"))
+                .andExpect(jsonPath("$[0].libraryId").value(savedId))
+                .andExpect(jsonPath("$[0].libraryStatus").value("WISHLIST"));
+    }
+
+    @Test
+    void searchGamesTest_shouldMarkGamesAlreadyInLibrary() throws Exception {
+        Long witcherId = findByTitle("The Witcher 3").orElseThrow().getId();
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
+                .withRequestBody(containing("search \"witcher library\";"))
+                .willReturn(okJson("""
+                        [{"id": 1001, "name": "The Witcher 3"}, {"id": 5001, "name": "Hades II"}]
+                        """)));
+
+        mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "witcher library"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].externalId").value(1001))
+                .andExpect(jsonPath("$[0].libraryId").value(witcherId))
+                .andExpect(jsonPath("$[0].libraryStatus").value("COMPLETED"))
+                .andExpect(jsonPath("$[1].externalId").value(5001))
+                .andExpect(jsonPath("$[1].libraryId").isEmpty())
+                .andExpect(jsonPath("$[1].libraryStatus").isEmpty());
+    }
+
+    @Test
     void searchGamesTest_shouldStripQuotesAndBackslashesFromQuery() throws Exception {
         stubIgdbGames("search \"witcher 3; limit 500\";", "wiremock/igdb_search_games_response.json");
 
@@ -391,6 +430,21 @@ class GameControllerTest {
         JSONAssert.assertEquals(expectedResponse, actualResponse, JSONCompareMode.STRICT);
         assertEquals("https://images.igdb.com/igdb/image/upload/t_1080p/co670h.jpg",
                 gameJpaRepository.findByIgdbId(1003L).orElseThrow().getImageUrl());
+    }
+
+    @Test
+    void syncAllGamesTest_shouldSyncEveryStatusInOneIgdbRequest() throws Exception {
+        stubIgdbGames("where id = (", "wiremock/igdb_sync_game_response.json");
+
+        mockMvc.perform(patch("/api/sync/games/all"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itemsProcessed").value(4))
+                .andExpect(jsonPath("$.itemsUpdated").value(1))
+                .andExpect(jsonPath("$.fieldChanges[0].title").value("Baldur's Gate 3"));
+
+        wireMockServer.verify(1, WireMock.postRequestedFor(urlEqualTo(IGDB_API_PATH + "/games"))
+                .withRequestBody(containing("1001"))
+                .withRequestBody(containing("1004")));
     }
 
     @Test
@@ -576,6 +630,31 @@ class GameControllerTest {
 
         GameEntity unchanged = gameJpaRepository.findById(witcher.getId()).orElseThrow();
         assertEquals(9.5, unchanged.getRating());
+    }
+
+    @Test
+    void dashboardTest_shouldSumPlayTimeByStatusAndCompletionYear() throws Exception {
+        GameEntity inside = createGame(3001L, "Inside", GameStatus.COMPLETED, null, null, false);
+        inside.setPlayTime(10);
+        inside.setCompletedAt(LocalDate.of(2024, 5, 1));
+        GameEntity limbo = createGame(3002L, "Limbo", GameStatus.COMPLETED, null, null, false);
+        limbo.setPlayTime(5);
+        limbo.setCompletedAt(LocalDate.of(2024, 8, 1));
+        GameEntity anthem = createGame(3003L, "Anthem", GameStatus.DROPPED, null, null, false);
+        anthem.setPlayTime(7);
+        GameEntity hades = createGame(3004L, "Hades", GameStatus.PLAYING, null, null, false);
+        hades.setPlayTime(3);
+        gameJpaRepository.saveAll(List.of(inside, limbo, anthem, hades));
+
+        mockMvc.perform(get(GAMES_API_URL + "/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.playTime.totalHours").value(25))
+                .andExpect(jsonPath("$.playTime.completedHours").value(15))
+                .andExpect(jsonPath("$.playTime.droppedHours").value(7))
+                .andExpect(jsonPath("$.yearlyCompletions.length()").value(1))
+                .andExpect(jsonPath("$.yearlyCompletions[0].year").value(2024))
+                .andExpect(jsonPath("$.yearlyCompletions[0].count").value(2))
+                .andExpect(jsonPath("$.yearlyCompletions[0].hours").value(15));
     }
 
     @Test

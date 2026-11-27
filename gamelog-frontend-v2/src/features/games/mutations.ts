@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, ensureOk, unwrap } from "@/api/client";
-import type { Game, GameDetails, GamePage, GameUpdate } from "./types";
+import type { Game, GameDetails, GamePage, GameStatus, GameUpdate } from "./types";
 
 function updateLibraryPages(queryClient: QueryClient, change: (games: Game[]) => Game[]) {
   queryClient.setQueriesData<InfiniteData<GamePage>>({ queryKey: ["games", "library"] }, (data) =>
@@ -31,9 +31,55 @@ export function useUpdateGame() {
       );
       queryClient.invalidateQueries({ queryKey: ["games", "dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["games", "playing"] });
+      queryClient.invalidateQueries({ queryKey: ["games", "wishlist"] });
     },
     onError: () => {
       toast.error("Could not save the change. Try again.");
+    },
+  });
+}
+
+export function useQuickUpdate() {
+  const update = useUpdateGame();
+
+  return (game: Game, patch: GameUpdate, message: string, undo: GameUpdate) =>
+    update.mutate(
+      { id: game.id, patch },
+      {
+        onSuccess: () =>
+          toast(message, {
+            action: { label: "Undo", onClick: () => update.mutate({ id: game.id, patch: undo }) },
+          }),
+      },
+    );
+}
+
+export function useAddGame() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ externalId, status }: { externalId: number; status: GameStatus }) =>
+      unwrap(
+        api.POST("/api/games/{externalId}", {
+          params: { path: { externalId }, query: { gameStatus: status } },
+        }),
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["games"] }),
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
+}
+
+export function useUndoAdd() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) =>
+      ensureOk(api.DELETE("/api/games/{id}", { params: { path: { id } } })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["games"] }),
+    onError: () => {
+      toast.error("Could not undo. Remove the game from its page instead.");
     },
   });
 }

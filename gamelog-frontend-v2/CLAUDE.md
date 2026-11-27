@@ -55,7 +55,9 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
 - Edits autosave: `useGameEntry` applies the change locally, PATCHes only the changed field (absent means unchanged, `null` clears) and keeps the server response. Text and number fields debounce through `useAutosave`.
 - Removing a game hides it at once and shows an Undo toast; the DELETE runs only when the toast closes.
 - Game details live at `/games/library/$gameId` so the Library nav item stays active.
-- Every feature: behavior tests through `renderApp` and MSW, then a check in the browser at desktop and phone width.
+- IGDB search results are cached in the backend (`games_search_results`); saving, updating or deleting a game evicts that cache so the "in library" flag stays right.
+- Every feature: behavior tests through `renderApp` and MSW, then a check in the browser at desktop and phone width. On the phone check `window.innerWidth` stays 375: mobile Chrome widens the page for anything wider, even inside a scroll box. Give every `fieldset` `min-w-0` (browsers default it to its content width) and every single-column grid `grid-cols-1`.
+- `src/test/setup.ts` starts MSW when the file loads, not in `beforeAll`: the API client keeps the `fetch` it saw when it was created, and the app shell imports it before hooks run.
 - Keep check, typecheck, test and build green; CI (`.github/workflows/frontend-v2.yml`) runs them on push to master.
 - No code comments, no em dashes.
 
@@ -64,7 +66,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
 1. Foundation: shell, dark theme, API client, overview with now playing and library counts, Docker on :3001, CI. Done.
 2. Games.
    - 2a, done: strict game API types, library (status tabs, search, sort, grid and list, show more), edit panel with autosave, remove with undo, details page. Backend: nulls last when sorting by rating, release or completion date.
-   - 2b: add from IGDB search (Cmd+K) with an "in library" flag in search results, rest of the overview (quick actions on now playing, coming up, completed per year, out now), sync.
+   - 2b, done: add from IGDB search (Cmd+K, sidebar, header buttons) with an "in library" flag and undo, coming up, out now (five latest released wishlist games) with Start playing, games and hours tile (total, completed and dropped hours, completions per year as games or hours), recently updated, sync dialog for all games or one status, sidebar shortcuts and data sources. The owner does not want quick actions (+1 h, Finished) on now playing.
 3. TV shows: list with continue watching and +1 episode, details with seasons, add, sync. Backend: next episode endpoint, status counts.
 4. Movies: watchlist grid with VOD providers, details, add, sync.
 5. Switch: Cmd+K global search, mobile and accessibility pass, v2 on port 3000, old frontend under compose profile `legacy`, README and screenshots.

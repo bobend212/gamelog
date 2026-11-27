@@ -1,7 +1,10 @@
 import { Link, type LinkProps, Outlet } from "@tanstack/react-router";
-import { Film, Gamepad2, type LucideIcon, Tv } from "lucide-react";
+import { Film, Gamepad2, type LucideIcon, Search, Tv } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
+import { AddGameProvider, useOpenAddGame } from "@/features/games/add/add-game-dialog";
 import { Brand } from "./brand";
+import { Kbd, modKey, SidebarFooter } from "./sidebar-footer";
 
 type Section = { to: LinkProps["to"]; label: string; icon: LucideIcon };
 
@@ -18,9 +21,31 @@ const gamePages: { to: LinkProps["to"]; label: string; exact: boolean }[] = [
 
 export function AppShell() {
   return (
+    <AddGameProvider>
+      <Shell />
+    </AddGameProvider>
+  );
+}
+
+function Shell() {
+  const openAddGame = useOpenAddGame();
+
+  return (
     <div className="min-h-dvh md:flex">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r border-sidebar-border bg-sidebar px-3.5 py-5 md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-5 border-r border-sidebar-border bg-sidebar px-3.5 py-5 md:flex">
         <Brand />
+        <button
+          type="button"
+          onClick={openAddGame}
+          className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border bg-background/60 px-3 text-[13.5px] text-muted-foreground outline-ring hover:text-foreground focus-visible:outline-2"
+        >
+          <Search className="size-4" aria-hidden />
+          <span className="flex-1 text-left">Add a game</span>
+          <span className="flex gap-1">
+            <Kbd>{modKey}</Kbd>
+            <Kbd>K</Kbd>
+          </span>
+        </button>
         <nav aria-label="Main" className="flex flex-col gap-0.5">
           {sections.map(({ to, label, icon: Icon }) => (
             <div key={label} className="flex flex-col gap-0.5">
@@ -45,13 +70,14 @@ export function AppShell() {
             </div>
           ))}
         </nav>
-        <p className="mt-auto px-1 text-xs leading-relaxed text-muted-foreground">
-          Game data by IGDB, movies and TV by TMDB
-        </p>
+        <SidebarFooter />
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center border-b border-sidebar-border bg-background/90 px-3 backdrop-blur md:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-sidebar-border bg-background/90 px-3 backdrop-blur md:hidden">
         <Brand />
+        <Button variant="ghost" size="icon-lg" aria-label="Add a game" onClick={openAddGame}>
+          <Search aria-hidden />
+        </Button>
       </header>
 
       <main className="min-w-0 flex-1 pb-24 md:pb-0">

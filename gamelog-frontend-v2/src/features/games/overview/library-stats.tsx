@@ -3,9 +3,9 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { LoadError } from "@/components/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
-import { gamesDashboardQuery } from "./queries";
-import { gameStatuses } from "./status";
-import type { GameStatus } from "./types";
+import { gamesDashboardQuery } from "../queries";
+import { gameStatuses } from "../status";
+import type { GameStatus } from "../types";
 
 const shownStatuses = gameStatuses.filter((s) => s.status !== "PLAYING");
 

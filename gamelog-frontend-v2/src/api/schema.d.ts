@@ -176,6 +176,23 @@ export interface paths {
         patch: operations["syncGames"];
         trace?: never;
     };
+    "/api/sync/games/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** [IGDB API] Sync all games with IGDB API */
+        patch: operations["syncAllGames"];
+        trace?: never;
+    };
     "/api/games/{id}": {
         parameters: {
             query?: never;
@@ -621,6 +638,10 @@ export interface components {
             imageUrl: string | null;
             /** Format: date */
             releaseDate: string | null;
+            /** Format: int64 */
+            libraryId: number | null;
+            /** @enum {string|null} */
+            libraryStatus: "WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE" | null;
         };
         ExternalDetails: {
             storyline: string | null;
@@ -646,6 +667,7 @@ export interface components {
         };
         DashboardResponse: {
             stats: components["schemas"]["GameStats"];
+            playTime: components["schemas"]["PlayTimeStats"];
             yearlyCompletions: components["schemas"]["YearCompletionStat"][];
             recentlyUpdated: components["schemas"]["RecentGame"][];
         };
@@ -662,6 +684,14 @@ export interface components {
             dropped: number;
             /** Format: int64 */
             online: number;
+        };
+        PlayTimeStats: {
+            /** Format: int64 */
+            totalHours: number;
+            /** Format: int64 */
+            completedHours: number;
+            /** Format: int64 */
+            droppedHours: number;
         };
         RecentGame: {
             /** Format: int64 */
@@ -682,6 +712,8 @@ export interface components {
             year: number;
             /** Format: int64 */
             count: number;
+            /** Format: int64 */
+            hours: number;
         };
     };
     responses: never;
@@ -1000,6 +1032,26 @@ export interface operations {
             query?: {
                 status?: "WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
             };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successfully retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SyncResponse"];
+                };
+            };
+        };
+    };
+    syncAllGames: {
+        parameters: {
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;

@@ -12,7 +12,7 @@ export function RatingInput({
   labelledBy: string;
 }) {
   return (
-    <fieldset aria-labelledby={labelledBy} className="flex">
+    <fieldset aria-labelledby={labelledBy} className="min-w-0 flex">
       {stars.map((star) => {
         const fill = value == null ? 0 : value >= star ? 1 : value >= star - 0.5 ? 0.5 : 0;
         return (

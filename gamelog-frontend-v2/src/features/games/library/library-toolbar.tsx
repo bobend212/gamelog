@@ -40,7 +40,10 @@ export function StatusFilter({
   ];
 
   return (
-    <fieldset aria-label="Filter by status" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+    <fieldset
+      aria-label="Filter by status"
+      className="min-w-0 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+    >
       {options.map((option) => {
         const active = option.status === value;
         return (
@@ -156,7 +159,7 @@ export function ViewToggle({
   ];
 
   return (
-    <fieldset aria-label="View" className="flex gap-1 rounded-lg border p-1">
+    <fieldset aria-label="View" className="min-w-0 flex gap-1 rounded-lg border p-1">
       {options.map(({ value, label, icon: Icon }) => (
         <button
           key={value}

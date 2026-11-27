@@ -37,6 +37,15 @@ public class SyncController {
                         syncGamesUseCase.syncGamesByStatus(status)));
     }
 
+    @PatchMapping("/games/all")
+    @Operation(summary = "[IGDB API] Sync all games with IGDB API")
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved")
+    public ResponseEntity<SyncResponse> syncAllGames() {
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(syncApiMapper.mapSyncResultToSyncResponse(
+                        syncGamesUseCase.syncAllGames()));
+    }
+
     @PatchMapping("/movies")
     @Operation(summary = "[TMDB API] Sync all movies")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved")

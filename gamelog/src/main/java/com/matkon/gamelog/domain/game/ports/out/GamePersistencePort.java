@@ -19,6 +19,10 @@ public interface GamePersistencePort {
 
     List<Game> findByStatus(GameStatus status);
 
+    List<Game> findAll();
+
+    List<Game> findByIgdbIds(List<Long> igdbIds);
+
     boolean existsById(Long id);
 
     boolean existsByIgdbId(Long igdbId);
@@ -30,6 +34,8 @@ public interface GamePersistencePort {
     void updateSyncedFields(Game game);
 
     Map<GameStatus, Long> countByStatus();
+
+    Map<GameStatus, Long> sumPlayTimeByStatus();
 
     List<YearCompletionStatDto> findCompletionsPerYear();
 

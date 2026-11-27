@@ -49,6 +49,26 @@ export function libraryQuery(filters: LibraryFilters) {
   });
 }
 
+export const wishlistQuery = queryOptions({
+  queryKey: ["games", "wishlist"],
+  queryFn: () =>
+    unwrap(
+      api.GET("/api/games", {
+        params: {
+          query: { status: "WISHLIST", size: 100, sortBy: "RELEASE_DATE", sortDirection: "DESC" },
+        },
+      }),
+    ),
+});
+
+export function igdbSearchQuery(query: string) {
+  return queryOptions({
+    queryKey: ["games", "igdb-search", query],
+    queryFn: () => unwrap(api.GET("/api/games/search", { params: { query: { query } } })),
+    enabled: query.length >= 2,
+  });
+}
+
 export function gameDetailsQuery(id: number) {
   return queryOptions({
     queryKey: ["games", "details", id],

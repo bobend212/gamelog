@@ -37,6 +37,11 @@ export const dashboard: components["schemas"]["DashboardResponse"] = {
     dropped: 100,
     online: 10,
   },
+  playTime: {
+    totalHours: 3274,
+    completedHours: 2763,
+    droppedHours: 492,
+  },
   yearlyCompletions: [],
   recentlyUpdated: [],
 };

@@ -40,7 +40,7 @@ export function GameEntryForm({
         <span id={statusId} className={labelClass}>
           Status
         </span>
-        <fieldset aria-labelledby={statusId} className="grid grid-cols-3 gap-2">
+        <fieldset aria-labelledby={statusId} className="min-w-0 grid grid-cols-3 gap-2">
           {gameStatuses.map((s) => {
             const active = game.status === s.status;
             return (
@@ -105,7 +105,7 @@ export function GameEntryForm({
         <span id={platformId} className={labelClass}>
           Platform
         </span>
-        <fieldset aria-labelledby={platformId} className="flex flex-wrap gap-2">
+        <fieldset aria-labelledby={platformId} className="min-w-0 flex flex-wrap gap-2">
           {platforms.map((platform) => {
             const active = game.platform === platform;
             return (

@@ -27,6 +27,8 @@ public interface GameJpaRepository extends JpaRepository<GameEntity, Long> {
 
     List<GameEntity> findByStatus(GameStatus status);
 
+    List<GameEntity> findByIgdbIdIn(List<Long> igdbIds);
+
     @Transactional
     @Modifying
     @Query("""
@@ -82,7 +84,7 @@ public interface GameJpaRepository extends JpaRepository<GameEntity, Long> {
     );
 
     @Query("""
-            SELECT new com.matkon.gamelog.infrastructure.game.database.GameStatusCount(g.status, COUNT(g))
+            SELECT new com.matkon.gamelog.infrastructure.game.database.GameStatusCount(g.status, COUNT(g), COALESCE(SUM(g.playTime), 0))
             FROM GameEntity g
             GROUP BY g.status
             """)
@@ -91,7 +93,8 @@ public interface GameJpaRepository extends JpaRepository<GameEntity, Long> {
     @Query("""
             SELECT new com.matkon.gamelog.domain.game.model.dashboard.YearCompletionStatDto(
                 YEAR(g.completedAt),
-                COUNT(g)
+                COUNT(g),
+                COALESCE(SUM(g.playTime), 0)
             )
             FROM GameEntity g
             WHERE g.completedAt IS NOT NULL

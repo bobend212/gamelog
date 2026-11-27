@@ -45,6 +45,20 @@ class GamePersistencePortImpl implements GamePersistencePort {
     }
 
     @Override
+    public List<Game> findAll() {
+        return gameJpaRepository.findAll().stream()
+                .map(gameMapper::mapGameEntityToGame)
+                .toList();
+    }
+
+    @Override
+    public List<Game> findByIgdbIds(List<Long> igdbIds) {
+        return gameJpaRepository.findByIgdbIdIn(igdbIds).stream()
+                .map(gameMapper::mapGameEntityToGame)
+                .toList();
+    }
+
+    @Override
     public boolean existsById(Long id) {
         return gameJpaRepository.existsById(id);
     }
@@ -75,6 +89,14 @@ class GamePersistencePortImpl implements GamePersistencePort {
         gameJpaRepository.countGamesByStatus()
                 .forEach(statusCount -> countsByStatus.put(statusCount.status(), statusCount.count()));
         return countsByStatus;
+    }
+
+    @Override
+    public Map<GameStatus, Long> sumPlayTimeByStatus() {
+        Map<GameStatus, Long> hoursByStatus = new HashMap<>();
+        gameJpaRepository.countGamesByStatus()
+                .forEach(statusCount -> hoursByStatus.put(statusCount.status(), statusCount.hours()));
+        return hoursByStatus;
     }
 
     @Override
