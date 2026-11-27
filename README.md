@@ -5,10 +5,11 @@ A personal tracker for **games**, **TV shows** and **movies** in one place.
 [![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-4-green?logo=springboot)](https://spring.io/projects/spring-boot)
 [![React](https://img.shields.io/badge/React-19-blue?logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)](https://www.typescriptlang.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?logo=postgresql)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)](https://docs.docker.com/compose/)
 
-Full-stack app and a learning playground for **Hexagonal Architecture** (Ports & Adapters). Metadata comes from [IGDB](https://api-docs.igdb.com/) (games) and [TMDB](https://www.themoviedb.org/) (movies, TV shows), is stored locally and refreshed on demand.
+Full-stack app and a learning playground for **Hexagonal Architecture** (Ports & Adapters) and a type-safe API contract between backend and frontend. Metadata comes from [IGDB](https://api-docs.igdb.com/) (games) and [TMDB](https://www.themoviedb.org/) (movies, TV shows), is stored locally and refreshed on demand.
 
 > Work in progress. New features and technologies are added as the project evolves.
 
@@ -18,123 +19,91 @@ Full-stack app and a learning playground for **Hexagonal Architecture** (Ports &
 - [Screenshots](#screenshots)
 - [Architecture](#architecture)
 - [Tech stack](#tech-stack)
-- [Getting started](#getting-started)
-- [Tests](#tests)
 
 ## Features
 
-| | Games | TV Shows | Movies |
-|---|---|---|---|
-| Search external API and add in one click | ✅ | ✅ | ✅ |
-| Status tracking | Wishlist, Playing, Completed, Dropped, Online | Watching, Up-to-Date, Completed, On Hold, Dropped, Wishlist | Wishlist |
-| Ratings and notes | ✅ | Per season | - |
-| Progress per season / episode | - | ✅ | - |
-| VOD providers | - | ✅ | ✅ |
-| Dashboard | ✅ | ✅ | ✅ |
-| Metadata sync | ✅ | ✅ | ✅ |
+### Games
 
-**Sync** refreshes titles, release dates, posters, episode counts and VOD providers from the external APIs. Your ratings and progress are never overwritten.
+- **Overview:** now playing, library counts, upcoming and just released wishlist games, play time stats (hours, completions per year), recently updated.
+- **Library:** status tabs (Wishlist, Playing, Completed, Online, Dropped), search, sorting, grid or list view.
+- **Editing with autosave:** status, rating 0-5, platform, play time, completion date, notes, favorite.
+- **Game page** with IGDB details.
+
+### TV shows
+
+- **Overview:** continue watching, new episodes, shows coming back, counts.
+- **Library:** status tabs (Watching, Up to date, Completed, On hold, Dropped, Wishlist) and a where to watch filter, their counts filter each other.
+- **Show page:** episode progress per season, season rating 0-10, next episode. "All" and Completed mark only episodes that already aired.
+
+### Movies
+
+- **Watchlist:** where to watch and genre filters (counts filter each other), search, coming soon.
+- **Movie page:** Polish and original title, release dates, runtime, genres, streaming services, refresh from TMDB.
+
+### Everywhere
+
+- **Add** from IGDB or TMDB in one dialog (`Cmd+K`), with an "in library" flag on results.
+- **Remove with undo.**
+- **Where to watch:** streaming services from TMDB (JustWatch data), main services as filter chips, the rest under More.
+- **Sync** refreshes metadata from IGDB and TMDB (all entries or one status) without touching your ratings or notes.
 
 ## Screenshots
 
-| Games dashboard | Games library | TV show details |
-|---|---|---|
-| ![Games dashboard](screenshots/games/games-dashboard.png) | ![Games library](screenshots/games/games-library.png) | ![TV show details](screenshots/tv-shows/tv-shows-details.png) |
+| Games overview | Games library |
+|---|---|
+| ![Games overview](screenshots/games-overview.png) | ![Games library](screenshots/games-library.png) |
+| **TV show page** | **Movies watchlist** |
+| ![TV show page](screenshots/tv-show-page.png) | ![Movies watchlist](screenshots/movies-watchlist.png) |
 
 ## Architecture
 
 ```
-gamelog/                  backend (Spring Boot)
-└── com.matkon.gamelog
-    ├── api               REST controllers, request/response DTOs
-    ├── domain            pure business logic, no framework code
-    │   └── game | tvshow | movie
-    │       ├── model
-    │       ├── service   domain services
-    │       └── ports
-    │           ├── in    use cases called by the api layer
-    │           └── out   persistence and external API ports
-    ├── infrastructure    adapters: JPA repositories, IGDB/TMDB clients, config
-    └── common
-gamelog-frontend/         React SPA
+gamelog/                  backend (Spring Boot) and docker-compose.yml
+gamelog-frontend-v2/      frontend (React, Vite, TypeScript)
+gamelog-frontend/         old frontend (Create React App), kept as reference only
+```
+
+### Backend
+
+```
+com.matkon.gamelog
+├── api               REST controllers, request/response DTOs
+├── domain            pure business logic, no framework code
+│   └── game | tvshow | movie
+│       ├── model
+│       ├── service   domain services
+│       └── ports
+│           ├── in    use cases called by the api layer
+│           └── out   persistence and external API ports
+├── infrastructure    adapters: JPA repositories, IGDB/TMDB clients, config
+└── common
 ```
 
 - Controllers depend only on **use case** interfaces (`ports/in`).
 - The domain talks to the outside world only through **ports** (`ports/out`), implemented in `infrastructure`.
 - Layer rules are enforced by **ArchUnit** tests.
+- Schema changes go through **Flyway** migrations. Genres and streaming services are dictionaries keyed by TMDB id.
+
+### API contract
+
+- The OpenAPI schema is **strict**: every response field is required, only `@Nullable` or `Optional` fields are nullable. `OpenApiContractTest` guards it.
+- The frontend generates TypeScript types from that schema (`npm run api:gen`) and calls the API through `openapi-fetch`, so after regenerating, a breaking backend change shows up as a type error.
+
+### Frontend
+
+- `src/routes`: file-based routes (TanStack Router), one thin file per screen.
+- `src/features/<module>`: queries, components and tests per module (`games`, `tv-shows`, `movies`, shared `add` dialog).
+- Server state lives in TanStack Query. Edits are applied optimistically and saved in the background.
+- In Docker, nginx serves the build and proxies `/api` to the backend, so there is no CORS and no API URL baked into the build.
 
 ## Tech stack
 
 | Area | Technologies |
 |---|---|
 | Backend | Java 21, Spring Boot 4 (Web MVC, Data JPA, Validation, Cache), Caffeine, MapStruct, Lombok |
-| Database | PostgreSQL, Flyway |
-| API docs | springdoc-openapi (Swagger UI) |
-| Frontend | React 19, React Router, Material UI 7, Axios, React Toastify |
-| Testing | JUnit 5, Mockito, Testcontainers, WireMock, ArchUnit |
-| Build / CI | Maven, Docker Compose, GitHub Actions |
-
-## Getting started
-
-### Prerequisites
-
-- Docker with Docker Compose
-- IGDB credentials: Twitch **Client ID** and **Client Secret** ([how to get them](https://api-docs.igdb.com/#account-creation))
-- TMDB **API Read Access Token** ([settings](https://www.themoviedb.org/settings/api))
-
-### 1. Create `gamelog/.env`
-
-```env
-POSTGRES_USER=library
-POSTGRES_PASSWORD=library
-
-TMDB_API_URL=https://api.themoviedb.org/3
-TMDB_API_KEY=<tmdb-read-access-token>
-
-IGDB_API_URL=https://api.igdb.com/v4
-IGDB_AUTH_TOKEN_URL=https://id.twitch.tv/oauth2/token
-IGDB_CLIENT_ID=<twitch-client-id>
-IGDB_CLIENT_SECRET=<twitch-client-secret>
-```
-
-### 2. Run
-
-```bash
-cd gamelog
-docker volume create gamelog_pgdata
-docker compose up --build
-```
-
-| Service | URL |
-|---|---|
-| Frontend | http://localhost:3000 |
-| Backend | http://localhost:8080 |
-| Swagger UI | http://localhost:8080/swagger-ui.html |
-
-The database schema is created by Flyway on first start.
-
-### Run without Docker
-
-Backend (needs PostgreSQL on `localhost:5432` with database `thelibrarydb`, plus the variables from `.env` and `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD`):
-
-```bash
-cd gamelog
-./mvnw spring-boot:run
-```
-
-Frontend (uses `http://localhost:8080` by default, override with `REACT_APP_API_URL`):
-
-```bash
-cd gamelog-frontend
-npm install
-npm start
-```
-
-## Tests
-
-```bash
-cd gamelog
-./mvnw test
-```
-
-Integration tests use Testcontainers, so Docker must be running. GitHub Actions runs the test suite on every push to `master`.
+| Database | PostgreSQL 15, Flyway |
+| API | REST, springdoc-openapi (OpenAPI 3.0, Swagger UI) |
+| Frontend | React 19, TypeScript, Vite, TanStack Router and Query, Tailwind CSS 4, shadcn/ui, openapi-fetch |
+| Backend tests | JUnit 5, Mockito, Testcontainers, WireMock, ArchUnit |
+| Frontend tests and lint | Vitest, Testing Library, MSW, Biome |
+| Build / CI | Maven, npm, Docker Compose, nginx, GitHub Actions |
