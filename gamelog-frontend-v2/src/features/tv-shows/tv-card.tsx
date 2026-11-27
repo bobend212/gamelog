@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ProgressBar } from "@/components/progress-bar";
+import { ProviderLogos } from "@/components/vod-providers";
 import { formatEpisode } from "./tmdb";
 import { trackingMeta } from "./tracking";
 import { TVPoster } from "./tv-poster";
@@ -22,6 +23,7 @@ export function TVCard({ show }: { show: TVShowListItem }) {
           <span className={cn("size-1.5 rounded-full", meta.dot)} aria-hidden />
           {meta.label}
         </span>
+        <ProviderLogos providers={show.vodProviders} />
       </span>
       <span className="flex min-w-0 flex-col gap-1.5">
         <span className="line-clamp-2 text-[14.5px] leading-snug font-semibold">{show.name}</span>

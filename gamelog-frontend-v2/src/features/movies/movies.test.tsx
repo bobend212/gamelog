@@ -38,9 +38,10 @@ const doomsday = aMovie({
   status: "Post Production",
 });
 
-const providers: components["schemas"]["MovieProviderResponse"][] = [
+const providers: components["schemas"]["VodProviderResponse"][] = [
   { name: "Netflix", logoPath: "/netflix.png", count: 2 },
   { name: "HBO Max", logoPath: "/max.png", count: 1 },
+  { name: "Polsat Box Go", logoPath: "/polsat.png", count: 5 },
 ];
 
 function mockMovies(movies: MovieFixture[] = [dune, shrek, doomsday]) {
@@ -109,7 +110,7 @@ describe("movies watchlist", () => {
     expect(card).toHaveAttribute("href", "/movies/1");
     expect(within(card).getByText("Dune: Part Two")).toBeInTheDocument();
     expect(within(card).getByText("2024 · Sci-Fi, Przygodowy")).toBeInTheDocument();
-    expect(within(card).getByText("On HBO Max, Netflix")).toBeInTheDocument();
+    expect(within(card).getByText("On Netflix, HBO Max")).toBeInTheDocument();
     expect(screen.getByText("Showing 2 of 2 released movies")).toBeInTheDocument();
 
     const comingSoon = await screen.findByRole("region", { name: "Coming soon" });
@@ -126,6 +127,8 @@ describe("movies watchlist", () => {
     const { router } = renderApp("/movies");
 
     await screen.findByRole("link", { name: /Shrek/ });
+    expect(await screen.findByRole("combobox", { name: "More services" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Polsat Box Go/ })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: /^HBO Max/ }));
 
     await waitFor(() =>
@@ -136,6 +139,17 @@ describe("movies watchlist", () => {
     expect(screen.queryByRole("region", { name: "Coming soon" })).not.toBeInTheDocument();
     expect(api.listRequests.at(-1)?.get("provider")).toBe("HBO Max");
     expect(router.state.location.search).toEqual({ provider: "HBO Max" });
+  });
+
+  it("shows a service picked from More as a selected chip", async () => {
+    mockMovies();
+    renderApp("/movies?provider=Polsat%20Box%20Go");
+
+    expect(await screen.findByRole("button", { name: /^Polsat Box Go/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.queryByRole("combobox", { name: "More services" })).not.toBeInTheDocument();
   });
 
   it("says so when the watchlist is empty", async () => {

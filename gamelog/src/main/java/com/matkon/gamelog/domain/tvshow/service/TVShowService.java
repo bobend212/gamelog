@@ -3,6 +3,7 @@ package com.matkon.gamelog.domain.tvshow.service;
 import com.matkon.gamelog.common.exception.ItemAlreadyExistsException;
 import com.matkon.gamelog.common.exception.ItemNotFoundException;
 import com.matkon.gamelog.domain.common.model.PageResult;
+import com.matkon.gamelog.domain.common.model.VodProvider;
 import com.matkon.gamelog.domain.common.sync.FieldDifference;
 import com.matkon.gamelog.domain.common.sync.FieldSync;
 import com.matkon.gamelog.domain.common.sync.SyncResult;
@@ -13,6 +14,7 @@ import com.matkon.gamelog.domain.tvshow.model.TVShowStats;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.in.DeleteTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSingleTVShowUseCase;
+import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowProvidersUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowsUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.RateSeasonTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.SaveTVShowUseCase;
@@ -44,7 +46,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
         SearchTVShowsUseCase, SaveTVShowUseCase, DeleteTVShowUseCase, UpdateTrackingTypeTVShowUseCase,
-        RateSeasonTVShowUseCase, SetWatchCountTVShowUseCase, SyncTVShowsUseCase, GetTVShowStatsUseCase {
+        RateSeasonTVShowUseCase, SetWatchCountTVShowUseCase, SyncTVShowsUseCase, GetTVShowStatsUseCase,
+        GetTVShowProvidersUseCase {
 
     private static final List<FieldSync<TVShow, ?>> SYNCED_FIELDS = List.of(
             new FieldSync<TVShow, String>("Name", TVShow::getName, TVShow::setName, Function.identity()),
@@ -67,13 +70,18 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     private final TVShowInfoPort tvShowInfoPort;
 
     @Override
-    public PageResult<TVShow> getAllTVShows(int page, int size, String search, TrackingType trackingType) {
-        return tvShowPersistencePort.findTVShows(page, size, search, trackingType);
+    public PageResult<TVShow> getAllTVShows(int page, int size, String search, String provider, TrackingType trackingType) {
+        return tvShowPersistencePort.findTVShows(page, size, search, provider, trackingType);
     }
 
     @Override
-    public TVShowStats getStats() {
-        Map<TrackingType, Long> counts = tvShowPersistencePort.countByTrackingType();
+    public List<VodProvider> getProviders(TrackingType trackingType) {
+        return VodProvider.fromCounts(tvShowPersistencePort.countTVShowsPerProvider(trackingType));
+    }
+
+    @Override
+    public TVShowStats getStats(String provider) {
+        Map<TrackingType, Long> counts = tvShowPersistencePort.countByTrackingType(provider);
         return new TVShowStats(
                 counts.values().stream().mapToLong(Long::longValue).sum(),
                 counts.getOrDefault(TrackingType.WATCHING, 0L),

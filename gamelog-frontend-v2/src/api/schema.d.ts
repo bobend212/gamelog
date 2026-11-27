@@ -252,7 +252,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Count TV Shows per tracking type */
+        /** Count TV Shows per tracking type, optionally for one streaming service */
         get: operations["getStats"];
         put?: never;
         post?: never;
@@ -271,6 +271,23 @@ export interface paths {
         };
         /** [TMDB API] Search TV Shows - by query */
         get: operations["searchTVShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tv-shows/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count TV Shows per streaming service, optionally for one tracking type */
+        get: operations["getProviders"];
         put?: never;
         post?: never;
         delete?: never;
@@ -338,7 +355,7 @@ export interface paths {
             cookie?: never;
         };
         /** Count movies per streaming service */
-        get: operations["getProviders"];
+        get: operations["getProviders_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -640,6 +657,12 @@ export interface components {
             /** @enum {string|null} */
             libraryTrackingType: "WATCHING" | "UP_TO_DATE" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "WISHLIST" | null;
         };
+        VodProviderResponse: {
+            name: string;
+            logoPath: string | null;
+            /** Format: int64 */
+            count: number;
+        };
         MovieListResponse: {
             /** Format: int64 */
             id: number;
@@ -673,12 +696,6 @@ export interface components {
             releaseDate: string | null;
             /** Format: int64 */
             libraryId: number | null;
-        };
-        MovieProviderResponse: {
-            name: string;
-            logoPath: string | null;
-            /** Format: int64 */
-            count: number;
         };
         PageResponseGameResponse: {
             content: components["schemas"]["GameResponse"][];
@@ -1240,6 +1257,7 @@ export interface operations {
                 page?: number;
                 size?: number;
                 search?: string;
+                provider?: string;
                 trackingType?: "WATCHING" | "UP_TO_DATE" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "WISHLIST";
             };
             header?: never;
@@ -1261,7 +1279,9 @@ export interface operations {
     };
     getStats: {
         parameters: {
-            query?: never;
+            query?: {
+                provider?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1297,6 +1317,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TVShowSearchResponse"][];
+                };
+            };
+        };
+    };
+    getProviders: {
+        parameters: {
+            query?: {
+                trackingType?: "WATCHING" | "UP_TO_DATE" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "WISHLIST";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successfully retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VodProviderResponse"][];
                 };
             };
         };
@@ -1371,7 +1413,7 @@ export interface operations {
             };
         };
     };
-    getProviders: {
+    getProviders_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1386,7 +1428,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["MovieProviderResponse"][];
+                    "*/*": components["schemas"]["VodProviderResponse"][];
                 };
             };
         };

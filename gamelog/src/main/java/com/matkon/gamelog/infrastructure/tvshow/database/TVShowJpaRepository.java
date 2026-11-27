@@ -22,8 +22,11 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
     Optional<TVShowEntity> findById(@Param("id") Long id);
 
     @Query("SELECT new com.matkon.gamelog.infrastructure.tvshow.database.TrackingTypeCount(t.trackingType, COUNT(t)) " +
-            "FROM TVShowEntity t GROUP BY t.trackingType")
-    List<TrackingTypeCount> countByTrackingType();
+            "FROM TVShowEntity t " +
+            "WHERE (:provider = '' OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
+            "WHERE tp.id = t.id AND (p = :provider OR p LIKE CONCAT('%;', :provider)))) " +
+            "GROUP BY t.trackingType")
+    List<TrackingTypeCount> countByTrackingType(@Param("provider") String provider);
 
     Optional<TVShowEntity> findByTmdbId(Long tmdbId);
 
@@ -43,6 +46,8 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
             "WHERE (:search IS NULL OR " +
             "LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "LOWER(vp) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+            "AND (:provider = '' OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
+            "WHERE tp.id = t.id AND (p = :provider OR p LIKE CONCAT('%;', :provider)))) " +
             "AND (:trackingType IS NULL OR t.trackingType = :trackingType)",
 
             countQuery = "SELECT COUNT(DISTINCT t) FROM TVShowEntity t " +
@@ -50,9 +55,16 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
                     "WHERE (:search IS NULL OR " +
                     "LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
                     "LOWER(vp) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+                    "AND (:provider = '' OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
+                    "WHERE tp.id = t.id AND (p = :provider OR p LIKE CONCAT('%;', :provider)))) " +
                     "AND (:trackingType IS NULL OR t.trackingType = :trackingType)")
-    Page<TVShowEntity> findAllBySearchAndTrackingType(
+    Page<TVShowEntity> findTVShows(
             @Param("search") String search,
+            @Param("provider") String provider,
             @Param("trackingType") TrackingType trackingType,
             Pageable pageable);
+
+    @Query("SELECT vp, COUNT(t) FROM TVShowEntity t JOIN t.vodProviders vp " +
+            "WHERE (:trackingType IS NULL OR t.trackingType = :trackingType) GROUP BY vp")
+    List<Object[]> countTVShowsPerProvider(@Param("trackingType") TrackingType trackingType);
 }

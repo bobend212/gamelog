@@ -118,6 +118,41 @@ class TVShowControllerTest {
     }
 
     @Test
+    void getAllTVShowsTest_shouldFilterByProviderAndTrackingType() throws Exception {
+        saveShow(1399L, "Game of Thrones", TrackingType.WATCHING, "/hbo.jpg;HBO Max");
+        saveShow(66732L, "Stranger Things", TrackingType.COMPLETED, "/netflix.jpg;Netflix");
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("provider", "Netflix"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("provider", "Netflix").param("trackingType", "WATCHING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Breaking Bad"));
+    }
+
+    @Test
+    void getProvidersTest_shouldCountShowsPerProviderForTrackingType() throws Exception {
+        saveShow(1399L, "Game of Thrones", TrackingType.WATCHING, "/hbo.jpg;HBO Max");
+        saveShow(66732L, "Stranger Things", TrackingType.COMPLETED, "/netflix.jpg;Netflix");
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/providers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Netflix"))
+                .andExpect(jsonPath("$[0].logoPath").value("/netflix.jpg"))
+                .andExpect(jsonPath("$[0].count").value(2))
+                .andExpect(jsonPath("$[1].name").value("HBO Max"))
+                .andExpect(jsonPath("$[1].count").value(1));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/providers").param("trackingType", "COMPLETED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("Netflix"))
+                .andExpect(jsonPath("$[0].count").value(1));
+    }
+
+    @Test
     void getSingleTVShowTest() throws Exception {
         mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}", tvShowId))
                 .andExpect(status().isOk())
@@ -150,6 +185,18 @@ class TVShowControllerTest {
                 .andExpect(jsonPath("$.completed").value(0))
                 .andExpect(jsonPath("$.onHold").value(0))
                 .andExpect(jsonPath("$.dropped").value(0));
+    }
+
+    @Test
+    void getStatsTest_shouldCountOnlyShowsOnTheGivenProvider() throws Exception {
+        saveShow(1399L, "Game of Thrones", TrackingType.WATCHING, "/hbo.jpg;HBO Max");
+        saveShow(66732L, "Stranger Things", TrackingType.COMPLETED, "/netflix.jpg;Netflix");
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/stats").param("provider", "Netflix"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.watching").value(1))
+                .andExpect(jsonPath("$.completed").value(1));
     }
 
     @Test
@@ -343,6 +390,16 @@ class TVShowControllerTest {
                 .andExpect(jsonPath("$.vodProviders[0]").value("/max.jpg;Max"));
 
         wireMockServer.verify(1, WireMock.getRequestedFor(urlPathMatching("/tv/1399.*")));
+    }
+
+    private void saveShow(Long tmdbId, String name, TrackingType trackingType, String provider) {
+        TVShowEntity tvShow = new TVShowEntity();
+        tvShow.setTmdbId(tmdbId);
+        tvShow.setName(name);
+        tvShow.setTrackingType(trackingType);
+        tvShow.setUpdatedAt(UPDATED_AT);
+        tvShow.getVodProviders().add(provider);
+        tvShowJpaRepository.save(tvShow);
     }
 
     private void stubTmdbSearch(String query, String body) {

@@ -1,5 +1,7 @@
 package com.matkon.gamelog.api.tvshow;
 
+import com.matkon.gamelog.api.common.VodProviderResponse;
+import com.matkon.gamelog.domain.common.model.VodProvider;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
 import com.matkon.gamelog.domain.tvshow.model.TVShowStats;
@@ -32,6 +34,8 @@ public interface TVShowApiMapper {
     TVShowSearchResponse mapTVShowToTVShowSearchResponse(TVShow tvShow);
 
     TVShowStatsResponse mapTVShowStatsToTVShowStatsResponse(TVShowStats stats);
+
+    VodProviderResponse mapVodProviderToVodProviderResponse(VodProvider provider);
 
     default int getTotalWatched(TVShow tvShow) {
         int totalWatched = 0;

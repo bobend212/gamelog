@@ -3,13 +3,13 @@ package com.matkon.gamelog.domain.movie.service;
 import com.matkon.gamelog.common.exception.ItemAlreadyExistsException;
 import com.matkon.gamelog.common.exception.ItemNotFoundException;
 import com.matkon.gamelog.domain.common.model.PageResult;
+import com.matkon.gamelog.domain.common.model.VodProvider;
 import com.matkon.gamelog.domain.common.sync.FieldDifference;
 import com.matkon.gamelog.domain.common.sync.FieldSync;
 import com.matkon.gamelog.domain.common.sync.SyncResult;
 import com.matkon.gamelog.domain.common.sync.VodProvidersSync;
 import com.matkon.gamelog.domain.movie.model.Movie;
 import com.matkon.gamelog.domain.movie.model.MovieAvailability;
-import com.matkon.gamelog.domain.movie.model.MovieProvider;
 import com.matkon.gamelog.domain.movie.ports.in.DeleteMovieUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetMovieProvidersUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetMoviesUseCase;
@@ -30,8 +30,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.HashMap;
-import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -65,22 +63,8 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     }
 
     @Override
-    public List<MovieProvider> getProviders() {
-        Map<String, MovieProvider> providersByName = new HashMap<>();
-        moviePersistencePort.countMoviesPerProvider().forEach((provider, count) -> {
-            String[] parts = provider.split(";", 2);
-            MovieProvider counted = parts.length > 1
-                    ? new MovieProvider(parts[1], parts[0], count)
-                    : new MovieProvider(parts[0], null, count);
-            providersByName.merge(counted.name(), counted, (first, second) -> new MovieProvider(
-                    first.name(),
-                    first.logoPath() != null ? first.logoPath() : second.logoPath(),
-                    first.count() + second.count()));
-        });
-        return providersByName.values().stream()
-                .sorted(Comparator.comparingLong(MovieProvider::count).reversed()
-                        .thenComparing(MovieProvider::name))
-                .toList();
+    public List<VodProvider> getProviders() {
+        return VodProvider.fromCounts(moviePersistencePort.countMoviesPerProvider());
     }
 
     @Override

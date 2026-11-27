@@ -23,10 +23,23 @@ const ringsOfPower = aTVShow({
 });
 
 const severance = aTVShow({ id: 1900, name: "Severance", trackingType: "WISHLIST" });
+const theBear = aTVShow({
+  id: 1950,
+  name: "The Bear",
+  vodProviders: ["/apple-amazon.png;Apple TV Amazon Channel", "/disney.png;Disney Plus"],
+});
+
+const providers = [
+  { name: "Polsat Box Go", logoPath: "/polsat.png", count: 5 },
+  { name: "Amazon Prime Video", logoPath: "/prime.png", count: 1 },
+  { name: "Disney Plus", logoPath: "/disney.png", count: 1 },
+  { name: "Apple TV Amazon Channel", logoPath: "/apple-amazon.png", count: 1 },
+];
 
 function mockTVShows(shows: TVShowFixture[]) {
   let current = shows.map((show) => ({ ...show }));
   const listRequests: URLSearchParams[] = [];
+  const providerRequests: (string | null)[] = [];
   const requests: string[] = [];
   const deletes: number[] = [];
 
@@ -36,12 +49,31 @@ function mockTVShows(shows: TVShowFixture[]) {
   });
 
   server.use(
-    http.get("*/api/tv-shows/stats", () => HttpResponse.json(tvStats)),
+    http.get("*/api/tv-shows/stats", ({ request }) =>
+      HttpResponse.json(
+        new URL(request.url).searchParams.get("provider")
+          ? { ...tvStats, total: 1, watching: 1 }
+          : tvStats,
+      ),
+    ),
     http.get("*/api/tv-shows", ({ request }) => {
       const params = new URL(request.url).searchParams;
       listRequests.push(params);
       const type = params.get("trackingType");
-      return HttpResponse.json(aTVPage(current.filter((s) => !type || s.trackingType === type)));
+      const provider = params.get("provider") ?? "";
+      return HttpResponse.json(
+        aTVPage(
+          current.filter(
+            (s) =>
+              (!type || s.trackingType === type) &&
+              (!provider || s.vodProviders.some((p) => p.endsWith(`;${provider}`))),
+          ),
+        ),
+      );
+    }),
+    http.get("*/api/tv-shows/providers", ({ request }) => {
+      providerRequests.push(new URL(request.url).searchParams.get("trackingType"));
+      return HttpResponse.json(providers);
     }),
     http.get<{ id: string }>("*/api/tv-shows/:id", ({ params }) =>
       HttpResponse.json(current.find((s) => s.id === Number(params.id))),
@@ -78,7 +110,7 @@ function mockTVShows(shows: TVShowFixture[]) {
       return new HttpResponse(null, { status: 204 });
     }),
   );
-  return { listRequests, requests, deletes };
+  return { listRequests, providerRequests, requests, deletes };
 }
 
 describe("TV shows library", () => {
@@ -99,6 +131,45 @@ describe("TV shows library", () => {
     expect(screen.getByRole("link", { name: /Severance/ })).toBeInTheDocument();
     expect(api.listRequests.at(-1)?.get("trackingType")).toBe("WISHLIST");
     expect(router.state.location.pathname).toBe("/tv-shows/library");
+  });
+
+  it("shows where to watch on cards and filters by streaming service within a status", async () => {
+    const api = mockTVShows([ringsOfPower, severance, theBear]);
+    const { router } = renderApp("/tv-shows/library?type=WATCHING");
+
+    const card = await screen.findByRole("link", { name: /The Bear/ });
+    expect(within(card).getByText("On Disney Plus, Apple TV Amazon Channel")).toBeInTheDocument();
+
+    const services = screen.getByRole("group", { name: "Where to watch" });
+    await waitFor(() =>
+      expect(
+        within(services)
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual(["All", "Disney+1", "Prime Video1"]),
+    );
+    expect(screen.getByRole("combobox", { name: "More services" })).toBeInTheDocument();
+    expect(api.providerRequests).toContain("WATCHING");
+
+    expect(screen.getByRole("button", { name: /^Watching/ })).toHaveTextContent("Watching28");
+    await userEvent.click(within(services).getByRole("button", { name: /^Prime Video/ }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: /The Bear/ })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("link", { name: /The Rings of Power/ })).toBeInTheDocument();
+    expect(screen.getByText("1 show on Amazon Prime Video in Watching")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^Watching/ })).toHaveTextContent("Watching1"),
+    );
+    const statuses = screen.getByRole("group", { name: "Filter by status" });
+    expect(within(statuses).getByRole("button", { name: /^All/ })).toHaveTextContent("All1");
+    expect(api.listRequests.at(-1)?.get("provider")).toBe("Amazon Prime Video");
+    expect(api.listRequests.at(-1)?.get("trackingType")).toBe("WATCHING");
+    expect(router.state.location.search).toEqual({
+      type: "WATCHING",
+      provider: "Amazon Prime Video",
+    });
   });
 });
 

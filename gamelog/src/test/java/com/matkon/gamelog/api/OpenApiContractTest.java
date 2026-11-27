@@ -69,9 +69,9 @@ class OpenApiContractTest {
                 .andExpect(jsonPath(SCHEMAS + "MovieResponse.properties.runtime.nullable").doesNotExist())
                 .andExpect(jsonPath(SCHEMAS + "MovieSearchResponse.required", hasItems("tmdbId", "title", "libraryId")))
                 .andExpect(jsonPath(SCHEMAS + "MovieSearchResponse.properties.libraryId.nullable").value(true))
-                .andExpect(jsonPath(SCHEMAS + "MovieProviderResponse.required",
+                .andExpect(jsonPath(SCHEMAS + "VodProviderResponse.required",
                         containsInAnyOrder("name", "logoPath", "count")))
-                .andExpect(jsonPath(SCHEMAS + "MovieProviderResponse.properties.logoPath.nullable").value(true));
+                .andExpect(jsonPath(SCHEMAS + "VodProviderResponse.properties.logoPath.nullable").value(true));
     }
 
     @Test

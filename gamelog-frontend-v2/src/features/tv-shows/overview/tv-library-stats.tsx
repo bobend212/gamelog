@@ -8,7 +8,7 @@ import { trackingTypes } from "../tracking";
 import type { TrackingType } from "../types";
 
 export function TVLibraryStats() {
-  const { data, isPending, isError, refetch } = useQuery(tvStatsQuery);
+  const { data, isPending, isError, refetch } = useQuery(tvStatsQuery());
 
   return (
     <section aria-labelledby="tv-library-stats" className="flex flex-col gap-3">

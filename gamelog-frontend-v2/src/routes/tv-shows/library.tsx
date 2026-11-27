@@ -7,18 +7,21 @@ import { LoadError } from "@/components/load-error";
 import { SearchBox } from "@/components/search-box";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ProviderFilter } from "@/components/vod-providers";
 import { useOpenAdd } from "@/features/add/add-dialog";
-import { tvLibraryQuery, tvStatsQuery } from "@/features/tv-shows/queries";
+import { tvLibraryQuery, tvProvidersQuery, tvStatsQuery } from "@/features/tv-shows/queries";
 import { isTrackingType, trackingMeta, trackingTypes } from "@/features/tv-shows/tracking";
 import { TVCard } from "@/features/tv-shows/tv-card";
 import type { TrackingType } from "@/features/tv-shows/types";
 
-type TVLibrarySearch = { type?: TrackingType; q?: string };
+type TVLibrarySearch = { type?: TrackingType; q?: string; provider?: string };
 
 export const Route = createFileRoute("/tv-shows/library")({
   validateSearch: (search: Record<string, unknown>): TVLibrarySearch => ({
     type: isTrackingType(search.type) ? search.type : undefined,
     q: typeof search.q === "string" && search.q !== "" ? search.q : undefined,
+    provider:
+      typeof search.provider === "string" && search.provider !== "" ? search.provider : undefined,
   }),
   component: TVLibraryPage,
 });
@@ -29,9 +32,14 @@ function TVLibraryPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const openAdd = useOpenAdd();
-  const filters = { type: search.type ?? ("ALL" as const), q: search.q ?? "" };
+  const filters = {
+    type: search.type ?? ("ALL" as const),
+    q: search.q ?? "",
+    provider: search.provider ?? "",
+  };
   const library = useInfiniteQuery(tvLibraryQuery(filters));
-  const stats = useQuery(tvStatsQuery);
+  const stats = useQuery(tvStatsQuery(filters.provider));
+  const providers = useQuery(tvProvidersQuery(filters.type));
   const shows = library.data?.pages.flatMap((page) => page.content) ?? [];
   const total = library.data?.pages[0]?.totalElements ?? 0;
   const scope = filters.type === "ALL" ? "your TV shows" : trackingMeta[filters.type].label;
@@ -67,6 +75,11 @@ function TVLibraryPage() {
             })),
           ]}
         />
+        <ProviderFilter
+          providers={providers.data ?? []}
+          value={filters.provider}
+          onChange={(provider) => setSearch({ provider })}
+        />
         <div className="flex">
           <SearchBox
             label="Search your TV shows"
@@ -90,11 +103,11 @@ function TVLibraryPage() {
       ) : shows.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-14 text-center">
           <p className="text-lg font-semibold">No TV shows match</p>
-          <p className="text-sm text-muted-foreground">Try another title or status.</p>
+          <p className="text-sm text-muted-foreground">Try another title, status or service.</p>
           <Button
             variant="outline"
             size="lg"
-            onClick={() => setSearch({ type: undefined, q: undefined })}
+            onClick={() => setSearch({ type: undefined, q: undefined, provider: undefined })}
           >
             Clear filters
           </Button>
@@ -104,7 +117,9 @@ function TVLibraryPage() {
           <p aria-live="polite" className="-mt-3 text-[13px] text-muted-foreground">
             {filters.q
               ? `${total} ${total === 1 ? "show matches" : "shows match"} "${filters.q}"`
-              : `Showing ${shows.length} of ${total} in ${scope}`}
+              : filters.provider
+                ? `${total} ${total === 1 ? "show" : "shows"} on ${filters.provider}${filters.type === "ALL" ? "" : ` in ${scope}`}`
+                : `Showing ${shows.length} of ${total} in ${scope}`}
           </p>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] sm:gap-x-5">
             {shows.map((show) => (

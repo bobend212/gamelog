@@ -1,25 +1,17 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { FilterChips } from "@/components/filter-chips";
 import { Page, PageHeader } from "@/components/layout/page";
 import { LoadError } from "@/components/load-error";
 import { SearchBox } from "@/components/search-box";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ProviderFilter } from "@/components/vod-providers";
 import { useOpenAdd } from "@/features/add/add-dialog";
 import { ComingSoon } from "@/features/movies/coming-soon";
 import { MovieCard } from "@/features/movies/movie-card";
 import { MovieSyncDialog } from "@/features/movies/movie-sync-dialog";
 import { movieProvidersQuery, watchlistQuery } from "@/features/movies/queries";
-import { tmdbImage } from "@/lib/tmdb";
 
 type WatchlistSearch = { provider?: string; q?: string };
 
@@ -35,8 +27,6 @@ export const Route = createFileRoute("/movies/")({
 });
 
 const placeholders = Array.from({ length: 12 }, (_, i) => `placeholder-${i}`);
-const ALL = "ALL";
-const TOP_PROVIDERS = 5;
 
 function WatchlistPage() {
   const search = Route.useSearch();
@@ -48,11 +38,6 @@ function WatchlistPage() {
   const movies = watchlist.data?.pages.flatMap((page) => page.content) ?? [];
   const total = watchlist.data?.pages[0]?.totalElements ?? 0;
   const filtered = filters.provider !== "" || filters.q !== "";
-  const allProviders = providers.data ?? [];
-  const chipProviders = allProviders.filter(
-    (provider, i) => i < TOP_PROVIDERS || provider.name === filters.provider,
-  );
-  const moreProviders = allProviders.filter((provider) => !chipProviders.includes(provider));
 
   const setSearch = (patch: WatchlistSearch) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
@@ -74,47 +59,11 @@ function WatchlistPage() {
       />
 
       <div className="flex flex-col gap-4">
-        <div className="flex min-w-0 items-start gap-2">
-          <FilterChips
-            label="Where to watch"
-            value={filters.provider || ALL}
-            onChange={(provider) =>
-              setSearch({ provider: provider === ALL ? undefined : provider })
-            }
-            options={[
-              { value: ALL, label: "All" },
-              ...chipProviders.map((provider) => ({
-                value: provider.name,
-                label: provider.name,
-                count: provider.count,
-                icon: provider.logoPath ? (
-                  <img
-                    src={tmdbImage(provider.logoPath, "w92")}
-                    alt=""
-                    className="-ml-1.5 size-6 rounded-full"
-                  />
-                ) : undefined,
-              })),
-            ]}
-          />
-          {moreProviders.length > 0 && (
-            <Select value="" onValueChange={(provider) => setSearch({ provider })}>
-              <SelectTrigger
-                aria-label="More services"
-                className="h-10! shrink-0 rounded-full px-3.5 text-[13.5px] font-semibold text-muted-foreground"
-              >
-                <SelectValue placeholder="More" />
-              </SelectTrigger>
-              <SelectContent>
-                {moreProviders.map((provider) => (
-                  <SelectItem key={provider.name} value={provider.name}>
-                    {provider.name} · {provider.count}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
+        <ProviderFilter
+          providers={providers.data ?? []}
+          value={filters.provider}
+          onChange={(provider) => setSearch({ provider })}
+        />
         <div className="flex">
           <SearchBox
             label="Search your watchlist"

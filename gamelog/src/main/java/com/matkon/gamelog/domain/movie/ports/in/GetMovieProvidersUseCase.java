@@ -1,9 +1,9 @@
 package com.matkon.gamelog.domain.movie.ports.in;
 
-import com.matkon.gamelog.domain.movie.model.MovieProvider;
+import com.matkon.gamelog.domain.common.model.VodProvider;
 
 import java.util.List;
 
 public interface GetMovieProvidersUseCase {
-    List<MovieProvider> getProviders();
+    List<VodProvider> getProviders();
 }

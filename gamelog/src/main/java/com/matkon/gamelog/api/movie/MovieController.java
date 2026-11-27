@@ -1,6 +1,7 @@
 package com.matkon.gamelog.api.movie;
 
 import com.matkon.gamelog.api.common.PageResponse;
+import com.matkon.gamelog.api.common.VodProviderResponse;
 import com.matkon.gamelog.domain.movie.ports.in.DeleteMovieUseCase;
 import com.matkon.gamelog.domain.movie.model.MovieAvailability;
 import com.matkon.gamelog.domain.movie.ports.in.GetMovieProvidersUseCase;
@@ -57,9 +58,9 @@ public class MovieController {
     @GetMapping("/providers")
     @Operation(summary = "Count movies per streaming service")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved")
-    public ResponseEntity<List<MovieProviderResponse>> getProviders() {
+    public ResponseEntity<List<VodProviderResponse>> getProviders() {
         return ResponseEntity.ok(getMovieProvidersUseCase.getProviders().stream()
-                .map(movieApiMapper::mapMovieProviderToMovieProviderResponse)
+                .map(movieApiMapper::mapVodProviderToVodProviderResponse)
                 .toList());
     }
 
