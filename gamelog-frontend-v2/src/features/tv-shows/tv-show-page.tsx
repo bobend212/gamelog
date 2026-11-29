@@ -9,6 +9,7 @@ import { ProgressBar } from "@/components/progress-bar";
 import { RatingInput } from "@/components/rating-input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { localizedTitle, useContentLanguage } from "@/lib/content-language";
 import { formatDate } from "@/lib/format";
 import { tmdbImage } from "@/lib/tmdb";
 import { EpisodeList } from "./episode-list";
@@ -74,8 +75,10 @@ function ShowContent({ show }: { show: TVShow }) {
   const statusId = useId();
   const seasons = [...show.seasons].sort((a, b) => a.seasonNumber - b.seasonNumber);
   const summary = summarize(seasons);
+  const language = useContentLanguage();
+  const { title, subtitle } = localizedTitle(show.name, show.originalName, language);
   const { data: nextSeasonEpisodes } = useQuery({
-    ...seasonEpisodesQuery(show.id, summary.nextSeason ?? 0),
+    ...seasonEpisodesQuery(show.id, summary.nextSeason ?? 0, language),
     enabled: summary.nextSeason != null,
   });
   const nextTitle = nextSeasonEpisodes?.find((e) => e.episodeNumber === summary.nextNumber)?.name;
@@ -112,7 +115,10 @@ function ShowContent({ show }: { show: TVShow }) {
               </span>
             )}
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{show.name}</h1>
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{title}</h1>
+            {subtitle && <p className="mt-1 text-lg text-muted-foreground">{subtitle}</p>}
+          </div>
           <p className="text-sm text-muted-foreground">
             {[years, show.status, `${seasons.length || show.numberOfSeasons} seasons`]
               .filter(Boolean)

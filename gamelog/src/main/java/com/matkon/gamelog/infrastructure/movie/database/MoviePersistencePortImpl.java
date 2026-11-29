@@ -1,5 +1,6 @@
 package com.matkon.gamelog.infrastructure.movie.database;
 
+import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.common.model.PageResult;
 import com.matkon.gamelog.domain.common.model.VodProviderCount;
 import com.matkon.gamelog.domain.movie.model.Genre;
@@ -35,10 +36,10 @@ public class MoviePersistencePortImpl implements MoviePersistencePort {
 
     @Override
     public PageResult<Movie> findMovies(int page, int size, String search, Long provider, boolean subscribed, Long genre,
-                                    MovieAvailability availability) {
+                                    MovieAvailability availability, ContentLanguage language) {
         return PageResults.from(
                 movieJpaRepository.findMovies(PageRequest.of(page, size), search, provider, subscribed, genre,
-                        availability.name(), LocalDate.now()),
+                        availability.name(), language.name(), LocalDate.now()),
                 movieMapper::mapMovieEntityToMovie);
     }
 
@@ -59,7 +60,7 @@ public class MoviePersistencePortImpl implements MoviePersistencePort {
     @Override
     public List<GenreCount> countMoviesPerGenre(Long provider, boolean subscribed) {
         return movieJpaRepository.countMoviesPerGenre(provider, subscribed).stream()
-                .map(row -> new GenreCount((Long) row[0], (String) row[1], (Long) row[2]))
+                .map(row -> new GenreCount(new Genre((Long) row[0], (String) row[1], (String) row[2]), (Long) row[3]))
                 .toList();
     }
 
@@ -102,7 +103,7 @@ public class MoviePersistencePortImpl implements MoviePersistencePort {
                 .collect(Collectors.toMap(GenreEntity::getId, Function.identity()));
         Set<GenreEntity> managed = new HashSet<>();
         genres.forEach(genre -> managed.add(Optional.ofNullable(known.get(genre.id()))
-                .orElseGet(() -> genreJpaRepository.save(new GenreEntity(genre.id(), genre.name())))));
+                .orElseGet(() -> genreJpaRepository.save(new GenreEntity(genre.id(), genre.name(), genre.nameEn())))));
         return managed;
     }
 

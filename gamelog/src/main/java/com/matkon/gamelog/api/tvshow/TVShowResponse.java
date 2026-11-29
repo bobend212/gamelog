@@ -22,6 +22,7 @@ public class TVShowResponse {
     private Long id;
     private Long tmdbId;
     private String name;
+    private String originalName;
     private @Nullable LocalDate firstAirDate;
     private int numberOfEpisodes;
     private int numberOfSeasons;

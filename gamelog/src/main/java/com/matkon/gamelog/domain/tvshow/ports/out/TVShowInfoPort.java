@@ -1,5 +1,6 @@
 package com.matkon.gamelog.domain.tvshow.ports.out;
 
+import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.tvshow.model.Episode;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
 
@@ -15,5 +16,5 @@ public interface TVShowInfoPort {
 
     Map<Long, TVShow> getTVShowsDetails(Collection<Long> tmdbIds);
 
-    List<Episode> getSeasonEpisodes(Long tmdbId, int seasonNumber);
+    List<Episode> getSeasonEpisodes(Long tmdbId, int seasonNumber, ContentLanguage language);
 }

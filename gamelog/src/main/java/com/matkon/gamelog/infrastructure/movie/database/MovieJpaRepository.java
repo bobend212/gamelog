@@ -16,6 +16,17 @@ import java.util.Optional;
 @Repository
 public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
 
+    String AVAILABLE_DATE = "(CASE WHEN :language = 'PL'"
+            + " THEN COALESCE(m.digitalReleaseDatePl, m.digitalReleaseDate, m.releaseDatePl, m.releaseDate)"
+            + " ELSE COALESCE(m.digitalReleaseDate, m.releaseDate) END)";
+
+    String AVAILABILITY_FILTER = " AND (:availability = 'ALL'"
+            + " OR (:availability = 'RELEASED' AND " + AVAILABLE_DATE + " <= :today)"
+            + " OR (:availability = 'UPCOMING' AND (" + AVAILABLE_DATE + " IS NULL OR " + AVAILABLE_DATE + " > :today)))";
+
+    String AVAILABILITY_ORDER = " ORDER BY CASE WHEN :availability = 'UPCOMING' THEN " + AVAILABLE_DATE + " END ASC NULLS LAST, "
+            + AVAILABLE_DATE + " DESC NULLS LAST, m.createdAt DESC";
+
     @Query("SELECT m FROM MovieEntity m " +
             "LEFT JOIN FETCH m.genres " +
             "LEFT JOIN FETCH m.vodProviders " +
@@ -35,7 +46,8 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
                           LOWER(m.title) LIKE LOWER(CONCAT('%', :search, '%'))
                        OR LOWER(m.originalTitle) LIKE LOWER(CONCAT('%', :search, '%'))
                        OR EXISTS (SELECT 1 FROM MovieEntity mg JOIN mg.genres g
-                                  WHERE mg.id = m.id AND LOWER(g.name) LIKE LOWER(CONCAT('%', :search, '%')))
+                                  WHERE mg.id = m.id AND (LOWER(g.name) LIKE LOWER(CONCAT('%', :search, '%'))
+                                                       OR LOWER(g.nameEn) LIKE LOWER(CONCAT('%', :search, '%'))))
                        OR EXISTS (SELECT 1 FROM MovieEntity mv JOIN mv.vodProviders vp
                                   WHERE mv.id = m.id AND LOWER(vp.name) LIKE LOWER(CONCAT('%', :search, '%'))))
                       AND (:provider IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mp JOIN mp.vodProviders p
@@ -44,14 +56,7 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
                                   WHERE ms.id = m.id AND ps.subscribed = true))
                       AND (:genre IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mf JOIN mf.genres gf
                                   WHERE mf.id = m.id AND gf.id = :genre))
-                      AND (:availability = 'ALL'
-                       OR (:availability = 'RELEASED' AND m.releaseDate <= :today)
-                       OR (:availability = 'UPCOMING' AND (m.releaseDate IS NULL OR m.releaseDate > :today)))
-                    ORDER BY
-                        CASE WHEN :availability = 'UPCOMING' THEN m.releaseDate END ASC NULLS LAST,
-                        m.releaseDate DESC NULLS LAST,
-                        m.createdAt DESC
-                    """,
+                    """ + AVAILABILITY_FILTER + AVAILABILITY_ORDER,
             countQuery = """
                     SELECT COUNT(m)
                     FROM MovieEntity m
@@ -59,7 +64,8 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
                           LOWER(m.title) LIKE LOWER(CONCAT('%', :search, '%'))
                        OR LOWER(m.originalTitle) LIKE LOWER(CONCAT('%', :search, '%'))
                        OR EXISTS (SELECT 1 FROM MovieEntity mg JOIN mg.genres g
-                                  WHERE mg.id = m.id AND LOWER(g.name) LIKE LOWER(CONCAT('%', :search, '%')))
+                                  WHERE mg.id = m.id AND (LOWER(g.name) LIKE LOWER(CONCAT('%', :search, '%'))
+                                                       OR LOWER(g.nameEn) LIKE LOWER(CONCAT('%', :search, '%'))))
                        OR EXISTS (SELECT 1 FROM MovieEntity mv JOIN mv.vodProviders vp
                                   WHERE mv.id = m.id AND LOWER(vp.name) LIKE LOWER(CONCAT('%', :search, '%'))))
                       AND (:provider IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mp JOIN mp.vodProviders p
@@ -68,10 +74,7 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
                                   WHERE ms.id = m.id AND ps.subscribed = true))
                       AND (:genre IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mf JOIN mf.genres gf
                                   WHERE mf.id = m.id AND gf.id = :genre))
-                      AND (:availability = 'ALL'
-                       OR (:availability = 'RELEASED' AND m.releaseDate <= :today)
-                       OR (:availability = 'UPCOMING' AND (m.releaseDate IS NULL OR m.releaseDate > :today)))
-                    """
+                    """ + AVAILABILITY_FILTER
     )
     Page<MovieEntity> findMovies(Pageable pageable,
                                  @Param("search") String search,
@@ -79,6 +82,7 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
                                  @Param("subscribed") boolean subscribed,
                                  @Param("genre") Long genre,
                                  @Param("availability") String availability,
+                                 @Param("language") String language,
                                  @Param("today") LocalDate today);
 
     List<MovieEntity> findByTmdbIdIn(Collection<Long> tmdbIds);
@@ -94,13 +98,13 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
     List<Object[]> countMoviesPerProvider(@Param("genre") Long genre);
 
     @Query("""
-            SELECT g.id, g.name, COUNT(m)
+            SELECT g.id, g.name, g.nameEn, COUNT(m)
             FROM MovieEntity m JOIN m.genres g
             WHERE (:provider IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mp JOIN mp.vodProviders p
                                                 WHERE mp.id = m.id AND p.id = :provider))
               AND (:subscribed = false OR EXISTS (SELECT 1 FROM MovieEntity ms JOIN ms.vodProviders ps
                                                   WHERE ms.id = m.id AND ps.subscribed = true))
-            GROUP BY g.id, g.name
+            GROUP BY g.id, g.name, g.nameEn
             ORDER BY COUNT(m) DESC, g.name
             """)
     List<Object[]> countMoviesPerGenre(@Param("provider") Long provider, @Param("subscribed") boolean subscribed);

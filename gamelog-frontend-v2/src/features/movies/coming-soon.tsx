@@ -2,13 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { LoadError } from "@/components/load-error";
+import { type ContentLanguage, localizedTitle, useContentLanguage } from "@/lib/content-language";
 import { countdown, daysBetween, formatDate, todayIso } from "@/lib/format";
-import { MoviePoster, originalTitleOf } from "./movie-poster";
+import { MoviePoster } from "./movie-poster";
 import { upcomingMoviesQuery } from "./queries";
 import type { MovieListItem } from "./types";
 
 export function ComingSoon({ q, genre }: { q: string; genre?: number }) {
-  const { data, isError, refetch } = useQuery(upcomingMoviesQuery(q, genre));
+  const language = useContentLanguage();
+  const { data, isError, refetch } = useQuery(upcomingMoviesQuery(q, language, genre));
   const today = todayIso();
 
   if (isError) return <LoadError onRetry={() => refetch()} />;
@@ -22,7 +24,7 @@ export function ComingSoon({ q, genre }: { q: string; genre?: number }) {
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {data.content.map((movie) => (
           <li key={movie.id}>
-            <UpcomingCard movie={movie} today={today} />
+            <UpcomingCard movie={movie} today={today} language={language} />
           </li>
         ))}
       </ul>
@@ -30,9 +32,17 @@ export function ComingSoon({ q, genre }: { q: string; genre?: number }) {
   );
 }
 
-function UpcomingCard({ movie, today }: { movie: MovieListItem; today: string }) {
-  const original = originalTitleOf(movie);
-  const days = movie.releaseDate ? daysBetween(today, movie.releaseDate) : null;
+function UpcomingCard({
+  movie,
+  today,
+  language,
+}: {
+  movie: MovieListItem;
+  today: string;
+  language: ContentLanguage;
+}) {
+  const { title, subtitle } = localizedTitle(movie.title, movie.originalTitle, language);
+  const days = movie.availableDate ? daysBetween(today, movie.availableDate) : null;
 
   return (
     <Link
@@ -42,12 +52,12 @@ function UpcomingCard({ movie, today }: { movie: MovieListItem; today: string })
     >
       <MoviePoster path={movie.poster} size="w92" className="w-14 shrink-0 rounded-md" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-[14.5px] font-semibold">{movie.title}</span>
-        {original && (
-          <span className="truncate text-[12.5px] text-muted-foreground">{original}</span>
+        <span className="truncate text-[14.5px] font-semibold">{title}</span>
+        {subtitle && (
+          <span className="truncate text-[12.5px] text-muted-foreground">{subtitle}</span>
         )}
         <span className="text-[13px] text-muted-foreground">
-          {movie.releaseDate ? formatDate(movie.releaseDate) : "Date TBA"}
+          {movie.availableDate ? formatDate(movie.availableDate) : "Date TBA"}
         </span>
       </span>
       {days != null && (

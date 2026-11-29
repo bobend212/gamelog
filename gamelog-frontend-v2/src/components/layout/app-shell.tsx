@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { AddProvider, useOpenAdd } from "@/features/add/add-dialog";
 import { Brand } from "./brand";
+import { LanguageToggle } from "./language-toggle";
 import { Kbd, modKey, SidebarFooter } from "./sidebar-footer";
 
 type SubPage = { to: LinkProps["to"]; label: string; exact: boolean };
@@ -87,14 +88,17 @@ function Shell() {
 
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-sidebar-border bg-background/90 px-3 backdrop-blur md:hidden">
         <Brand />
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          aria-label="Search and add"
-          onClick={() => openAdd()}
-        >
-          <Search aria-hidden />
-        </Button>
+        <div className="flex items-center gap-1">
+          <LanguageToggle compact />
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            aria-label="Search and add"
+            onClick={() => openAdd()}
+          >
+            <Search aria-hidden />
+          </Button>
+        </div>
       </header>
 
       <main className="min-w-0 flex-1 pb-24 md:pb-0">

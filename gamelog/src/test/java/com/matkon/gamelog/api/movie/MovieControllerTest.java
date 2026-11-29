@@ -42,6 +42,7 @@ import static com.matkon.gamelog.IntegrationTestHelper.wireMockServer;
 import static com.matkon.gamelog.IntegrationTestHelper.wiremockProperties;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -53,6 +54,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @IntegrationTest
 class MovieControllerTest {
+
+    private static final String SAVE_DETAILS = "watch/providers,release_dates,translations";
 
     public static final OffsetDateTime MOCK_DATE = OffsetDateTime.of(2023, 2, 9, 10, 10, 10, 0, ZoneOffset.ofHours(1));
 
@@ -124,7 +127,7 @@ class MovieControllerTest {
     @Test
     void getSingleMovieTest() throws Exception {
         wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
-                .withQueryParam("append_to_response", equalTo("release_dates"))
+                .withQueryParam("append_to_response", equalTo("translations"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBodyFile("wiremock/tmdb_get_movie_details.json")));
@@ -140,6 +143,43 @@ class MovieControllerTest {
 
         JSONAssert.assertEquals(expectedResponse, actualResponse, JSONCompareMode.LENIENT);
         wireMockServer.verify(1, WireMock.getRequestedFor(urlPathMatching("/movie/.*")));
+    }
+
+    @Test
+    void getSingleMovieTest_shouldReturnEnglishOverviewAndGenresInOriginalLanguage() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
+                .withQueryParam("append_to_response", equalTo("translations"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile("wiremock/tmdb_get_movie_details.json")));
+        MovieEntity movie = findByTitle("Bugonia").orElseThrow();
+
+        mockMvc.perform(get(MOVIES_API_URL + "/{movieId}", movie.getId()).param("language", "ORIGINAL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.overview").value(startsWith("A gothic tale of obsession")))
+                .andExpect(jsonPath("$.genres", containsInAnyOrder("Science Fiction", "Mystery")));
+
+        mockMvc.perform(get(MOVIES_API_URL + "/{movieId}", movie.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.overview").value(startsWith("Niemcy, XIX wiek.")))
+                .andExpect(jsonPath("$.genres", containsInAnyOrder("Sci-Fi", "Tajemnica")));
+    }
+
+    @Test
+    void getSingleMovieTest_shouldFallBackToEnglishOverviewWithoutPolishOne() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"runtime": 100, "translations": {"translations": [
+                                  {"iso_639_1": "pl", "iso_3166_1": "PL", "data": {"title": "", "overview": ""}},
+                                  {"iso_639_1": "en", "iso_3166_1": "US", "data": {"title": "No Mercy", "overview": "English only."}}]}}
+                                """)));
+        MovieEntity movie = findByTitle("Wiedźmin").orElseThrow();
+
+        mockMvc.perform(get(MOVIES_API_URL + "/{movieId}", movie.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.overview").value("English only."));
     }
 
     @Test
@@ -180,7 +220,7 @@ class MovieControllerTest {
         Long tmdbId = 5001L;
 
         wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
-                .withQueryParam("append_to_response", equalTo("watch/providers"))
+                .withQueryParam("append_to_response", equalTo(SAVE_DETAILS))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBodyFile("wiremock/tmdb_get_movie_save_response.json")));
@@ -195,6 +235,24 @@ class MovieControllerTest {
         JSONAssert.assertEquals(expectedResponse, actualResponse, JSONCompareMode.LENIENT);
         wireMockServer.verify(1, WireMock.getRequestedFor(urlPathMatching("/movie/.*")));
         assertEquals("/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg", vodProviderJpaRepository.findById(8L).orElseThrow().getLogoPath());
+    }
+
+    @Test
+    void saveMovieTest_shouldUseEnglishTitleWithoutPolishTranslation() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
+                .withQueryParam("append_to_response", equalTo(SAVE_DETAILS))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id": 5004, "title": "용서는 없다", "original_title": "용서는 없다",
+                                 "translations": {"translations": [
+                                   {"iso_639_1": "en", "iso_3166_1": "US", "data": {"title": "No Mercy"}}]}}
+                                """)));
+
+        mockMvc.perform(post(MOVIES_API_URL + "/{tmdbId}", 5004L))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value("No Mercy"))
+                .andExpect(jsonPath("$.originalTitle").value("용서는 없다"));
     }
 
     @Test
@@ -290,6 +348,36 @@ class MovieControllerTest {
     }
 
     @Test
+    void getMoviesTest_shouldUseTheDigitalReleaseOfTheChosenLanguage() throws Exception {
+        LocalDate today = LocalDate.now();
+        MovieEntity digitalLaterInPoland = createMovie(10L, "Konklawe", "Conclave", today.minusDays(60),
+                "Released", null, Set.of(), Set.of());
+        digitalLaterInPoland.setDigitalReleaseDate(today.minusDays(10));
+        digitalLaterInPoland.setDigitalReleaseDatePl(today.plusDays(30));
+        MovieEntity cinemaLaterInPoland = createMovie(11L, "Nowość", "Novelty", today.minusDays(5),
+                "Released", null, Set.of(), Set.of());
+        cinemaLaterInPoland.setReleaseDatePl(today.plusDays(10));
+        movieJpaRepository.saveAll(List.of(digitalLaterInPoland, cinemaLaterInPoland));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("availability", "UPCOMING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title", contains("Nowość", "Konklawe")))
+                .andExpect(jsonPath("$.content[0].availableDate").value(today.plusDays(10).toString()))
+                .andExpect(jsonPath("$.content[1].availableDate").value(today.plusDays(30).toString()));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("availability", "UPCOMING").param("language", "ORIGINAL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("availability", "RELEASED").param("language", "ORIGINAL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].title").value("Nowość"))
+                .andExpect(jsonPath("$.content[0].availableDate").value(today.minusDays(5).toString()))
+                .andExpect(jsonPath("$.content[1].title").value("Konklawe"))
+                .andExpect(jsonPath("$.content[1].availableDate").value(today.minusDays(10).toString()));
+    }
+
+    @Test
     void getMovieProvidersTest_shouldCountMoviesPerProviderName() throws Exception {
         movieJpaRepository.save(createMovie(5L, "Diuna", "Dune", LocalDate.of(2021, 9, 15), "Released",
                 "/dune.jpg", Set.of("Sci-Fi"), Set.of(8L, 1899L)));
@@ -331,6 +419,19 @@ class MovieControllerTest {
     }
 
     @Test
+    void getMovieGenresTest_shouldNameGenresInEnglishInOriginalLanguage() throws Exception {
+        mockMvc.perform(get(MOVIES_API_URL + "/genres").param("language", "ORIGINAL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name", containsInAnyOrder(
+                        "Horror", "Fantasy", "Thriller", "Science Fiction", "Mystery", "Action")));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("search", "mystery").param("language", "ORIGINAL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title", contains("Bugonia")))
+                .andExpect(jsonPath("$.content[0].genres", containsInAnyOrder("Science Fiction", "Mystery")));
+    }
+
+    @Test
     void getMoviesTest_shouldFilterByAnyOfTheSubscribedServices() throws Exception {
         subscribeOnly(vodProviderJpaRepository, 119L, 337L);
 
@@ -366,7 +467,7 @@ class MovieControllerTest {
     @Test
     void saveMovieTest_shouldLinkGenresByTmdbIdAndAddUnknownOnes() throws Exception {
         wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
-                .withQueryParam("append_to_response", equalTo("watch/providers"))
+                .withQueryParam("append_to_response", equalTo(SAVE_DETAILS))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBody("""
@@ -385,7 +486,7 @@ class MovieControllerTest {
     @Test
     void saveMovieTest_shouldAddAnUnknownProviderToTheDictionary() throws Exception {
         wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
-                .withQueryParam("append_to_response", equalTo("watch/providers"))
+                .withQueryParam("append_to_response", equalTo(SAVE_DETAILS))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBody("""
@@ -405,7 +506,7 @@ class MovieControllerTest {
     @Test
     void syncSingleMovieTest_shouldRefreshGenres() throws Exception {
         wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
-                .withQueryParam("append_to_response", equalTo("watch/providers"))
+                .withQueryParam("append_to_response", equalTo(SAVE_DETAILS))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBodyFile("wiremock/tmdb_get_movie_save_response.json")));

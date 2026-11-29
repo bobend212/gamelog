@@ -91,6 +91,7 @@ function mockTVShows(
   const providerRequests: (string | null)[] = [];
   const requests: string[] = [];
   const deletes: number[] = [];
+  const episodeLanguages: (string | null)[] = [];
 
   const markAll = (show: TVShowFixture): TVShowFixture => ({
     ...show,
@@ -139,7 +140,10 @@ function mockTVShows(
     }),
     http.get<{ id: string; season: string }>(
       "*/api/tv-shows/:id/seasons/:season/episodes",
-      ({ params }) => HttpResponse.json(episodes[`${params.id}-${params.season}`] ?? []),
+      ({ params, request }) => {
+        episodeLanguages.push(new URL(request.url).searchParams.get("language"));
+        return HttpResponse.json(episodes[`${params.id}-${params.season}`] ?? []);
+      },
     ),
     http.get<{ id: string }>("*/api/tv-shows/:id", ({ params }) =>
       HttpResponse.json(current.find((s) => s.id === Number(params.id))),
@@ -176,7 +180,7 @@ function mockTVShows(
       return new HttpResponse(null, { status: 204 });
     }),
   );
-  return { listRequests, providerRequests, requests, deletes };
+  return { listRequests, providerRequests, requests, deletes, episodeLanguages };
 }
 
 describe("TV shows library", () => {
@@ -351,6 +355,26 @@ describe("TV show page", () => {
     expect(screen.getByRole("button", { name: "Not aired yet" })).toBeDisabled();
 
     await waitFor(() => expect(api.requests).toEqual(["watched 21 5"]));
+  });
+
+  it("shows the original name and English episodes in the original language", async () => {
+    const show = { ...tulsaKing, name: "Król Tulsy", originalName: "Tulsa King" };
+    const api = mockTVShows([show], [], { "1870-1": tulsaKingEpisodes });
+    renderApp("/tv-shows/library/1870");
+
+    expect(
+      await screen.findByRole("heading", { name: "Król Tulsy", level: 1 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Tulsa King")).toBeInTheDocument();
+    await userEvent.click(
+      within(screen.getByRole("complementary")).getByRole("button", { name: "Original" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Tulsa King", level: 1 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Król Tulsy")).toBeInTheDocument();
+    await waitFor(() => expect(api.episodeLanguages).toEqual(["PL", "ORIGINAL"]));
   });
 
   it("marks every episode watched when the status changes to Completed", async () => {

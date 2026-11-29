@@ -18,6 +18,7 @@ public class MovieListResponse {
     private String title;
     private @Nullable String originalTitle;
     private @Nullable LocalDate releaseDate;
+    private @Nullable LocalDate availableDate;
     private @Nullable String status;
     private @Nullable String poster;
     private Set<String> genres;

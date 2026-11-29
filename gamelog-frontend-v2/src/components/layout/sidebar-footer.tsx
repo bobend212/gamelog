@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LanguageToggle } from "./language-toggle";
 
 export const modKey = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘" : "Ctrl";
 
@@ -18,6 +19,18 @@ const shortcuts = [
 export function SidebarFooter() {
   return (
     <div className="mt-auto flex flex-col gap-4">
+      <section aria-labelledby="language-title" className="flex flex-col gap-2 px-1">
+        <h2
+          id="language-title"
+          className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase"
+        >
+          Language
+        </h2>
+        <LanguageToggle />
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Movie and TV titles, overviews and release dates.
+        </p>
+      </section>
       <section aria-labelledby="shortcuts-title" className="flex flex-col gap-2 px-1">
         <h2
           id="shortcuts-title"

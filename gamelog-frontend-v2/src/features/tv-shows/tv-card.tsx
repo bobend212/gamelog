@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ProgressBar } from "@/components/progress-bar";
 import { ProviderLogos } from "@/components/vod-providers";
+import { localizedTitle, useContentLanguage } from "@/lib/content-language";
 import { nextEpisodeLine } from "./tmdb";
 import { trackingMeta } from "./tracking";
 import { TVPoster } from "./tv-poster";
@@ -10,6 +11,7 @@ import type { TVShowListItem } from "./types";
 export function TVCard({ show }: { show: TVShowListItem }) {
   const meta = trackingMeta[show.trackingType];
   const tracksEpisodes = show.trackingType !== "WISHLIST" && show.numberOfEpisodes > 0;
+  const { title, subtitle } = localizedTitle(show.name, show.originalName, useContentLanguage());
 
   return (
     <Link
@@ -26,7 +28,12 @@ export function TVCard({ show }: { show: TVShowListItem }) {
         <ProviderLogos providers={show.vodProviders} />
       </span>
       <span className="flex min-w-0 flex-col gap-1.5">
-        <span className="line-clamp-2 text-[14.5px] leading-snug font-semibold">{show.name}</span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="line-clamp-2 text-[14.5px] leading-snug font-semibold">{title}</span>
+          {subtitle && (
+            <span className="truncate text-[12.5px] text-muted-foreground">{subtitle}</span>
+          )}
+        </span>
         {tracksEpisodes ? (
           <>
             <span className="flex items-center justify-between gap-2 text-[12.5px] text-muted-foreground">

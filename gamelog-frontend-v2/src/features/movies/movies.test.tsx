@@ -20,6 +20,8 @@ const dune = aMovie({
   title: "Diuna: Część druga",
   originalTitle: "Dune: Part Two",
   releaseDate: "2024-02-27",
+  releaseDatePl: "2024-02-29",
+  digitalReleaseDate: "2024-04-16",
   runtime: 167,
   genres: ["Sci-Fi", "Przygodowy"],
   vodProviders: [hboMax, netflix],
@@ -106,9 +108,13 @@ function mockMovies(movies: MovieFixture[] = [dune, shrek, doomsday], subscribed
         ),
       );
     }),
-    http.get<{ id: string }>("*/api/movies/:id", ({ params }) =>
-      HttpResponse.json(movies.find((m) => m.id === Number(params.id))),
-    ),
+    http.get<{ id: string }>("*/api/movies/:id", ({ params, request }) => {
+      const movie = movies.find((m) => m.id === Number(params.id));
+      const original = new URL(request.url).searchParams.get("language") === "ORIGINAL";
+      return HttpResponse.json(
+        movie && original ? { ...movie, overview: "Paul Atreides unites with the Fremen." } : movie,
+      );
+    }),
     http.patch<{ id: string }>("*/api/sync/movies/:id", ({ params }) => {
       requests.push(`sync ${params.id}`);
       return HttpResponse.json({
@@ -156,6 +162,28 @@ describe("movies watchlist", () => {
       "RELEASED",
       "UPCOMING",
     ]);
+    expect(api.listRequests.map((p) => p.get("language"))).toEqual(["PL", "PL"]);
+  });
+
+  it("shows original titles and asks for world dates in the original language", async () => {
+    const api = mockMovies();
+    renderApp("/movies");
+
+    const card = await screen.findByRole("link", { name: /Diuna: Część druga/ });
+    expect(card).toHaveTextContent("Diuna: Część drugaDune: Part Two");
+    const sidebar = within(screen.getByRole("complementary"));
+    expect(sidebar.getByRole("button", { name: "Polish" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(sidebar.getByRole("button", { name: "Original" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: /Diuna: Część druga/ })).toHaveTextContent(
+        "Dune: Part TwoDiuna: Część druga",
+      ),
+    );
+    await waitFor(() =>
+      expect(api.listRequests.filter((p) => p.get("language") === "ORIGINAL")).toHaveLength(2),
+    );
+    expect(localStorage.getItem("content-language")).toBe("ORIGINAL");
   });
 
   it("filters by streaming service and hides the movies coming soon", async () => {
@@ -300,7 +328,8 @@ describe("movie page", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Dune: Part Two")).toBeInTheDocument();
     expect(screen.getByText("2024 · 2 h 47 min")).toBeInTheDocument();
-    expect(screen.getByText("27 Feb 2024")).toBeInTheDocument();
+    expect(screen.getByText("29 Feb 2024")).toBeInTheDocument();
+    expect(screen.getByText("16 Apr 2024 · Poland TBA")).toBeInTheDocument();
     const where = screen.getByRole("region", { name: "Where to watch" });
     expect(
       within(where)
@@ -326,8 +355,26 @@ describe("movie page", () => {
     expect(
       await screen.findByRole("heading", { name: "Avengers: Doomsday", level: 1 }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/\(in 19 days\)$/)).toBeInTheDocument();
+    expect(screen.getByText(/\(in 19 days\) · Poland TBA$/)).toBeInTheDocument();
     expect(screen.getByText("Not on any streaming service in Poland yet.")).toBeInTheDocument();
+  });
+
+  it("switches the title, overview and release dates to the original language", async () => {
+    mockMovies();
+    renderApp("/movies/1");
+
+    await screen.findByRole("heading", { name: "Diuna: Część druga", level: 1 });
+    await userEvent.click(
+      within(screen.getByRole("complementary")).getByRole("button", { name: "Original" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Dune: Part Two", level: 1 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Diuna: Część druga")).toBeInTheDocument();
+    expect(await screen.findByText("Paul Atreides unites with the Fremen.")).toBeInTheDocument();
+    expect(screen.getByText("27 Feb 2024")).toBeInTheDocument();
+    expect(screen.getByText("16 Apr 2024")).toBeInTheDocument();
   });
 
   it("removes a movie with undo and does not delete it", async () => {

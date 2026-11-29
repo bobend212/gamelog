@@ -2,6 +2,7 @@ package com.matkon.gamelog.domain.tvshow.service;
 
 import com.matkon.gamelog.common.exception.ItemAlreadyExistsException;
 import com.matkon.gamelog.common.exception.ItemNotFoundException;
+import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.common.model.PageResult;
 import com.matkon.gamelog.domain.common.model.VodProviderCount;
 import com.matkon.gamelog.domain.common.sync.FieldDifference;
@@ -54,6 +55,7 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
 
     private static final List<FieldSync<TVShow, ?>> SYNCED_FIELDS = List.of(
             new FieldSync<TVShow, String>("Name", TVShow::getName, TVShow::setName, Function.identity()),
+            new FieldSync<TVShow, String>("Original Name", TVShow::getOriginalName, TVShow::setOriginalName, Function.identity()),
             new FieldSync<TVShow, LocalDate>("First Air Date", TVShow::getFirstAirDate, TVShow::setFirstAirDate, String::valueOf),
             new FieldSync<TVShow, Integer>("No. of episodes", TVShow::getNumberOfEpisodes, TVShow::setNumberOfEpisodes, String::valueOf),
             new FieldSync<TVShow, Integer>("No. of seasons", TVShow::getNumberOfSeasons, TVShow::setNumberOfSeasons, String::valueOf),
@@ -109,11 +111,11 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     }
 
     @Override
-    @Cacheable(value = "tv_season_episodes", key = "#tvShowId + '-' + #seasonNumber")
-    public List<Episode> getSeasonEpisodes(Long tvShowId, int seasonNumber) {
+    @Cacheable(value = "tv_season_episodes", key = "#tvShowId + '-' + #seasonNumber + '-' + #language")
+    public List<Episode> getSeasonEpisodes(Long tvShowId, int seasonNumber, ContentLanguage language) {
         TVShow tvShow = tvShowPersistencePort.findById(tvShowId)
                 .orElseThrow(() -> tvShowNotFound(tvShowId));
-        return tvShowInfoPort.getSeasonEpisodes(tvShow.getTmdbId(), seasonNumber);
+        return tvShowInfoPort.getSeasonEpisodes(tvShow.getTmdbId(), seasonNumber, language);
     }
 
     @Override

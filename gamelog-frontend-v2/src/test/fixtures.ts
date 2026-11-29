@@ -98,6 +98,7 @@ export function aTVShow(
 ): TVShowFixture {
   return {
     tmdbId: overrides.id + 5000,
+    originalName: overrides.name,
     firstAirDate: "2022-09-01",
     numberOfEpisodes: 0,
     numberOfSeasons: 0,
@@ -143,7 +144,10 @@ export function aMovie(
     originalTitle: overrides.title,
     overview: null,
     releaseDate: "2024-01-01",
-    releaseDatePL: null,
+    releaseDatePl: null,
+    digitalReleaseDate: null,
+    digitalReleaseDatePl: null,
+    availableDate: overrides.releaseDate === undefined ? "2024-01-01" : overrides.releaseDate,
     runtime: 0,
     status: "Released",
     poster: null,

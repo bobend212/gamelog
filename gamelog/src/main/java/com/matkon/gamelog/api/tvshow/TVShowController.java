@@ -2,6 +2,7 @@ package com.matkon.gamelog.api.tvshow;
 
 import com.matkon.gamelog.api.common.PageResponse;
 import com.matkon.gamelog.api.common.VodProviderCountResponse;
+import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.in.DeleteTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSeasonEpisodesUseCase;
@@ -105,8 +106,9 @@ public class TVShowController {
             @ApiResponse(responseCode = "404", description = "Not Found - TV Show or season does not exist")
     })
     public ResponseEntity<List<EpisodeResponse>> getSeasonEpisodes(@PathVariable Long tvShowId,
-                                                                   @PathVariable int seasonNumber) {
-        return ResponseEntity.ok(getSeasonEpisodesUseCase.getSeasonEpisodes(tvShowId, seasonNumber).stream()
+                                                                   @PathVariable int seasonNumber,
+                                                                   @RequestParam(defaultValue = "PL") ContentLanguage language) {
+        return ResponseEntity.ok(getSeasonEpisodesUseCase.getSeasonEpisodes(tvShowId, seasonNumber, language).stream()
                 .map(tvShowApiMapper::mapEpisodeToEpisodeResponse)
                 .toList());
     }

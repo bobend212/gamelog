@@ -1,6 +1,7 @@
 package com.matkon.gamelog.infrastructure.integration.tmdb;
 
 import com.matkon.gamelog.common.exception.ItemNotFoundException;
+import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.common.model.VodProvider;
 import com.matkon.gamelog.domain.movie.model.Movie;
 import com.matkon.gamelog.domain.movie.ports.out.MovieInfoPort;
@@ -25,16 +26,26 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Component
 class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
 
     private static final String LANGUAGE_EN = "en-US";
     private static final String LANGUAGE_PL = "pl-PL";
+    private static final String COUNTRY_PL = "PL";
+    private static final String COUNTRY_US = "US";
+    private static final int RELEASE_TYPE_THEATRICAL = 3;
+    private static final int RELEASE_TYPE_DIGITAL = 4;
+    private static final String POLISH_EPISODE_PLACEHOLDER = "Odcinek ";
     private static final String APPEND_TO_RESPONSE = "append_to_response";
     private static final String WATCH_PROVIDERS = "watch/providers";
     private static final String RELEASE_DATES = "release_dates";
+    private static final String TRANSLATIONS = "translations";
 
     RestClient restClient;
     TmdbMapper tmdbMapper;
@@ -65,12 +76,11 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
     }
 
     @Override
-    public Movie getSingleMovieDetails(Movie movie) {
+    public Movie getSingleMovieDetails(Movie movie, ContentLanguage language) {
         TmdbMovieInfoDto response = restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/movie/" + movie.getTmdbId())
-                        .queryParam("language", LANGUAGE_PL)
-                        .queryParam(APPEND_TO_RESPONSE, RELEASE_DATES)
+                        .queryParam(APPEND_TO_RESPONSE, TRANSLATIONS)
                         .build())
                 .retrieve()
                 .body(TmdbMovieInfoDto.class);
@@ -81,7 +91,10 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
         }
 
         Movie movieDetails = tmdbMapper.mapTmdbMovieInfoDtoToMovie(movie, response);
-        movieDetails.setReleaseDatePL(extractReleaseDatePL(response.getReleaseDates()));
+        String englishOverview = translated(response.getTranslations(), LANGUAGE_EN, "overview");
+        movieDetails.setOverview(language == ContentLanguage.PL
+                ? firstNonNull(translated(response.getTranslations(), LANGUAGE_PL, "overview"), englishOverview)
+                : englishOverview);
         return movieDetails;
     }
 
@@ -91,7 +104,7 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
                 .uri(uriBuilder -> uriBuilder
                         .path("/movie/" + tmdbId)
                         .queryParam("language", LANGUAGE_PL)
-                        .queryParam(APPEND_TO_RESPONSE, WATCH_PROVIDERS)
+                        .queryParam(APPEND_TO_RESPONSE, String.join(",", WATCH_PROVIDERS, RELEASE_DATES, TRANSLATIONS))
                         .build())
                 .retrieve()
                 .body(TmdbMovieSaveDto.class);
@@ -102,70 +115,64 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
         }
 
         Movie movie = tmdbMapper.mapTmdbMovieSaveDtoToMovie(response);
+        movie.setTitle(firstNonNull(
+                translated(response.getTranslations(), LANGUAGE_PL, "title"),
+                translated(response.getTranslations(), LANGUAGE_EN, "title"),
+                response.getOriginal_title()));
+        movie.setReleaseDatePl(releaseDate(response.getReleaseDates(), COUNTRY_PL, RELEASE_TYPE_THEATRICAL));
+        movie.setDigitalReleaseDate(releaseDate(response.getReleaseDates(), COUNTRY_US, RELEASE_TYPE_DIGITAL));
+        movie.setDigitalReleaseDatePl(releaseDate(response.getReleaseDates(), COUNTRY_PL, RELEASE_TYPE_DIGITAL));
         movie.setVodProviders(extractVodProviders(response.getWatchProviders()));
         return movie;
     }
 
     @Override
-    public Map<Long, Set<VodProvider>> getMovieVodProviders(Collection<Long> tmdbIds) {
-        return ParallelFetcher.fetchAll(tmdbIds, this::fetchMovieVodProviders);
+    public Map<Long, Movie> getMoviesDetails(Collection<Long> tmdbIds) {
+        return ParallelFetcher.fetchAll(tmdbIds, this::getSaveMovieDetails);
     }
 
-    private Set<VodProvider> fetchMovieVodProviders(Long tmdbId) {
-        JsonNode response = restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/movie/" + tmdbId + "/watch/providers")
-                        .queryParam("language", LANGUAGE_PL)
-                        .build())
-                .retrieve()
-                .body(JsonNode.class);
+    private static String translated(JsonNode translations, String language, String field) {
+        if (translations == null) {
+            return null;
+        }
 
-        return extractVodProviders(response);
+        for (JsonNode translation : translations.path("translations")) {
+            String translationLanguage = translation.path("iso_639_1").asString() + "-" + translation.path("iso_3166_1").asString();
+            if (language.equals(translationLanguage)) {
+                String value = translation.path("data").path(field).asString("");
+                return value.isBlank() ? null : value;
+            }
+        }
+        return null;
     }
 
-    private static LocalDate extractReleaseDatePL(JsonNode releaseDates) {
+    @SafeVarargs
+    private static <T> T firstNonNull(T... values) {
+        return Stream.of(values).filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
+    private static LocalDate releaseDate(JsonNode releaseDates, String country, int type) {
         if (releaseDates == null) {
             return null;
         }
 
-        JsonNode results = releaseDates.path("results");
-        if (results.isMissingNode() || !results.isArray()) {
-            return null;
-        }
-
-        JsonNode plNode = null;
-        for (JsonNode countryNode : results) {
-            if ("PL".equals(countryNode.path("iso_3166_1").asString())) {
-                plNode = countryNode;
-                break;
+        LocalDate earliest = null;
+        for (JsonNode countryNode : releaseDates.path("results")) {
+            if (!country.equals(countryNode.path("iso_3166_1").asString())) {
+                continue;
             }
-        }
-
-        if (plNode == null) {
-            return null;
-        }
-
-        JsonNode plReleaseDates = plNode.path("release_dates");
-        JsonNode releaseDateNode = null;
-        if (plReleaseDates.isArray()) {
-            for (JsonNode rd : plReleaseDates) {
-                if (rd.path("type").asInt(-1) == 3) {
-                    releaseDateNode = rd;
-                    break;
+            for (JsonNode release : countryNode.path("release_dates")) {
+                String date = release.path("release_date").asString(null);
+                if (release.path("type").asInt(-1) != type || date == null) {
+                    continue;
+                }
+                LocalDate releaseDate = OffsetDateTime.parse(date).toLocalDate();
+                if (earliest == null || releaseDate.isBefore(earliest)) {
+                    earliest = releaseDate;
                 }
             }
         }
-
-        if (releaseDateNode == null) {
-            return null;
-        }
-
-        String releaseDateStr = releaseDateNode.path("release_date").asString(null);
-        if (releaseDateStr == null) {
-            return null;
-        }
-
-        return OffsetDateTime.parse(releaseDateStr).toLocalDate();
+        return earliest;
     }
 
     private static Set<VodProvider> extractVodProviders(JsonNode watchProviders) {
@@ -198,7 +205,7 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
                 .uri(uriBuilder -> uriBuilder
                         .path("/search/tv")
                         .queryParam("query", query)
-                        .queryParam("language", LANGUAGE_EN)
+                        .queryParam("language", LANGUAGE_PL)
                         .build())
                 .retrieve()
                 .body(TmdbTVShowSearchResponse.class);
@@ -218,7 +225,7 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
                 .uri(uriBuilder -> uriBuilder
                         .path("/tv/" + tmdbId)
                         .queryParam("language", LANGUAGE_EN)
-                        .queryParam(APPEND_TO_RESPONSE, WATCH_PROVIDERS)
+                        .queryParam(APPEND_TO_RESPONSE, String.join(",", WATCH_PROVIDERS, TRANSLATIONS))
                         .build())
                 .retrieve()
                 .body(TmdbTVShowSaveDto.class);
@@ -229,6 +236,7 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
         }
 
         TVShow tvShow = tmdbMapper.mapTmdbTVShowSaveDtoToTVShow(response);
+        tvShow.setName(firstNonNull(translated(response.getTranslations(), LANGUAGE_PL, "name"), response.getName()));
         tvShow.setVodProviders(extractVodProviders(response.getWatchProviders()));
         return tvShow;
     }
@@ -239,11 +247,24 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
     }
 
     @Override
-    public List<Episode> getSeasonEpisodes(Long tmdbId, int seasonNumber) {
+    public List<Episode> getSeasonEpisodes(Long tmdbId, int seasonNumber, ContentLanguage language) {
+        List<Episode> englishEpisodes = fetchSeasonEpisodes(tmdbId, seasonNumber, LANGUAGE_EN);
+        if (language == ContentLanguage.ORIGINAL) {
+            return englishEpisodes;
+        }
+
+        Map<Integer, Episode> englishByNumber = englishEpisodes.stream()
+                .collect(Collectors.toMap(Episode::episodeNumber, Function.identity(), (first, second) -> first));
+        return fetchSeasonEpisodes(tmdbId, seasonNumber, LANGUAGE_PL).stream()
+                .map(episode -> withEnglishFallback(episode, englishByNumber.get(episode.episodeNumber())))
+                .toList();
+    }
+
+    private List<Episode> fetchSeasonEpisodes(Long tmdbId, int seasonNumber, String language) {
         TmdbSeasonDetailsDto response = restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/tv/" + tmdbId + "/season/" + seasonNumber)
-                        .queryParam("language", LANGUAGE_EN)
+                        .queryParam("language", language)
                         .build())
                 .retrieve()
                 .body(TmdbSeasonDetailsDto.class);
@@ -255,5 +276,19 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
         return response.getEpisodes().stream()
                 .map(tmdbMapper::mapTmdbEpisodeDtoToEpisode)
                 .toList();
+    }
+
+    private static Episode withEnglishFallback(Episode polish, Episode english) {
+        if (english == null) {
+            return polish;
+        }
+
+        boolean untranslatedName = polish.name() == null || polish.name().isBlank()
+                || polish.name().equals(POLISH_EPISODE_PLACEHOLDER + polish.episodeNumber());
+        boolean untranslatedOverview = polish.overview() == null || polish.overview().isBlank();
+        return new Episode(polish.episodeNumber(),
+                untranslatedName ? english.name() : polish.name(),
+                untranslatedOverview ? english.overview() : polish.overview(),
+                polish.airDate(), polish.runtime(), polish.stillPath(), polish.voteAverage(), polish.episodeType());
     }
 }

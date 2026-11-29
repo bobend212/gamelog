@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { LoadError } from "@/components/load-error";
 import { Panel } from "@/components/panel";
 import { Skeleton } from "@/components/ui/skeleton";
+import { localizedTitle, useContentLanguage } from "@/lib/content-language";
 import { countdown, daysBetween, formatDate, todayIso } from "@/lib/format";
 import { tvByTypeQuery } from "../queries";
 import { formatEpisode, seasonOf } from "../tmdb";
@@ -78,6 +79,8 @@ function ShowRow({
   detail: string;
   aside: ReactNode;
 }) {
+  const { title } = localizedTitle(show.name, show.originalName, useContentLanguage());
+
   return (
     <li className="flex items-center gap-3.5 border-t py-2.5 first:border-t-0">
       <TVPoster posterPath={show.posterPath} size="w92" className="w-10 shrink-0 rounded-md" />
@@ -87,7 +90,7 @@ function ShowRow({
           params={{ showId: show.id }}
           className="truncate text-[14.5px] font-medium hover:underline"
         >
-          {show.name}
+          {title}
         </Link>
         <span className="text-[13px] text-muted-foreground">{detail}</span>
       </div>

@@ -21,4 +21,7 @@ public class TmdbMovieSaveDto {
     private List<TmdbMovieSaveGenreDto> genres;
     @JsonProperty("watch/providers")
     private JsonNode watchProviders;
+    @JsonProperty("release_dates")
+    private JsonNode releaseDates;
+    private JsonNode translations;
 }

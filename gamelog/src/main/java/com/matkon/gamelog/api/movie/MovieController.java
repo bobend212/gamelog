@@ -2,6 +2,7 @@ package com.matkon.gamelog.api.movie;
 
 import com.matkon.gamelog.api.common.PageResponse;
 import com.matkon.gamelog.api.common.VodProviderCountResponse;
+import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.movie.ports.in.DeleteMovieUseCase;
 import com.matkon.gamelog.domain.movie.model.MovieAvailability;
 import com.matkon.gamelog.domain.movie.ports.in.GetMovieGenresUseCase;
@@ -52,11 +53,12 @@ public class MovieController {
             @RequestParam(required = false) Long provider,
             @RequestParam(defaultValue = "false") boolean subscribed,
             @RequestParam(required = false) Long genre,
-            @RequestParam(defaultValue = "ALL") MovieAvailability availability) {
+            @RequestParam(defaultValue = "ALL") MovieAvailability availability,
+            @RequestParam(defaultValue = "PL") ContentLanguage language) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(PageResponse.from(
-                        getMoviesUseCase.getMovies(page, size, search, provider, subscribed, genre, availability),
-                        movieApiMapper::mapMovieToMovieListResponse));
+                        getMoviesUseCase.getMovies(page, size, search, provider, subscribed, genre, availability, language),
+                        movie -> movieApiMapper.mapMovieToMovieListResponse(movie, language)));
     }
 
     @GetMapping("/providers")
@@ -73,20 +75,21 @@ public class MovieController {
     @ApiResponse(responseCode = "200", description = "Successfully retrieved")
     public ResponseEntity<List<MovieGenreResponse>> getGenres(
             @RequestParam(required = false) Long provider,
-            @RequestParam(defaultValue = "false") boolean subscribed) {
+            @RequestParam(defaultValue = "false") boolean subscribed,
+            @RequestParam(defaultValue = "PL") ContentLanguage language) {
         return ResponseEntity.ok(getMovieGenresUseCase.getGenres(provider, subscribed).stream()
-                .map(movieApiMapper::mapGenreCountToMovieGenreResponse)
+                .map(genreCount -> movieApiMapper.mapGenreCountToMovieGenreResponse(genreCount, language))
                 .toList());
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "[TMDB API] Get Movie by ID + fetch TMDB additional data")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved")
-    public ResponseEntity<MovieResponse> getSingleMovie(@PathVariable Long id) {
+    public ResponseEntity<MovieResponse> getSingleMovie(@PathVariable Long id, @RequestParam(defaultValue = "PL") ContentLanguage language) {
 
         return ResponseEntity.status(HttpStatus.OK)
                 .body(movieApiMapper.mapMovieToMovieResponse(
-                        getSingleMovieUseCase.getSingleMovie(id)));
+                        getSingleMovieUseCase.getSingleMovie(id, language), language));
     }
 
     @GetMapping("/search")
@@ -108,7 +111,7 @@ public class MovieController {
     public ResponseEntity<MovieResponse> saveMovie(@PathVariable Long tmdbId) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(movieApiMapper.mapMovieToMovieResponse(
-                        saveMovieUseCase.saveMovie(tmdbId)));
+                        saveMovieUseCase.saveMovie(tmdbId), ContentLanguage.PL));
     }
 
     @DeleteMapping("/{movieId}")

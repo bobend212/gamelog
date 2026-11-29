@@ -4,6 +4,7 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, ImageOff } from "lucide-
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useContentLanguage } from "@/lib/content-language";
 import { formatDate, todayIso } from "@/lib/format";
 import { tmdbImage } from "@/lib/tmdb";
 import { seasonEpisodesQuery } from "./queries";
@@ -27,7 +28,7 @@ export function EpisodeList({
   onWatched: (count: number) => void;
 }) {
   const { data, isPending, isError, refetch } = useQuery(
-    seasonEpisodesQuery(showId, season.seasonNumber),
+    seasonEpisodesQuery(showId, season.seasonNumber, useContentLanguage()),
   );
   const [openNumber, setOpenNumber] = useState<number | null>(null);
 

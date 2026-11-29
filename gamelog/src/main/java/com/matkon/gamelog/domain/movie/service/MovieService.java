@@ -2,6 +2,7 @@ package com.matkon.gamelog.domain.movie.service;
 
 import com.matkon.gamelog.common.exception.ItemAlreadyExistsException;
 import com.matkon.gamelog.common.exception.ItemNotFoundException;
+import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.common.model.PageResult;
 import com.matkon.gamelog.domain.common.model.VodProvider;
 import com.matkon.gamelog.domain.common.model.VodProviderCount;
@@ -38,6 +39,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -49,25 +51,33 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     private static final FieldSync<Movie, Set<VodProvider>> VOD_PROVIDERS_FIELD =
             VodProvidersSync.field(Movie::getVodProviders, Movie::setVodProviders);
 
-    private static final List<FieldSync<Movie, ?>> SINGLE_MOVIE_SYNCED_FIELDS = List.of(
+    private static final List<FieldSync<Movie, ?>> RELEASE_DATE_FIELDS = List.of(
+            new FieldSync<Movie, LocalDate>("Release Date", Movie::getReleaseDate, Movie::setReleaseDate, String::valueOf),
+            new FieldSync<Movie, LocalDate>("Release Date PL", Movie::getReleaseDatePl, Movie::setReleaseDatePl, String::valueOf),
+            new FieldSync<Movie, LocalDate>("Digital Release Date", Movie::getDigitalReleaseDate, Movie::setDigitalReleaseDate, String::valueOf),
+            new FieldSync<Movie, LocalDate>("Digital Release Date PL", Movie::getDigitalReleaseDatePl, Movie::setDigitalReleaseDatePl, String::valueOf)
+    );
+
+    private static final List<FieldSync<Movie, ?>> ALL_MOVIES_SYNCED_FIELDS = Stream.concat(
+            RELEASE_DATE_FIELDS.stream(), Stream.of(VOD_PROVIDERS_FIELD)).toList();
+
+    private static final List<FieldSync<Movie, ?>> SINGLE_MOVIE_SYNCED_FIELDS = Stream.concat(Stream.of(
             new FieldSync<Movie, String>("Title", Movie::getTitle, Movie::setTitle, Function.identity()),
             new FieldSync<Movie, String>("Original Title", Movie::getOriginalTitle, Movie::setOriginalTitle, Function.identity()),
-            new FieldSync<Movie, LocalDate>("Release Date", Movie::getReleaseDate, Movie::setReleaseDate, String::valueOf),
             new FieldSync<Movie, String>("Status", Movie::getStatus, Movie::setStatus, Function.identity()),
             new FieldSync<Movie, String>("Poster", Movie::getPoster, Movie::setPoster, Function.identity()),
             new FieldSync<Movie, Set<Genre>>("Genres", Movie::getGenres, Movie::setGenres,
                     genres -> genres.stream().map(Genre::name).sorted().toList().toString(),
-                    genres -> genres.stream().map(Genre::id).collect(Collectors.toSet())),
-            VOD_PROVIDERS_FIELD
-    );
+                    genres -> genres.stream().map(Genre::id).collect(Collectors.toSet()))
+    ), ALL_MOVIES_SYNCED_FIELDS.stream()).toList();
 
     private final MoviePersistencePort moviePersistencePort;
     private final MovieInfoPort movieInfoPort;
 
     @Override
     public PageResult<Movie> getMovies(int page, int size, String search, Long provider, boolean subscribed, Long genre,
-                                     MovieAvailability availability) {
-        return moviePersistencePort.findMovies(page, size, search, provider, subscribed, genre, availability);
+                                     MovieAvailability availability, ContentLanguage language) {
+        return moviePersistencePort.findMovies(page, size, search, provider, subscribed, genre, availability, language);
     }
 
     @Override
@@ -81,10 +91,10 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     }
 
     @Override
-    @Cacheable(value = "single_movie", key = "#id")
-    public Movie getSingleMovie(Long id) {
+    @Cacheable(value = "single_movie", key = "#id + '-' + #language")
+    public Movie getSingleMovie(Long id, ContentLanguage language) {
         Movie movie = findExistingMovie(id);
-        return movieInfoPort.getSingleMovieDetails(movie);
+        return movieInfoPort.getSingleMovieDetails(movie, language);
     }
 
     @Override
@@ -141,22 +151,20 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     @CacheEvict(value = "single_movie", allEntries = true)
     public SyncResult syncAllMovies() {
         List<Movie> movies = moviePersistencePort.findAll();
-        Map<Long, Set<VodProvider>> vodProvidersByTmdbId = movieInfoPort.getMovieVodProviders(
-                movies.stream().map(Movie::getTmdbId).toList());
+        Map<Long, Movie> latestByTmdbId = movieInfoPort.getMoviesDetails(movies.stream().map(Movie::getTmdbId).toList());
 
         int updatedCount = 0;
         List<FieldDifference> changes = new ArrayList<>();
         for (Movie localMovie : movies) {
-            Movie latestMovieData = Movie.builder()
-                    .title(localMovie.getTitle())
-                    .vodProviders(vodProvidersByTmdbId.get(localMovie.getTmdbId()))
-                    .build();
-
-            Optional<FieldDifference> change = VOD_PROVIDERS_FIELD.sync(localMovie, latestMovieData, latestMovieData.getTitle());
-            if (change.isPresent()) {
+            Movie latestMovieData = latestByTmdbId.get(localMovie.getTmdbId());
+            List<FieldDifference> movieChanges = ALL_MOVIES_SYNCED_FIELDS.stream()
+                    .map(field -> field.sync(localMovie, latestMovieData, localMovie.getTitle()))
+                    .flatMap(Optional::stream)
+                    .toList();
+            if (!movieChanges.isEmpty()) {
                 log.info("Update movie: {}", localMovie.getTitle());
                 moviePersistencePort.save(localMovie);
-                changes.add(change.get());
+                changes.addAll(movieChanges);
                 updatedCount++;
             }
         }

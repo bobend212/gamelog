@@ -1,4 +1,4 @@
 package com.matkon.gamelog.domain.movie.model;
 
-public record GenreCount(Long id, String name, long count) {
+public record GenreCount(Genre genre, long count) {
 }

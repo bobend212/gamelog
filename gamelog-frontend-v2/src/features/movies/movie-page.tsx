@@ -6,15 +6,17 @@ import { Page } from "@/components/layout/page";
 import { LoadError } from "@/components/load-error";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { type ContentLanguage, localizedTitle, useContentLanguage } from "@/lib/content-language";
 import { countdown, daysBetween, formatDate, todayIso } from "@/lib/format";
 import { tmdbImage } from "@/lib/tmdb";
-import { MoviePoster, originalTitleOf } from "./movie-poster";
+import { MoviePoster } from "./movie-poster";
 import { useRefreshMovie, useRemoveMovie } from "./mutations";
 import { movieQuery } from "./queries";
 import type { Movie } from "./types";
 
 export function MoviePage({ id }: { id: number }) {
-  const { data, isPending, isError, refetch } = useQuery(movieQuery(id));
+  const language = useContentLanguage();
+  const { data, isPending, isError, refetch } = useQuery(movieQuery(id, language));
 
   return (
     <Page>
@@ -33,7 +35,7 @@ export function MoviePage({ id }: { id: number }) {
       ) : isError ? (
         <LoadError onRetry={() => refetch()} />
       ) : (
-        <MovieContent movie={data} />
+        <MovieContent movie={data} language={language} />
       )}
     </Page>
   );
@@ -53,14 +55,24 @@ function releaseText(date: string | null, today: string) {
     : formatDate(date);
 }
 
-function MovieContent({ movie }: { movie: Movie }) {
+function localReleaseText(
+  polish: string | null,
+  world: string | null,
+  language: ContentLanguage,
+  today: string,
+) {
+  if (language === "PL" && !polish && world) return `${releaseText(world, today)} · Poland TBA`;
+  return releaseText(language === "PL" ? polish : world, today);
+}
+
+function MovieContent({ movie, language }: { movie: Movie; language: ContentLanguage }) {
   const removeMovie = useRemoveMovie();
   const refresh = useRefreshMovie(movie.id);
   const navigate = useNavigate();
   const whereId = useId();
   const overviewId = useId();
   const today = todayIso();
-  const original = originalTitleOf(movie);
+  const { title, subtitle } = localizedTitle(movie.title, movie.originalTitle, language);
   const providers = movie.vodProviders;
   const meta = [
     movie.releaseDate?.slice(0, 4),
@@ -81,8 +93,8 @@ function MovieContent({ movie }: { movie: Movie }) {
         <MoviePoster path={movie.poster} size="w500" className="w-32 shrink-0 rounded-xl md:w-48" />
         <div className="flex min-w-0 flex-1 basis-72 flex-col gap-3">
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{movie.title}</h1>
-            {original && <p className="mt-1 text-lg text-muted-foreground">{original}</p>}
+            <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{title}</h1>
+            {subtitle && <p className="mt-1 text-lg text-muted-foreground">{subtitle}</p>}
           </div>
           {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
           {movie.genres.length > 0 && (
@@ -98,14 +110,17 @@ function MovieContent({ movie }: { movie: Movie }) {
             </ul>
           )}
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">Release</dt>
-            <dd>{releaseText(movie.releaseDate, today)}</dd>
-            {movie.releaseDatePL && movie.releaseDatePL !== movie.releaseDate && (
-              <>
-                <dt className="text-muted-foreground">In Poland</dt>
-                <dd>{releaseText(movie.releaseDatePL, today)}</dd>
-              </>
-            )}
+            <dt className="text-muted-foreground">In cinemas</dt>
+            <dd>{localReleaseText(movie.releaseDatePl, movie.releaseDate, language, today)}</dd>
+            <dt className="text-muted-foreground">Digital</dt>
+            <dd>
+              {localReleaseText(
+                movie.digitalReleaseDatePl,
+                movie.digitalReleaseDate,
+                language,
+                today,
+              )}
+            </dd>
           </dl>
           <div className="flex flex-wrap gap-2 pt-1">
             <Button

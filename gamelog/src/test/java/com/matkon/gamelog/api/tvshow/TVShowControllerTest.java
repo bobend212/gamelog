@@ -29,6 +29,7 @@ import static com.matkon.gamelog.IntegrationTestHelper.stopWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.subscribeOnly;
 import static com.matkon.gamelog.IntegrationTestHelper.wireMockServer;
 import static com.matkon.gamelog.IntegrationTestHelper.wiremockProperties;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -406,12 +407,15 @@ class TVShowControllerTest {
     @Test
     void searchTVShowsTest_shouldMarkShowsAlreadyInLibrary() throws Exception {
         stubTmdbSearch("breaking library", """
-                {"page": 1, "results": [{"id": 1396, "name": "Breaking Bad"}, {"id": 95396, "name": "Severance"}]}
+                {"page": 1, "results": [{"id": 1396, "name": "Breaking Bad", "original_name": "Breaking Bad"},
+                 {"id": 95396, "name": "Rozdzielenie", "original_name": "Severance"}]}
                 """);
 
         mockMvc.perform(get(TV_SHOWS_API_URL + "/search").param("query", "breaking library"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].tmdbId").value(1396))
+                .andExpect(jsonPath("$[1].name").value("Rozdzielenie"))
+                .andExpect(jsonPath("$[1].originalName").value("Severance"))
                 .andExpect(jsonPath("$[0].libraryId").value(tvShowId))
                 .andExpect(jsonPath("$[0].libraryTrackingType").value("WATCHING"))
                 .andExpect(jsonPath("$[1].tmdbId").value(95396))
@@ -506,7 +510,7 @@ class TVShowControllerTest {
     @Test
     void saveTVShowTest_shouldFetchDetailsAndVodProvidersInSingleRequest() throws Exception {
         wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1399"))
-                .withQueryParam("append_to_response", WireMock.equalTo("watch/providers"))
+                .withQueryParam("append_to_response", WireMock.equalTo("watch/providers,translations"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBodyFile("wiremock/tmdb_tv_show_sync_response.json")));
@@ -521,8 +525,56 @@ class TVShowControllerTest {
     }
 
     @Test
-    void getSeasonEpisodesTest_shouldReturnEpisodesFromTmdbAndCacheThem() throws Exception {
+    void saveTVShowTest_shouldUsePolishNameWithEnglishFallbackAndKeepOriginalName() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/93405"))
+                .withQueryParam("language", WireMock.equalTo("en-US"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id": 93405, "name": "Squid Game", "original_name": "오징어 게임", "seasons": [],
+                                 "translations": {"translations": [
+                                   {"iso_639_1": "pl", "iso_3166_1": "PL", "data": {"name": "Gra w kałamarnicę"}}]}}
+                                """)));
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/64320"))
+                .withQueryParam("language", WireMock.equalTo("en-US"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id": 64320, "name": "Oh My Venus", "original_name": "오 마이 비너스", "seasons": [],
+                                 "translations": {"translations": [
+                                   {"iso_639_1": "pl", "iso_3166_1": "PL", "data": {"name": ""}}]}}
+                                """)));
+
+        mockMvc.perform(post(TV_SHOWS_API_URL + "/{tmdbId}", 93405L))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Gra w kałamarnicę"))
+                .andExpect(jsonPath("$.originalName").value("오징어 게임"));
+        mockMvc.perform(post(TV_SHOWS_API_URL + "/{tmdbId}", 64320L))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Oh My Venus"))
+                .andExpect(jsonPath("$.originalName").value("오 마이 비너스"));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("search", "오징어"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Gra w kałamarnicę")));
+    }
+
+    @Test
+    void getSeasonEpisodesTest_shouldReturnPolishEpisodesWithEnglishFallbackAndCacheThem() throws Exception {
         wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1396/season/2"))
+                .withQueryParam("language", WireMock.equalTo("pl-PL"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"season_number": 2, "episodes": [
+                                  {"episode_number": 1, "name": "Pierwszy", "overview": "Sezon się zaczyna.",
+                                   "air_date": "2009-03-08", "runtime": 47, "still_path": "/first.jpg",
+                                   "vote_average": 8.2, "episode_type": "standard"},
+                                  {"episode_number": 13, "name": "Odcinek 13", "overview": "", "air_date": null,
+                                   "runtime": null, "still_path": null, "vote_average": 0.0, "episode_type": "finale"}]}
+                                """)));
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1396/season/2"))
+                .withQueryParam("language", WireMock.equalTo("en-US"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBody("""
@@ -539,20 +591,33 @@ class TVShowControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.length()").value(2))
                     .andExpect(jsonPath("$[0].episodeNumber").value(1))
-                    .andExpect(jsonPath("$[0].name").value("First"))
-                    .andExpect(jsonPath("$[0].overview").value("The season opens."))
+                    .andExpect(jsonPath("$[0].name").value("Pierwszy"))
+                    .andExpect(jsonPath("$[0].overview").value("Sezon się zaczyna."))
                     .andExpect(jsonPath("$[0].airDate").value("2009-03-08"))
                     .andExpect(jsonPath("$[0].runtime").value(47))
                     .andExpect(jsonPath("$[0].stillPath").value("/first.jpg"))
                     .andExpect(jsonPath("$[0].voteAverage").value(8.2))
                     .andExpect(jsonPath("$[1].episodeNumber").value(13))
+                    .andExpect(jsonPath("$[1].name").value("Last"))
                     .andExpect(jsonPath("$[1].airDate").isEmpty())
                     .andExpect(jsonPath("$[1].runtime").isEmpty())
                     .andExpect(jsonPath("$[1].stillPath").isEmpty())
                     .andExpect(jsonPath("$[1].episodeType").value("finale"));
         }
 
-        wireMockServer.verify(1, WireMock.getRequestedFor(urlPathEqualTo("/tv/1396/season/2")));
+        wireMockServer.verify(1, WireMock.getRequestedFor(urlPathEqualTo("/tv/1396/season/2"))
+                .withQueryParam("language", WireMock.equalTo("pl-PL")));
+        wireMockServer.verify(1, WireMock.getRequestedFor(urlPathEqualTo("/tv/1396/season/2"))
+                .withQueryParam("language", WireMock.equalTo("en-US")));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/seasons/{seasonNumber}/episodes", tvShowId, 2)
+                        .param("language", "ORIGINAL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("First"))
+                .andExpect(jsonPath("$[0].overview").value("The season opens."));
+
+        wireMockServer.verify(1, WireMock.getRequestedFor(urlPathEqualTo("/tv/1396/season/2"))
+                .withQueryParam("language", WireMock.equalTo("pl-PL")));
     }
 
     @Test

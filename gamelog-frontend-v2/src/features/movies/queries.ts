@@ -1,14 +1,15 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
+import type { ContentLanguage } from "@/lib/content-language";
 import { type ProviderChoice, providerParams } from "@/lib/search-params";
 
 export type WatchlistFilters = { provider?: ProviderChoice; q: string; genre?: number };
 
 export const MOVIES_PAGE_SIZE = 48;
 
-export function watchlistQuery(filters: WatchlistFilters) {
+export function watchlistQuery(filters: WatchlistFilters, language: ContentLanguage) {
   return infiniteQueryOptions({
-    queryKey: ["movies", "watchlist", filters],
+    queryKey: ["movies", "watchlist", filters, language],
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET("/api/movies", {
@@ -20,6 +21,7 @@ export function watchlistQuery(filters: WatchlistFilters) {
               ...providerParams(filters.provider),
               genre: filters.genre,
               availability: "RELEASED",
+              language,
             },
           },
         }),
@@ -29,13 +31,13 @@ export function watchlistQuery(filters: WatchlistFilters) {
   });
 }
 
-export function upcomingMoviesQuery(q: string, genre?: number) {
+export function upcomingMoviesQuery(q: string, language: ContentLanguage, genre?: number) {
   return queryOptions({
-    queryKey: ["movies", "upcoming", q, genre],
+    queryKey: ["movies", "upcoming", q, genre, language],
     queryFn: () =>
       unwrap(
         api.GET("/api/movies", {
-          params: { query: { search: q, genre, availability: "UPCOMING", size: 100 } },
+          params: { query: { search: q, genre, availability: "UPCOMING", size: 100, language } },
         }),
       ),
   });
@@ -48,11 +50,15 @@ export function movieProvidersQuery(genre?: number) {
   });
 }
 
-export function movieGenresQuery(provider?: ProviderChoice) {
+export function movieGenresQuery(language: ContentLanguage, provider?: ProviderChoice) {
   return queryOptions({
-    queryKey: ["movies", "genres", provider],
+    queryKey: ["movies", "genres", provider, language],
     queryFn: () =>
-      unwrap(api.GET("/api/movies/genres", { params: { query: providerParams(provider) } })),
+      unwrap(
+        api.GET("/api/movies/genres", {
+          params: { query: { ...providerParams(provider), language } },
+        }),
+      ),
   });
 }
 
@@ -68,10 +74,11 @@ export function myServicesMovieCountQuery(genre?: number) {
   });
 }
 
-export function movieQuery(id: number) {
+export function movieQuery(id: number, language: ContentLanguage) {
   return queryOptions({
-    queryKey: ["movies", "details", id],
-    queryFn: () => unwrap(api.GET("/api/movies/{id}", { params: { path: { id } } })),
+    queryKey: ["movies", "details", id, language],
+    queryFn: () =>
+      unwrap(api.GET("/api/movies/{id}", { params: { path: { id }, query: { language } } })),
   });
 }
 

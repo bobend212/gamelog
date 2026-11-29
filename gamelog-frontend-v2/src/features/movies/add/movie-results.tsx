@@ -8,11 +8,13 @@ import {
   ResultRow,
   SearchResults,
 } from "@/features/add/search-results";
-import { MoviePoster, originalTitleOf } from "../movie-poster";
+import { localizedTitle, useContentLanguage } from "@/lib/content-language";
+import { MoviePoster } from "../movie-poster";
 import { useAddMovie, useUndoAddMovie } from "../mutations";
 import { tmdbMovieSearchQuery } from "../queries";
 
 export function MovieResults({ query, onClose }: { query: string; onClose: () => void }) {
+  const language = useContentLanguage();
   const search = useQuery(tmdbMovieSearchQuery(query));
   const [added, setAdded] = useState<Record<number, number>>({});
   const add = useAddMovie();
@@ -30,14 +32,15 @@ export function MovieResults({ query, onClose }: { query: string; onClose: () =>
                 Open
               </Link>
             ) : null;
+          const { title, subtitle } = localizedTitle(result.title, result.originalTitle, language);
           return (
             <ResultRow
               key={result.tmdbId}
               cover={
                 <MoviePoster path={result.poster} size="w92" className="w-11 shrink-0 rounded-md" />
               }
-              title={result.title}
-              subtitle={originalTitleOf(result)}
+              title={title}
+              subtitle={subtitle}
               year={result.releaseDate}
             >
               {addedId != null ? (

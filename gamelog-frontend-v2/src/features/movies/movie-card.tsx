@@ -1,10 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { ProviderLogos } from "@/components/vod-providers";
-import { MoviePoster, originalTitleOf } from "./movie-poster";
+import { localizedTitle, useContentLanguage } from "@/lib/content-language";
+import { MoviePoster } from "./movie-poster";
 import type { MovieListItem } from "./types";
 
 export function MovieCard({ movie }: { movie: MovieListItem }) {
-  const original = originalTitleOf(movie);
+  const { title, subtitle } = localizedTitle(
+    movie.title,
+    movie.originalTitle,
+    useContentLanguage(),
+  );
   const details = [movie.releaseDate?.slice(0, 4), movie.genres.slice(0, 2).join(", ")]
     .filter(Boolean)
     .join(" · ");
@@ -20,9 +25,9 @@ export function MovieCard({ movie }: { movie: MovieListItem }) {
         <ProviderLogos providers={movie.vodProviders} />
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="line-clamp-2 text-[14.5px] leading-snug font-semibold">{movie.title}</span>
-        {original && (
-          <span className="truncate text-[12.5px] text-muted-foreground">{original}</span>
+        <span className="line-clamp-2 text-[14.5px] leading-snug font-semibold">{title}</span>
+        {subtitle && (
+          <span className="truncate text-[12.5px] text-muted-foreground">{subtitle}</span>
         )}
         {details && <span className="truncate text-[12.5px] text-muted-foreground">{details}</span>}
       </span>

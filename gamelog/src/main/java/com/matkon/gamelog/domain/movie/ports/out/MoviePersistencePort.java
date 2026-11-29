@@ -1,5 +1,6 @@
 package com.matkon.gamelog.domain.movie.ports.out;
 
+import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.common.model.PageResult;
 import com.matkon.gamelog.domain.common.model.VodProviderCount;
 import com.matkon.gamelog.domain.movie.model.GenreCount;
@@ -12,7 +13,8 @@ import java.util.Optional;
 
 public interface MoviePersistencePort {
 
-    PageResult<Movie> findMovies(int page, int size, String search, Long provider, boolean subscribed, Long genre, MovieAvailability availability);
+    PageResult<Movie> findMovies(int page, int size, String search, Long provider, boolean subscribed, Long genre, MovieAvailability availability,
+                                 ContentLanguage language);
 
     List<Movie> findByTmdbIds(Collection<Long> tmdbIds);
 

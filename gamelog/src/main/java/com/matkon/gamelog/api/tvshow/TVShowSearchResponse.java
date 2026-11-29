@@ -15,6 +15,7 @@ public class TVShowSearchResponse {
 
     private Long tmdbId;
     private String name;
+    private String originalName;
     private @Nullable LocalDate firstAirDate;
     private @Nullable String posterPath;
     private @Nullable Long libraryId;

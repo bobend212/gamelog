@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { LoadError } from "@/components/load-error";
 import { ProgressBar } from "@/components/progress-bar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { localizedTitle, useContentLanguage } from "@/lib/content-language";
 import { timeAgo } from "@/lib/format";
 import { tvByTypeQuery } from "../queries";
 import { nextEpisodeLine } from "../tmdb";
@@ -52,6 +53,8 @@ export function ContinueWatching() {
 }
 
 function WatchingCard({ show }: { show: TVShowListItem }) {
+  const { title } = localizedTitle(show.name, show.originalName, useContentLanguage());
+
   return (
     <Link
       to="/tv-shows/library/$showId"
@@ -60,9 +63,7 @@ function WatchingCard({ show }: { show: TVShowListItem }) {
     >
       <TVPoster posterPath={show.posterPath} className="w-24 shrink-0 md:w-28" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-1">
-        <h3 className="text-lg leading-snug font-semibold tracking-tight md:text-xl">
-          {show.name}
-        </h3>
+        <h3 className="text-lg leading-snug font-semibold tracking-tight md:text-xl">{title}</h3>
         <p className="text-sm text-muted-foreground">
           {nextEpisodeLine(show) ?? "All episodes watched"}
         </p>

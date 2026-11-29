@@ -45,6 +45,7 @@ public class TVShowEntity {
 
     private Long tmdbId;
     private String name;
+    private String originalName;
     private LocalDate firstAirDate;
     private int numberOfEpisodes;
     private int numberOfSeasons;

@@ -34,7 +34,3 @@ export function MoviePoster({
     />
   );
 }
-
-export function originalTitleOf(movie: { title: string; originalTitle: string | null }) {
-  return movie.originalTitle && movie.originalTitle !== movie.title ? movie.originalTitle : null;
-}

@@ -561,6 +561,7 @@ export interface components {
             /** Format: int64 */
             tmdbId: number;
             name: string;
+            originalName: string;
             /** Format: date */
             firstAirDate: string | null;
             /** Format: int32 */
@@ -607,7 +608,11 @@ export interface components {
             /** Format: date */
             releaseDate: string | null;
             /** Format: date */
-            releaseDatePL: string | null;
+            releaseDatePl: string | null;
+            /** Format: date */
+            digitalReleaseDate: string | null;
+            /** Format: date */
+            digitalReleaseDatePl: string | null;
             /** Format: int32 */
             runtime: number;
             status: string | null;
@@ -692,6 +697,7 @@ export interface components {
             /** Format: int64 */
             tmdbId: number;
             name: string;
+            originalName: string;
             /** Format: date */
             firstAirDate: string | null;
             /** Format: int32 */
@@ -754,6 +760,7 @@ export interface components {
             /** Format: int64 */
             tmdbId: number;
             name: string;
+            originalName: string;
             /** Format: date */
             firstAirDate: string | null;
             posterPath: string | null;
@@ -777,6 +784,8 @@ export interface components {
             originalTitle: string | null;
             /** Format: date */
             releaseDate: string | null;
+            /** Format: date */
+            availableDate: string | null;
             status: string | null;
             poster: string | null;
             genres: string[];
@@ -1443,7 +1452,9 @@ export interface operations {
     };
     getSeasonEpisodes: {
         parameters: {
-            query?: never;
+            query?: {
+                language?: "PL" | "ORIGINAL";
+            };
             header?: never;
             path: {
                 tvShowId: number;
@@ -1550,6 +1561,7 @@ export interface operations {
                 subscribed?: boolean;
                 genre?: number;
                 availability?: "ALL" | "RELEASED" | "UPCOMING";
+                language?: "PL" | "ORIGINAL";
             };
             header?: never;
             path?: never;
@@ -1570,7 +1582,9 @@ export interface operations {
     };
     getSingleMovie: {
         parameters: {
-            query?: never;
+            query?: {
+                language?: "PL" | "ORIGINAL";
+            };
             header?: never;
             path: {
                 id: number;
@@ -1639,6 +1653,7 @@ export interface operations {
             query?: {
                 provider?: number;
                 subscribed?: boolean;
+                language?: "PL" | "ORIGINAL";
             };
             header?: never;
             path?: never;

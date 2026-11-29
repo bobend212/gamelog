@@ -19,4 +19,5 @@ public class GenreEntity {
     @Id
     private Long id;
     private String name;
+    private String nameEn;
 }

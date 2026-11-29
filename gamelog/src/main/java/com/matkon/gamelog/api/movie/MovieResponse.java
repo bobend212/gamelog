@@ -21,7 +21,9 @@ public class MovieResponse {
     private @Nullable String originalTitle;
     private @Nullable String overview;
     private @Nullable LocalDate releaseDate;
-    private @Nullable LocalDate releaseDatePL;
+    private @Nullable LocalDate releaseDatePl;
+    private @Nullable LocalDate digitalReleaseDate;
+    private @Nullable LocalDate digitalReleaseDatePl;
     private int runtime;
     private @Nullable String status;
     private @Nullable String poster;

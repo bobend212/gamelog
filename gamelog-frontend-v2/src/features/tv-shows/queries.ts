@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
+import type { ContentLanguage } from "@/lib/content-language";
 import { type ProviderChoice, providerParams } from "@/lib/search-params";
 import type { TrackingType } from "./types";
 
@@ -61,13 +62,17 @@ export function tvShowQuery(id: number) {
   });
 }
 
-export function seasonEpisodesQuery(showId: number, seasonNumber: number) {
+export function seasonEpisodesQuery(
+  showId: number,
+  seasonNumber: number,
+  language: ContentLanguage,
+) {
   return queryOptions({
-    queryKey: ["tv-episodes", showId, seasonNumber],
+    queryKey: ["tv-episodes", showId, seasonNumber, language],
     queryFn: () =>
       unwrap(
         api.GET("/api/tv-shows/{tvShowId}/seasons/{seasonNumber}/episodes", {
-          params: { path: { tvShowId: showId, seasonNumber } },
+          params: { path: { tvShowId: showId, seasonNumber }, query: { language } },
         }),
       ),
     staleTime: 60 * 60 * 1000,

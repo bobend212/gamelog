@@ -19,6 +19,7 @@ import {
   watchlistQuery,
 } from "@/features/movies/queries";
 import { servicesQuery } from "@/features/services/queries";
+import { useContentLanguage } from "@/lib/content-language";
 import {
   MY_SERVICES,
   nonEmpty,
@@ -45,9 +46,10 @@ function WatchlistPage() {
   const navigate = Route.useNavigate();
   const openAdd = useOpenAdd();
   const filters = { provider: search.provider, q: search.q ?? "", genre: search.genre };
-  const watchlist = useInfiniteQuery(watchlistQuery(filters));
+  const language = useContentLanguage();
+  const watchlist = useInfiniteQuery(watchlistQuery(filters, language));
   const providers = useQuery(movieProvidersQuery(filters.genre));
-  const genres = useQuery(movieGenresQuery(filters.provider));
+  const genres = useQuery(movieGenresQuery(language, filters.provider));
   const services = useQuery(servicesQuery);
   const showMyServices =
     filters.provider === MY_SERVICES ||

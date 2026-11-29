@@ -37,6 +37,9 @@ public class MovieEntity {
     private String title;
     private String originalTitle;
     private LocalDate releaseDate;
+    private LocalDate releaseDatePl;
+    private LocalDate digitalReleaseDate;
+    private LocalDate digitalReleaseDatePl;
     private String status;
     private String poster;
 

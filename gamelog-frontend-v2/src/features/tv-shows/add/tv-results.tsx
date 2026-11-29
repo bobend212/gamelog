@@ -8,6 +8,7 @@ import {
   ResultRow,
   SearchResults,
 } from "@/features/add/search-results";
+import { localizedTitle, useContentLanguage } from "@/lib/content-language";
 import { useAddTVShow, useUndoAddTVShow } from "../mutations";
 import { tmdbTVSearchQuery } from "../queries";
 import { trackingMeta } from "../tracking";
@@ -17,6 +18,7 @@ import type { TrackingType, TVShow } from "../types";
 const addTypes: TrackingType[] = ["WISHLIST", "WATCHING", "COMPLETED"];
 
 export function TVResults({ query, onClose }: { query: string; onClose: () => void }) {
+  const language = useContentLanguage();
   const search = useQuery(tmdbTVSearchQuery(query));
   const [added, setAdded] = useState<Record<number, TVShow>>({});
   const add = useAddTVShow();
@@ -28,6 +30,7 @@ export function TVResults({ query, onClose }: { query: string; onClose: () => vo
         results.map((result) => {
           const addedShow = added[result.tmdbId];
           const owned = result.libraryTrackingType;
+          const { title, subtitle } = localizedTitle(result.name, result.originalName, language);
           return (
             <ResultRow
               key={result.tmdbId}
@@ -38,7 +41,8 @@ export function TVResults({ query, onClose }: { query: string; onClose: () => vo
                   className="w-11 shrink-0 rounded-md"
                 />
               }
-              title={result.name}
+              title={title}
+              subtitle={subtitle}
               year={result.firstAirDate}
             >
               {addedShow ? (
@@ -80,7 +84,7 @@ export function TVResults({ query, onClose }: { query: string; onClose: () => vo
                 />
               ) : (
                 <AddButtons
-                  title={result.name}
+                  title={title}
                   disabled={add.isPending}
                   options={addTypes.map((type) => ({
                     value: type,

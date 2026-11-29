@@ -33,6 +33,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static com.matkon.gamelog.IntegrationTestHelper.startWireMock;
@@ -103,7 +104,7 @@ class SyncTest {
         movie.setTitle("Fight Club");
         movie.setVodProviders(new HashSet<>());
         movieJpaRepository.save(movie);
-        stubMovieVodProviders();
+        stubMovieDetails();
 
         Cache cache = cacheManager.getCache("single_movie");
         cache.put(movie.getId(), "stale");
@@ -115,7 +116,7 @@ class SyncTest {
     }
 
     @Test
-    void syncAllMovies_shouldFetchOnlyVodProvidersForEveryMovie() throws Exception {
+    void syncAllMovies_shouldRefreshVodProvidersAndReleaseDatesForEveryMovie() throws Exception {
         for (long tmdbId = 600; tmdbId < 603; tmdbId++) {
             MovieEntity movie = new MovieEntity();
             movie.setTmdbId(tmdbId);
@@ -123,17 +124,21 @@ class SyncTest {
             movie.setVodProviders(new HashSet<>());
             movieJpaRepository.save(movie);
         }
-        stubMovieVodProviders();
+        stubMovieDetails();
 
         mockMvc.perform(patch("/api/sync/movies"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.itemsProcessed").value(3))
                 .andExpect(jsonPath("$.itemsUpdated").value(3));
 
-        wireMockServer.verify(3, WireMock.getRequestedFor(urlPathMatching("/movie/\\d+/watch/providers")));
-        wireMockServer.verify(0, WireMock.getRequestedFor(urlPathMatching("/movie/\\d+")));
-        movieJpaRepository.findAll()
-                .forEach(movie -> assertEquals(2, movie.getVodProviders().size()));
+        wireMockServer.verify(3, WireMock.getRequestedFor(urlPathMatching("/movie/\\d+")));
+        movieJpaRepository.findAll().forEach(movie -> {
+            assertEquals(2, movie.getVodProviders().size());
+            assertEquals(LocalDate.of(2025, 2, 21), movie.getReleaseDatePl());
+            assertEquals(LocalDate.of(2025, 1, 21), movie.getDigitalReleaseDate());
+            assertEquals(LocalDate.of(2025, 3, 14), movie.getDigitalReleaseDatePl());
+            assertEquals("Movie " + movie.getTmdbId(), movie.getTitle());
+        });
     }
 
     @Test
@@ -226,10 +231,11 @@ class SyncTest {
         );
     }
 
-    private void stubMovieVodProviders() {
-        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+/watch/providers"))
+    private void stubMovieDetails() {
+        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
+                .withQueryParam("append_to_response", equalTo("watch/providers,release_dates,translations"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
-                        .withBodyFile("wiremock/tmdb_vod_providers_save_response.json")));
+                        .withBodyFile("wiremock/tmdb_get_movie_save_response.json")));
     }
 }

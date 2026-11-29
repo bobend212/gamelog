@@ -75,6 +75,7 @@ const tvResults: TVSearchResult[] = [
   {
     tmdbId: 95396,
     name: "Severance",
+    originalName: "Severance",
     firstAirDate: "2022-02-17",
     posterPath: null,
     libraryId: null,
@@ -83,6 +84,7 @@ const tvResults: TVSearchResult[] = [
   {
     tmdbId: 1399,
     name: "Game of Thrones",
+    originalName: "Game of Thrones",
     firstAirDate: "2011-04-17",
     posterPath: null,
     libraryId: 1900,

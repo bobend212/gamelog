@@ -17,6 +17,7 @@ afterEach(() => {
     toast.dismiss();
   });
   cleanup();
+  localStorage.clear();
   server.resetHandlers();
 });
 

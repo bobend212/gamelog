@@ -24,7 +24,6 @@ import java.time.LocalDate;
 @Mapper(componentModel = "spring")
 interface TmdbMapper {
 
-    @Mapping(target = "overview", source = "tmdbInfo.overview")
     @Mapping(target = "runtime", source = "tmdbInfo.runtime")
     Movie mapTmdbMovieInfoDtoToMovie(Movie movie, TmdbMovieInfoDto tmdbInfo);
 
@@ -54,12 +53,13 @@ interface TmdbMapper {
     Movie mapTmdbMovieSaveDtoToMovie(TmdbMovieSaveDto tmdbMovieSaveDto);
 
     default Genre map(TmdbMovieSaveGenreDto genreDto) {
-        return new Genre(genreDto.getId(), genreDto.getName());
+        return new Genre(genreDto.getId(), genreDto.getName(), null);
     }
 
     @Mapping(target = "id", ignore = true)
     @Mapping(source = "id", target = "tmdbId")
     @Mapping(source = "name", target = "name")
+    @Mapping(source = "original_name", target = "originalName")
     @Mapping(source = "poster_path", target = "posterPath")
     @Mapping(source = "first_air_date", target = "firstAirDate", qualifiedByName = "mapReleaseDate")
     TVShow mapTmdbTVShowSearchInfoDtoToTVShow(TmdbTVShowSearchInfoDto dto);
@@ -67,6 +67,7 @@ interface TmdbMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(source = "id", target = "tmdbId")
     @Mapping(source = "name", target = "name")
+    @Mapping(source = "original_name", target = "originalName")
     @Mapping(source = "poster_path", target = "posterPath")
     @Mapping(source = "first_air_date", target = "firstAirDate", qualifiedByName = "mapReleaseDate")
     @Mapping(source = "number_of_episodes", target = "numberOfEpisodes")

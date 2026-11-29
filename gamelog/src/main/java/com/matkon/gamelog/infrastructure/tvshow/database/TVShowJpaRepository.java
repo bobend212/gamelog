@@ -47,6 +47,7 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
             "LEFT JOIN t.vodProviders vp " +
             "WHERE (:search IS NULL OR " +
             "LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+            "LOWER(t.originalName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "LOWER(vp.name) LIKE LOWER(CONCAT('%', :search, '%'))) " +
             "AND (:provider IS NULL OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
             "WHERE tp.id = t.id AND p.id = :provider)) " +
@@ -58,6 +59,7 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
                     "LEFT JOIN t.vodProviders vp " +
                     "WHERE (:search IS NULL OR " +
                     "LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+                    "LOWER(t.originalName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
                     "LOWER(vp.name) LIKE LOWER(CONCAT('%', :search, '%'))) " +
                     "AND (:provider IS NULL OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
                     "WHERE tp.id = t.id AND p.id = :provider)) " +
