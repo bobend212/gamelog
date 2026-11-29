@@ -2,8 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
-import type { TVShow } from "@/features/tv-shows/types";
+import type { Episode, TVShow } from "@/features/tv-shows/types";
 import {
+  anEpisode,
   appleTvAmazonChannel,
   aSeason,
   aTVPage,
@@ -45,6 +46,28 @@ const tulsaKing = aTVShow({
     aSeason({ id: 21, seasonNumber: 1, episodeCount: 10, watchedCount: 4, airedEpisodeCount: 6 }),
   ],
 });
+const tulsaKingAirDates = [
+  "2022-11-13",
+  "2022-11-20",
+  "2022-11-27",
+  "2022-12-04",
+  "2022-12-11",
+  "2022-12-18",
+  "2099-01-07",
+  null,
+  null,
+  null,
+];
+const tulsaKingEpisodes: Episode[] = tulsaKingAirDates.map((airDate, i) =>
+  anEpisode({
+    episodeNumber: i + 1,
+    name: `Episode ${i + 1}`,
+    overview: i < 6 ? `Overview of episode ${i + 1}.` : "",
+    airDate,
+    runtime: i < 6 ? 45 : null,
+    episodeType: i === 9 ? "finale" : "standard",
+  }),
+);
 const theBear = aTVShow({
   id: 1950,
   name: "The Bear",
@@ -58,7 +81,11 @@ const providers = [
   { ...appleTvAmazonChannel, count: 1 },
 ];
 
-function mockTVShows(shows: TVShowFixture[], subscribed: number[] = []) {
+function mockTVShows(
+  shows: TVShowFixture[],
+  subscribed: number[] = [],
+  episodes: Record<string, Episode[]> = {},
+) {
   let current = shows.map((show) => ({ ...show }));
   const listRequests: URLSearchParams[] = [];
   const providerRequests: (string | null)[] = [];
@@ -110,6 +137,10 @@ function mockTVShows(shows: TVShowFixture[], subscribed: number[] = []) {
       providerRequests.push(new URL(request.url).searchParams.get("trackingType"));
       return HttpResponse.json(providers);
     }),
+    http.get<{ id: string; season: string }>(
+      "*/api/tv-shows/:id/seasons/:season/episodes",
+      ({ params }) => HttpResponse.json(episodes[`${params.id}-${params.season}`] ?? []),
+    ),
     http.get<{ id: string }>("*/api/tv-shows/:id", ({ params }) =>
       HttpResponse.json(current.find((s) => s.id === Number(params.id))),
     ),
@@ -276,6 +307,50 @@ describe("TV show page", () => {
     expect(screen.getByText("Next: S01E07 (not aired yet)")).toBeInTheDocument();
     expect(markAll).toBeDisabled();
     await waitFor(() => expect(api.requests).toEqual(["watched 21 6"]));
+  });
+
+  it("lists the episodes of a season and marks them watched up to the ticked one", async () => {
+    const api = mockTVShows([tulsaKing], [], { "1870-1": tulsaKingEpisodes });
+    renderApp("/tv-shows/library/1870");
+
+    expect(await screen.findByText("Next: S01E05 · Episode 5")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Episodes (10)" }));
+
+    const list = await screen.findByRole("list", { name: "Season 1 episodes" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(10);
+    expect(within(list).getByText("Finale")).toBeInTheDocument();
+    expect(within(list).getByText("Airs 7 Jan 2099")).toBeInTheDocument();
+    expect(within(list).getByRole("button", { name: "E07 has not aired yet" })).toBeDisabled();
+
+    await userEvent.click(within(list).getByRole("button", { name: "Mark watched up to E06" }));
+    expect(screen.getByText("6 of 10 episodes · 6 aired")).toBeInTheDocument();
+
+    await userEvent.click(
+      within(list).getByRole("button", { name: "Unmark E03 and later episodes" }),
+    );
+    expect(screen.getByText("2 of 10 episodes · 6 aired")).toBeInTheDocument();
+    expect(screen.getByText("Next: S01E03 · Episode 3")).toBeInTheDocument();
+    await waitFor(() => expect(api.requests).toEqual(["watched 21 6", "watched 21 2"]));
+  });
+
+  it("shows the details of an episode and steps through the season", async () => {
+    const api = mockTVShows([tulsaKing], [], { "1870-1": tulsaKingEpisodes });
+    renderApp("/tv-shows/library/1870");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Episodes (10)" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Episode 5/ }));
+
+    expect(screen.getByText("Overview of episode 5.")).toBeInTheDocument();
+    expect(screen.getByText("Aired 11 Dec 2022 · 45 min · TMDB 7.5")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Mark watched" }));
+    expect(screen.getByRole("button", { name: "Mark as unwatched" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Next episode" }));
+    await userEvent.click(screen.getByRole("button", { name: "Next episode" }));
+    expect(screen.getByText("No description yet.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Not aired yet" })).toBeDisabled();
+
+    await waitFor(() => expect(api.requests).toEqual(["watched 21 5"]));
   });
 
   it("marks every episode watched when the status changes to Completed", async () => {

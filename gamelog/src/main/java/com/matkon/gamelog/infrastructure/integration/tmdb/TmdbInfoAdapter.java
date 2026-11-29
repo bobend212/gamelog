@@ -4,11 +4,13 @@ import com.matkon.gamelog.common.exception.ItemNotFoundException;
 import com.matkon.gamelog.domain.common.model.VodProvider;
 import com.matkon.gamelog.domain.movie.model.Movie;
 import com.matkon.gamelog.domain.movie.ports.out.MovieInfoPort;
+import com.matkon.gamelog.domain.tvshow.model.Episode;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
 import com.matkon.gamelog.domain.tvshow.ports.out.TVShowInfoPort;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbMovieInfoDto;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbMovieSaveDto;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbMovieSearchResponse;
+import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbSeasonDetailsDto;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbTVShowSaveDto;
 import com.matkon.gamelog.infrastructure.common.ParallelFetcher;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbTVShowSearchResponse;
@@ -234,5 +236,24 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
     @Override
     public Map<Long, TVShow> getTVShowsDetails(Collection<Long> tmdbIds) {
         return ParallelFetcher.fetchAll(tmdbIds, this::getSaveTVShowDetails);
+    }
+
+    @Override
+    public List<Episode> getSeasonEpisodes(Long tmdbId, int seasonNumber) {
+        TmdbSeasonDetailsDto response = restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/tv/" + tmdbId + "/season/" + seasonNumber)
+                        .queryParam("language", LANGUAGE_EN)
+                        .build())
+                .retrieve()
+                .body(TmdbSeasonDetailsDto.class);
+
+        if (response == null || response.getEpisodes() == null) {
+            return List.of();
+        }
+
+        return response.getEpisodes().stream()
+                .map(tmdbMapper::mapTmdbEpisodeDtoToEpisode)
+                .toList();
     }
 }

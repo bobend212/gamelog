@@ -8,12 +8,14 @@ import com.matkon.gamelog.domain.common.sync.FieldDifference;
 import com.matkon.gamelog.domain.common.sync.FieldSync;
 import com.matkon.gamelog.domain.common.sync.SyncResult;
 import com.matkon.gamelog.domain.common.sync.VodProvidersSync;
+import com.matkon.gamelog.domain.tvshow.model.Episode;
 import com.matkon.gamelog.domain.tvshow.model.ScheduledEpisode;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
 import com.matkon.gamelog.domain.tvshow.model.TVShowStats;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.in.DeleteTVShowUseCase;
+import com.matkon.gamelog.domain.tvshow.ports.in.GetSeasonEpisodesUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSingleTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowProvidersUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowsUseCase;
@@ -48,7 +50,7 @@ import java.util.stream.Collectors;
 public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
         SearchTVShowsUseCase, SaveTVShowUseCase, DeleteTVShowUseCase, UpdateTrackingTypeTVShowUseCase,
         RateSeasonTVShowUseCase, SetWatchCountTVShowUseCase, SyncTVShowsUseCase, GetTVShowStatsUseCase,
-        GetTVShowProvidersUseCase {
+        GetTVShowProvidersUseCase, GetSeasonEpisodesUseCase {
 
     private static final List<FieldSync<TVShow, ?>> SYNCED_FIELDS = List.of(
             new FieldSync<TVShow, String>("Name", TVShow::getName, TVShow::setName, Function.identity()),
@@ -104,6 +106,14 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     public TVShow getSingleTVShow(Long tvShowId) {
         return tvShowPersistencePort.findById(tvShowId)
                 .orElseThrow(() -> tvShowNotFound(tvShowId));
+    }
+
+    @Override
+    @Cacheable(value = "tv_season_episodes", key = "#tvShowId + '-' + #seasonNumber")
+    public List<Episode> getSeasonEpisodes(Long tvShowId, int seasonNumber) {
+        TVShow tvShow = tvShowPersistencePort.findById(tvShowId)
+                .orElseThrow(() -> tvShowNotFound(tvShowId));
+        return tvShowInfoPort.getSeasonEpisodes(tvShow.getTmdbId(), seasonNumber);
     }
 
     @Override

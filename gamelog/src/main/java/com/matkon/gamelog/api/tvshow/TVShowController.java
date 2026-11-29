@@ -4,6 +4,7 @@ import com.matkon.gamelog.api.common.PageResponse;
 import com.matkon.gamelog.api.common.VodProviderCountResponse;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.in.DeleteTVShowUseCase;
+import com.matkon.gamelog.domain.tvshow.ports.in.GetSeasonEpisodesUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSingleTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowProvidersUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowStatsUseCase;
@@ -49,6 +50,7 @@ public class TVShowController {
     private final SetWatchCountTVShowUseCase setWatchCountUseCase;
     private final GetTVShowStatsUseCase getTVShowStatsUseCase;
     private final GetTVShowProvidersUseCase getTVShowProvidersUseCase;
+    private final GetSeasonEpisodesUseCase getSeasonEpisodesUseCase;
     private final TVShowApiMapper tvShowApiMapper;
 
     @GetMapping
@@ -94,6 +96,19 @@ public class TVShowController {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(tvShowApiMapper.mapTVShowToTVShowResponse(
                         getSingleTVShowUseCase.getSingleTVShow(tvShowId)));
+    }
+
+    @GetMapping("/{tvShowId}/seasons/{seasonNumber}/episodes")
+    @Operation(summary = "[TMDB API] Get episodes of a season")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved"),
+            @ApiResponse(responseCode = "404", description = "Not Found - TV Show or season does not exist")
+    })
+    public ResponseEntity<List<EpisodeResponse>> getSeasonEpisodes(@PathVariable Long tvShowId,
+                                                                   @PathVariable int seasonNumber) {
+        return ResponseEntity.ok(getSeasonEpisodesUseCase.getSeasonEpisodes(tvShowId, seasonNumber).stream()
+                .map(tvShowApiMapper::mapEpisodeToEpisodeResponse)
+                .toList());
     }
 
     @GetMapping("/search")

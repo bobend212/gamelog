@@ -279,6 +279,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tv-shows/{tvShowId}/seasons/{seasonNumber}/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** [TMDB API] Get episodes of a season */
+        get: operations["getSeasonEpisodes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tv-shows/stats": {
         parameters: {
             query?: never;
@@ -702,6 +719,20 @@ export interface components {
             /** Format: date */
             nextEpisodeAirDate: string | null;
             vodProviders: components["schemas"]["VodProviderResponse"][];
+        };
+        EpisodeResponse: {
+            /** Format: int32 */
+            episodeNumber: number;
+            name: string;
+            overview: string | null;
+            /** Format: date */
+            airDate: string | null;
+            /** Format: int32 */
+            runtime: number | null;
+            stillPath: string | null;
+            /** Format: double */
+            voteAverage: number;
+            episodeType: string | null;
         };
         TVShowStatsResponse: {
             /** Format: int64 */
@@ -1406,6 +1437,38 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseTVShowListResponse"];
+                };
+            };
+        };
+    };
+    getSeasonEpisodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tvShowId: number;
+                seasonNumber: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successfully retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EpisodeResponse"][];
+                };
+            };
+            /** @description Not Found - TV Show or season does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EpisodeResponse"][];
                 };
             };
         };

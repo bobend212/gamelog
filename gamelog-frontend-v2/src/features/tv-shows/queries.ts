@@ -61,6 +61,19 @@ export function tvShowQuery(id: number) {
   });
 }
 
+export function seasonEpisodesQuery(showId: number, seasonNumber: number) {
+  return queryOptions({
+    queryKey: ["tv-episodes", showId, seasonNumber],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/tv-shows/{tvShowId}/seasons/{seasonNumber}/episodes", {
+          params: { path: { tvShowId: showId, seasonNumber } },
+        }),
+      ),
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
 export function tmdbTVSearchQuery(query: string) {
   return queryOptions({
     queryKey: ["tv-shows", "tmdb-search", query],

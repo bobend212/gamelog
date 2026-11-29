@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronLeft, Minus, Plus, Star, Trash2 } from "lucide-react";
-import { useId } from "react";
+import { ChevronDown, ChevronLeft, Minus, Plus, Star, Trash2 } from "lucide-react";
+import { useId, useState } from "react";
 import { Page } from "@/components/layout/page";
 import { LoadError } from "@/components/load-error";
 import { ProgressBar } from "@/components/progress-bar";
@@ -11,8 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/format";
 import { tmdbImage } from "@/lib/tmdb";
+import { EpisodeList } from "./episode-list";
 import { useRemoveTVShow, useShowEditor } from "./mutations";
-import { tvShowQuery } from "./queries";
+import { seasonEpisodesQuery, tvShowQuery } from "./queries";
 import { trackingMeta, trackingTypes } from "./tracking";
 import { TrackingBadge, TVPoster } from "./tv-poster";
 import type { Season, TVShow } from "./types";
@@ -61,6 +62,8 @@ function summarize(seasons: Season[]) {
     rating,
     nextEpisode: next ? `S${pad(next.seasonNumber)}E${pad(next.watchedCount + 1)}` : null,
     nextAired: next != null && next.watchedCount < next.airedEpisodeCount,
+    nextSeason: next?.seasonNumber ?? null,
+    nextNumber: next ? next.watchedCount + 1 : null,
   };
 }
 
@@ -71,6 +74,11 @@ function ShowContent({ show }: { show: TVShow }) {
   const statusId = useId();
   const seasons = [...show.seasons].sort((a, b) => a.seasonNumber - b.seasonNumber);
   const summary = summarize(seasons);
+  const { data: nextSeasonEpisodes } = useQuery({
+    ...seasonEpisodesQuery(show.id, summary.nextSeason ?? 0),
+    enabled: summary.nextSeason != null,
+  });
+  const nextTitle = nextSeasonEpisodes?.find((e) => e.episodeNumber === summary.nextNumber)?.name;
   const years = [show.firstAirDate, show.lastAirDate]
     .map((date) => date?.slice(0, 4))
     .filter((year, i, all): year is string => !!year && all.indexOf(year) === i)
@@ -135,7 +143,7 @@ function ShowContent({ show }: { show: TVShow }) {
                 </span>
                 <span className="text-muted-foreground">
                   {summary.nextEpisode
-                    ? `Next: ${summary.nextEpisode}${summary.nextAired ? "" : " (not aired yet)"}`
+                    ? `Next: ${summary.nextEpisode}${nextTitle ? ` · ${nextTitle}` : ""}${summary.nextAired ? "" : " (not aired yet)"}`
                     : "All watched"}
                 </span>
               </div>
@@ -195,7 +203,7 @@ function ShowContent({ show }: { show: TVShow }) {
         ) : (
           <ul className="flex flex-col gap-3">
             {seasons.map((season) => (
-              <SeasonRow key={season.id} season={season} editor={editor} />
+              <SeasonRow key={season.id} showId={show.id} season={season} editor={editor} />
             ))}
           </ul>
         )}
@@ -212,86 +220,113 @@ function ShowContent({ show }: { show: TVShow }) {
 }
 
 function SeasonRow({
+  showId,
   season,
   editor,
 }: {
+  showId: number;
   season: Season;
   editor: ReturnType<typeof useShowEditor>;
 }) {
   const ratingId = useId();
+  const [open, setOpen] = useState(false);
   const { watchedCount: watched, episodeCount: count, airedEpisodeCount: aired } = season;
 
   return (
-    <li className="flex flex-col gap-4 rounded-2xl border bg-card p-4 md:flex-row md:items-center md:gap-6">
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="font-semibold">{season.name}</h3>
-          <span className="text-[13px] text-muted-foreground tabular-nums">
-            {watched}/{count} episodes
-          </span>
+    <li className="overflow-hidden rounded-2xl border bg-card">
+      <div className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:gap-6">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="font-semibold">{season.name}</h3>
+            <span className="text-[13px] text-muted-foreground tabular-nums">
+              {watched}/{count} episodes
+            </span>
+          </div>
+          <p className="text-[13px] text-muted-foreground">
+            {season.airDate ? formatDate(season.airDate) : "Air date TBA"}
+            {aired > 0 && aired < count && ` · ${aired} of ${count} aired`}
+          </p>
+          <ProgressBar value={watched} max={count} label={`${season.name} progress`} />
         </div>
-        <p className="text-[13px] text-muted-foreground">
-          {season.airDate ? formatDate(season.airDate) : "Air date TBA"}
-          {aired > 0 && aired < count && ` · ${aired} of ${count} aired`}
-        </p>
-        <ProgressBar value={watched} max={count} label={`${season.name} progress`} />
-      </div>
-      <div className="flex items-center gap-1.5">
-        <Button
-          variant="outline"
-          size="icon-lg"
-          className="size-10"
-          aria-label={`Unmark last episode of ${season.name}`}
-          disabled={watched === 0}
-          onClick={() => editor.setWatched(season, watched - 1)}
-        >
-          <Minus aria-hidden />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon-lg"
-          className="size-10"
-          aria-label={`Mark next episode of ${season.name} watched`}
-          disabled={watched === count}
-          onClick={() => editor.setWatched(season, watched + 1)}
-        >
-          <Plus aria-hidden />
-        </Button>
-        <Button
-          variant="outline"
-          size="lg"
-          className="h-10"
-          aria-label={`Mark all aired episodes of ${season.name} watched`}
-          disabled={watched >= aired}
-          onClick={() => editor.setWatched(season, aired)}
-        >
-          All
-        </Button>
-      </div>
-      <div className="flex flex-col gap-0.5 md:w-60">
-        <div className="flex items-baseline justify-between text-[13px] text-muted-foreground">
-          <span id={ratingId}>Rating</span>
-          <span className="flex items-center gap-2">
-            {season.rating != null ? `${season.rating} / 10` : "Not rated"}
-            {season.rating != null && (
-              <button
-                type="button"
-                onClick={() => editor.rateSeason(season, null)}
-                aria-label={`Clear rating of ${season.name}`}
-                className="cursor-pointer font-medium text-primary hover:underline"
-              >
-                Clear
-              </button>
-            )}
-          </span>
+        <div className="flex items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="icon-lg"
+            className="size-10"
+            aria-label={`Unmark last episode of ${season.name}`}
+            disabled={watched === 0}
+            onClick={() => editor.setWatched(season, watched - 1)}
+          >
+            <Minus aria-hidden />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon-lg"
+            className="size-10"
+            aria-label={`Mark next episode of ${season.name} watched`}
+            disabled={watched === count}
+            onClick={() => editor.setWatched(season, watched + 1)}
+          >
+            <Plus aria-hidden />
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            className="h-10"
+            aria-label={`Mark all aired episodes of ${season.name} watched`}
+            disabled={watched >= aired}
+            onClick={() => editor.setWatched(season, aired)}
+          >
+            All
+          </Button>
         </div>
-        <RatingInput
-          value={season.rating == null ? null : season.rating / 2}
-          onChange={(stars) => editor.rateSeason(season, stars * 2)}
-          labelledBy={ratingId}
-          labelFor={(stars) => `Rate ${season.name} ${stars * 2} of 10`}
+        <div className="flex flex-col gap-0.5 md:w-60">
+          <div className="flex items-baseline justify-between text-[13px] text-muted-foreground">
+            <span id={ratingId}>Rating</span>
+            <span className="flex items-center gap-2">
+              {season.rating != null ? `${season.rating} / 10` : "Not rated"}
+              {season.rating != null && (
+                <button
+                  type="button"
+                  onClick={() => editor.rateSeason(season, null)}
+                  aria-label={`Clear rating of ${season.name}`}
+                  className="cursor-pointer font-medium text-primary hover:underline"
+                >
+                  Clear
+                </button>
+              )}
+            </span>
+          </div>
+          <RatingInput
+            value={season.rating == null ? null : season.rating / 2}
+            onChange={(stars) => editor.rateSeason(season, stars * 2)}
+            labelledBy={ratingId}
+            labelFor={(stars) => `Rate ${season.name} ${stars * 2} of 10`}
+          />
+        </div>
+      </div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className={cn(
+          "flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 border-t px-4 text-[13px] font-medium outline-ring -outline-offset-2 focus-visible:outline-2",
+          open && "bg-muted/30",
+        )}
+      >
+        {open ? "Hide episodes" : `Episodes (${count})`}
+        <ChevronDown
+          aria-hidden
+          className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")}
         />
-      </div>
+      </button>
+      {open && (
+        <EpisodeList
+          showId={showId}
+          season={season}
+          onWatched={(n) => editor.setWatched(season, n)}
+        />
+      )}
     </li>
   );
 }

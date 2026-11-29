@@ -4,6 +4,7 @@ import com.matkon.gamelog.api.common.VodProviderCountResponse;
 import com.matkon.gamelog.api.common.VodProviderResponse;
 import com.matkon.gamelog.domain.common.model.VodProvider;
 import com.matkon.gamelog.domain.common.model.VodProviderCount;
+import com.matkon.gamelog.domain.tvshow.model.Episode;
 import com.matkon.gamelog.domain.tvshow.model.NextEpisode;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
@@ -54,6 +55,8 @@ public interface TVShowApiMapper {
     VodProviderResponse mapVodProviderToVodProviderResponse(VodProvider provider);
 
     VodProviderCountResponse mapVodProviderCountToVodProviderCountResponse(VodProviderCount count);
+
+    EpisodeResponse mapEpisodeToEpisodeResponse(Episode episode);
 
     @AfterMapping
     default void fillAiredEpisodeCounts(TVShow tvShow, @MappingTarget TVShowResponse dto) {

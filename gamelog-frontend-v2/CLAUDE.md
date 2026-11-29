@@ -14,7 +14,7 @@ New frontend for The Library. Claude builds and maintains it; the owner manages 
 ## Commands
 
 ```bash
-npm run dev          # http://localhost:5173, proxies /api to localhost:8080
+npm run dev          # port 5173, proxies /api to the backend on :8080
 npm run api:gen      # regenerate src/api/schema.d.ts, backend must run on :8080
 npm run check        # biome lint + format (npm run format fixes)
 npm run typecheck
@@ -28,7 +28,7 @@ Backend and v2 container, from `../gamelog` (the env file holds the secrets, nev
 docker compose --env-file src/main/resources/.env up -d --build postgres backend frontend-v2
 ```
 
-v2 runs on http://localhost:3001, the old frontend on :3000.
+v2 runs on port 3001, the old frontend on 3000.
 
 Backend tests, from `../gamelog` (`mvnw` has no execute bit and the default JDK is 17); always check the exit code and the "Tests run" summary of this run, never old surefire reports:
 
@@ -49,7 +49,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
 
 - UI text in English. Game rating is 0-5 in 0.5 steps; TV season rating is 0-10, shown as 5 stars where each half star is one point (`RatingInput` with `labelFor`).
 - Game statuses: Wishlist, Playing, Completed, Online, Dropped. Backlog was removed on purpose (V5 migration); new games default to Wishlist, and the mockup's "Add to backlog" action becomes "Start playing".
-- Follow the approved mockup: https://claude.ai/artifact/GTuYirkqnbd5BctBXp5kfg, with the owner's later changes: Geist as the only font, dark theme only (no light theme, no toggle), no status distribution bar, library counts as an even grid (Total plus statuses, one row on desktop, Total full width over a 2x2 grid on phone), and "Now playing" cards replace the Playing count. Use theme tokens (`bg-card`, `text-muted-foreground`, `bg-status-*`), no raw colors in components.
+- Follow the approved mockup with the owner's later changes: Geist as the only font, dark theme only (no light theme, no toggle), no status distribution bar, library counts as an even grid (Total plus statuses, one row on desktop, Total full width over a 2x2 grid on phone), and "Now playing" cards replace the Playing count. Use theme tokens (`bg-card`, `text-muted-foreground`, `bg-status-*`), no raw colors in components.
 - IGDB images come as `t_1080p`; use `igdbCover` (or a sibling helper) for smaller sizes.
 - API types are strict for games: the backend `StrictApiSchemaConverter` marks every response property required and only `@Nullable` (JSpecify) or `Optional` fields nullable, for DTOs in `api.common`, `api.game`, `api.sync`; `OpenApiContractTest` guards it. TV (`api.tvshow`) and movie (`api.movie`) DTOs are strict too.
 - After changing backend DTOs or endpoints run `npm run api:gen` and commit the schema.
@@ -66,6 +66,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
 - Streaming services (owner decision): filter chips only for the main services in a fixed order, by TMDB provider id (Disney Plus 337, Netflix 8, HBO Max 1899, Amazon Prime Video 119, SkyShowtime 1773, Apple TV 350, with short labels Disney+ and Prime Video), everything else under More. `ProviderFilter` and `ProviderLogos` in `src/components/vod-providers.tsx` serve movies and TV; cards list main services first. On the TV library the counts filter each other: service counts follow the selected status (`/api/tv-shows/providers?trackingType=`) and status counts follow the selected service (`/api/tv-shows/stats?provider=`).
 - My services (owner decision 2026-11-27): `vod_providers.subscribed` (V10) is set on the Services page (`/services`, in the main menu; main services first in chip order, the rest by name, one switch each, saved optimistically through `PATCH /api/vod-providers/{id}?subscribed=`). Once any service is subscribed, the movie and TV filters get a "My services" chip after All (`?provider=mine`, API `subscribed=true`): it counts titles on at least one subscribed service, and the genre and TV status counts follow it. The owner does not want a "which subscription pays off" panel.
 - TMDB season episode counts include announced episodes. The show stores TMDB `last_episode_to_air` and `next_episode_to_air` (V9, refreshed by sync); without them a season counts as aired from its air date. The API returns `nextEpisodeAired`, `nextEpisodeAirDate`, `airedEpisodes` and per season `airedEpisodeCount`; unaired next episodes go to "Coming back". Counters come from the seasons (`numberOfEpisodes` is their sum). The season "All" button and Completed mark only aired episodes; sync caps watched at a lowered episode count. Wishlist shows have no seasons (V8 removed stale ones), and the seasons table enforces one row per show and number, 0 to episode count watched and a 0-10 rating.
+- Episodes (owner decision 2026-11-29): no episode table. Each season card opens its episode list from TMDB (`/api/tv-shows/{id}/seasons/{n}/episodes`, backend cache `tv_season_episodes` 1h, query key `tv-episodes` with 1h staleTime, outside `tv-shows` so season edits do not refetch it). Episode N is watched when N <= the season's watched count; ticking an episode sets the count to N, unticking to N-1. Episodes without a past air date, or beyond the season's episode count before a sync, cannot be marked. The header shows the next episode's title from the same query.
 - Every feature: behavior tests through `renderApp` and MSW, then a check in the browser at desktop and phone width. On the phone check `window.innerWidth` stays 375: mobile Chrome widens the page for anything wider, even inside a scroll box. Give every `fieldset` `min-w-0` (browsers default it to its content width) and every single-column grid `grid-cols-1`.
 - `src/test/setup.ts` starts MSW when the file loads, not in `beforeAll`: the API client keeps the `fetch` it saw when it was created, and the app shell imports it before hooks run.
 - Keep check, typecheck, test and build green; CI (`.github/workflows/frontend-v2.yml`) runs them on push to master.
@@ -86,5 +87,6 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
    - Later, done: VOD providers as a TMDB id dictionary shared by movies and TV (V7 migrated the "logo;name" strings), filters and service chips by id, provider objects in the API.
    - Later, done: seasons cleanup and constraints (V8), aired episodes from TMDB last and next episode to air (V9), counters from seasons, All and Completed mark aired episodes, sync caps watched counts.
    - Later, done: My services page with a subscription switch per streaming service (V10), "My services" chip on the movie and TV filters.
+   - Later, done: episode list per season from TMDB with details (still, overview, air date, runtime, TMDB rating, finale), watched up to an episode, next episode title in the show header.
 5. Switch, on hold (owner decision 2026-11-27, not needed for now; do not start it unasked): Cmd+K global search, mobile and accessibility pass, v2 on port 3000, old frontend under compose profile `legacy`, README and screenshots.
 6. Later: server deploy with auth, PWA.

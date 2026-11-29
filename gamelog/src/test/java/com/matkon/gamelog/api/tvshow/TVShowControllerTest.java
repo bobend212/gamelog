@@ -520,6 +520,58 @@ class TVShowControllerTest {
         wireMockServer.verify(1, WireMock.getRequestedFor(urlPathMatching("/tv/1399.*")));
     }
 
+    @Test
+    void getSeasonEpisodesTest_shouldReturnEpisodesFromTmdbAndCacheThem() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1396/season/2"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"season_number": 2, "episodes": [
+                                  {"episode_number": 1, "name": "First", "overview": "The season opens.",
+                                   "air_date": "2009-03-08", "runtime": 47, "still_path": "/first.jpg",
+                                   "vote_average": 8.2, "episode_type": "standard"},
+                                  {"episode_number": 13, "name": "Last", "overview": "", "air_date": null,
+                                   "runtime": null, "still_path": null, "vote_average": 0.0, "episode_type": "finale"}]}
+                                """)));
+
+        for (int call = 0; call < 2; call++) {
+            mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/seasons/{seasonNumber}/episodes", tvShowId, 2))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(2))
+                    .andExpect(jsonPath("$[0].episodeNumber").value(1))
+                    .andExpect(jsonPath("$[0].name").value("First"))
+                    .andExpect(jsonPath("$[0].overview").value("The season opens."))
+                    .andExpect(jsonPath("$[0].airDate").value("2009-03-08"))
+                    .andExpect(jsonPath("$[0].runtime").value(47))
+                    .andExpect(jsonPath("$[0].stillPath").value("/first.jpg"))
+                    .andExpect(jsonPath("$[0].voteAverage").value(8.2))
+                    .andExpect(jsonPath("$[1].episodeNumber").value(13))
+                    .andExpect(jsonPath("$[1].airDate").isEmpty())
+                    .andExpect(jsonPath("$[1].runtime").isEmpty())
+                    .andExpect(jsonPath("$[1].stillPath").isEmpty())
+                    .andExpect(jsonPath("$[1].episodeType").value("finale"));
+        }
+
+        wireMockServer.verify(1, WireMock.getRequestedFor(urlPathEqualTo("/tv/1396/season/2")));
+    }
+
+    @Test
+    void getSeasonEpisodesTest_shouldReturnNotFoundForUnknownTVShow() throws Exception {
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/seasons/{seasonNumber}/episodes", Long.MAX_VALUE, 1))
+                .andExpect(status().isNotFound());
+
+        wireMockServer.verify(0, WireMock.getRequestedFor(urlPathMatching("/tv/.*")));
+    }
+
+    @Test
+    void getSeasonEpisodesTest_shouldReturnNotFoundWhenTmdbHasNoSuchSeason() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1396/season/9"))
+                .willReturn(aResponse().withStatus(404)));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/seasons/{seasonNumber}/episodes", tvShowId, 9))
+                .andExpect(status().isNotFound());
+    }
+
     private void saveShow(Long tmdbId, String name, TrackingType trackingType, Long providerId) {
         TVShowEntity tvShow = new TVShowEntity();
         tvShow.setTmdbId(tmdbId);

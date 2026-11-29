@@ -2,6 +2,7 @@ import type { components } from "@/api/schema";
 import type { Game, GamePage } from "@/features/games/types";
 import type { Movie, MovieListItem, MoviePage } from "@/features/movies/types";
 import type {
+  Episode,
   Season,
   TVShow,
   TVShowListItem,
@@ -72,6 +73,20 @@ export function aSeason(overrides: Partial<Season> & Pick<Season, "id" | "season
     watchedCount: 0,
     airedEpisodeCount: overrides.episodeCount ?? 8,
     rating: null,
+    ...overrides,
+  };
+}
+
+export function anEpisode(
+  overrides: Partial<Episode> & Pick<Episode, "episodeNumber" | "name">,
+): Episode {
+  return {
+    overview: "",
+    airDate: "2022-11-13",
+    runtime: 45,
+    stillPath: null,
+    voteAverage: 7.5,
+    episodeType: "standard",
     ...overrides,
   };
 }

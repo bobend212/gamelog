@@ -1,5 +1,6 @@
 package com.matkon.gamelog.domain.tvshow.ports.out;
 
+import com.matkon.gamelog.domain.tvshow.model.Episode;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
 
 import java.util.Collection;
@@ -13,4 +14,6 @@ public interface TVShowInfoPort {
     TVShow getSaveTVShowDetails(Long tmdbId);
 
     Map<Long, TVShow> getTVShowsDetails(Collection<Long> tmdbIds);
+
+    List<Episode> getSeasonEpisodes(Long tmdbId, int seasonNumber);
 }

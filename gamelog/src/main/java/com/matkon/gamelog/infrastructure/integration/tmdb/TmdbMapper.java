@@ -2,9 +2,11 @@ package com.matkon.gamelog.infrastructure.integration.tmdb;
 
 import com.matkon.gamelog.domain.movie.model.Genre;
 import com.matkon.gamelog.domain.movie.model.Movie;
+import com.matkon.gamelog.domain.tvshow.model.Episode;
 import com.matkon.gamelog.domain.tvshow.model.ScheduledEpisode;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
+import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbEpisodeDto;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbEpisodeToAirDto;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbMovieInfoDto;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbMovieSaveDto;
@@ -86,4 +88,11 @@ interface TmdbMapper {
     @Mapping(source = "air_date", target = "airDate", qualifiedByName = "mapReleaseDate")
     @Mapping(source = "episode_count", target = "episodeCount")
     Season mapTmdbSeasonSaveDtoToSeason(TmdbSeasonSaveDto tmdbSeasonSaveDto);
+
+    @Mapping(source = "episode_number", target = "episodeNumber")
+    @Mapping(source = "air_date", target = "airDate", qualifiedByName = "mapReleaseDate")
+    @Mapping(source = "still_path", target = "stillPath")
+    @Mapping(source = "vote_average", target = "voteAverage")
+    @Mapping(source = "episode_type", target = "episodeType")
+    Episode mapTmdbEpisodeDtoToEpisode(TmdbEpisodeDto tmdbEpisodeDto);
 }
