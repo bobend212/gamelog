@@ -12,6 +12,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,8 +39,8 @@ class GamePersistencePortImpl implements GamePersistencePort {
     }
 
     @Override
-    public List<Game> findByStatus(GameStatus status) {
-        return gameJpaRepository.findByStatus(status).stream()
+    public List<Game> findByStatusIn(Collection<GameStatus> statuses) {
+        return gameJpaRepository.findByStatusIn(statuses).stream()
                 .map(gameMapper::mapGameEntityToGame)
                 .toList();
     }

@@ -33,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -114,9 +115,9 @@ public class GameService implements SearchGamesUseCase, GetGamesUseCase, SaveGam
     }
 
     @Override
-    public SyncResult syncGamesByStatus(GameStatus gameStatus) {
-        log.info("Syncing games with status: {}", gameStatus);
-        return syncGames(gamePersistencePort.findByStatus(gameStatus));
+    public SyncResult syncGamesByStatus(Collection<GameStatus> statuses) {
+        log.info("Syncing games with statuses: {}", statuses);
+        return syncGames(gamePersistencePort.findByStatusIn(statuses));
     }
 
     @Override

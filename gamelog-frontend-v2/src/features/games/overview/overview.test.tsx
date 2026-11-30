@@ -67,7 +67,7 @@ function mockOverview({
       return HttpResponse.json(syncResponse);
     }),
     http.patch("*/api/sync/games", ({ request }) => {
-      syncs.push(new URL(request.url).searchParams.get("status") ?? "");
+      syncs.push(new URL(request.url).searchParams.getAll("status").join(","));
       return HttpResponse.json(syncResponse);
     }),
   );
@@ -176,16 +176,34 @@ describe("games overview", () => {
     expect(within(chart).getByText("221")).toBeInTheDocument();
   });
 
-  it("syncs all games with IGDB by default and lists the changes", async () => {
+  it("syncs playing and wishlist games with IGDB by default and lists the changes", async () => {
     const api = mockOverview();
     renderApp("/games");
 
     await userEvent.click(await screen.findByRole("button", { name: "Sync" }));
     const dialog = await screen.findByRole("dialog", { name: "Sync with IGDB" });
-    await userEvent.click(within(dialog).getByRole("button", { name: "Sync all games" }));
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Sync playing and wishlist" }),
+    );
 
     expect(await within(dialog).findByText("Checked 41 games, 1 updated.")).toBeInTheDocument();
     expect(within(dialog).getByText("releaseDate: empty → 2027-03-18")).toBeInTheDocument();
+    expect(api.syncs).toEqual(["PLAYING,WISHLIST"]);
+  });
+
+  it("offers all games second and syncs them when picked", async () => {
+    const api = mockOverview();
+    renderApp("/games");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Sync" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sync with IGDB" });
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "Games to sync" }));
+    const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
+    expect(options.slice(0, 2)).toEqual(["Playing and wishlist", "All games"]);
+    await userEvent.click(screen.getByRole("option", { name: "All games" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Sync all games" }));
+
+    await within(dialog).findByText("Checked 41 games, 1 updated.");
     expect(api.syncs).toEqual(["ALL"]);
   });
 

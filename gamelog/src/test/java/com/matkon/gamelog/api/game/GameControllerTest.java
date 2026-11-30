@@ -29,6 +29,7 @@ import java.util.Optional;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
+import static com.github.tomakehurst.wiremock.client.WireMock.notContaining;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -445,6 +446,25 @@ class GameControllerTest {
         wireMockServer.verify(1, WireMock.postRequestedFor(urlEqualTo(IGDB_API_PATH + "/games"))
                 .withRequestBody(containing("1001"))
                 .withRequestBody(containing("1004")));
+    }
+
+    @Test
+    void syncGamesTest_shouldSyncSeveralStatusesInOneIgdbRequest() throws Exception {
+        gameJpaRepository.save(createGame(1005L, "Hades", GameStatus.PLAYING, null, null, false));
+        stubIgdbGames("where id = (", "wiremock/igdb_sync_game_response.json");
+
+        mockMvc.perform(patch("/api/sync/games")
+                        .param("status", "PLAYING")
+                        .param("status", "WISHLIST"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itemsProcessed").value(2))
+                .andExpect(jsonPath("$.itemsUpdated").value(1))
+                .andExpect(jsonPath("$.fieldChanges[0].title").value("Baldur's Gate 3"));
+
+        wireMockServer.verify(1, WireMock.postRequestedFor(urlEqualTo(IGDB_API_PATH + "/games"))
+                .withRequestBody(containing("1003"))
+                .withRequestBody(containing("1005"))
+                .withRequestBody(notContaining("1001")));
     }
 
     @Test

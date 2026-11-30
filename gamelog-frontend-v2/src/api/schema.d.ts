@@ -206,7 +206,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** [IGDB API] Sync games data with IGDB API - by status */
+        /** [IGDB API] Sync games data with IGDB API - by one or more statuses */
         patch: operations["syncGames"];
         trace?: never;
     };
@@ -1302,7 +1302,7 @@ export interface operations {
     syncGames: {
         parameters: {
             query?: {
-                status?: "WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE";
+                status?: ("WISHLIST" | "PLAYING" | "COMPLETED" | "DROPPED" | "ONLINE")[];
             };
             header?: never;
             path?: never;

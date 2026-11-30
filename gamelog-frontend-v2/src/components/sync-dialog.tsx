@@ -25,6 +25,7 @@ export function SyncDialog<T extends string>({
   source,
   description,
   noun,
+  first,
   options,
   queryKey,
   sync,
@@ -32,17 +33,19 @@ export function SyncDialog<T extends string>({
   source: string;
   description: string;
   noun: { one: string; many: string };
+  first?: { value: T; label: string };
   options: { value: T; label: string }[];
   queryKey: string[];
   sync: (scope: T | "ALL") => Promise<SyncResponse>;
 }) {
   const queryClient = useQueryClient();
-  const [scope, setScope] = useState<T | "ALL">("ALL");
+  const [scope, setScope] = useState<T | "ALL">(first?.value ?? "ALL");
+  const choices = first ? [first, ...options] : options;
   const mutation = useMutation({
     mutationFn: sync,
     onSuccess: () => queryClient.invalidateQueries({ queryKey }),
   });
-  const selected = options.find((option) => option.value === scope);
+  const selected = choices.find((option) => option.value === scope);
   const scopeLabel = selected ? selected.label.toLowerCase() : `all ${noun.many}`;
   const manyTitle = noun.many.charAt(0).toUpperCase() + noun.many.slice(1);
 
@@ -64,13 +67,14 @@ export function SyncDialog<T extends string>({
             <Select
               value={scope}
               onValueChange={(value) =>
-                setScope(options.find((option) => option.value === value)?.value ?? "ALL")
+                setScope(choices.find((option) => option.value === value)?.value ?? "ALL")
               }
             >
               <SelectTrigger aria-label={`${manyTitle} to sync`} className="h-10 min-w-40">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                {first && <SelectItem value={first.value}>{first.label}</SelectItem>}
                 <SelectItem value="ALL">All {noun.many}</SelectItem>
                 {options.map((option) => (
                   <SelectItem key={option.value} value={option.value}>

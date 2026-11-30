@@ -13,6 +13,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,7 +26,7 @@ public interface GameJpaRepository extends JpaRepository<GameEntity, Long> {
 
     Optional<GameEntity> findById(Long id);
 
-    List<GameEntity> findByStatus(GameStatus status);
+    List<GameEntity> findByStatusIn(Collection<GameStatus> statuses);
 
     List<GameEntity> findByIgdbIdIn(List<Long> igdbIds);
 

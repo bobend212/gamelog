@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @AllArgsConstructor
 @RequestMapping("/api/sync")
@@ -29,9 +31,9 @@ public class SyncController {
     private final SyncApiMapper syncApiMapper;
 
     @PatchMapping("/games")
-    @Operation(summary = "[IGDB API] Sync games data with IGDB API - by status")
+    @Operation(summary = "[IGDB API] Sync games data with IGDB API - by one or more statuses")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved")
-    public ResponseEntity<SyncResponse> syncGames(@RequestParam(defaultValue = "WISHLIST") GameStatus status) {
+    public ResponseEntity<SyncResponse> syncGames(@RequestParam(defaultValue = "WISHLIST") List<GameStatus> status) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(syncApiMapper.mapSyncResultToSyncResponse(
                         syncGamesUseCase.syncGamesByStatus(status)));

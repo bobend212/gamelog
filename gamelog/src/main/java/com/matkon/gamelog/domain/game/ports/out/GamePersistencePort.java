@@ -7,6 +7,7 @@ import com.matkon.gamelog.domain.game.model.GameStatus;
 import com.matkon.gamelog.domain.game.model.dashboard.RecentGameDto;
 import com.matkon.gamelog.domain.game.model.dashboard.YearCompletionStatDto;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,7 +18,7 @@ public interface GamePersistencePort {
 
     Optional<Game> findById(Long id);
 
-    List<Game> findByStatus(GameStatus status);
+    List<Game> findByStatusIn(Collection<GameStatus> statuses);
 
     List<Game> findAll();
 
