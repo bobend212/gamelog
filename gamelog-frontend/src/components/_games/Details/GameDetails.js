@@ -136,7 +136,7 @@ const GameDetails = () => {
 
                                     {game.rating && (
                                         <span className="rating-inline">
-                                            ⭐ {game.rating.toFixed(1)}{game.favourite && (<span>❤️</span>)}
+                                            ⭐ {game.rating.toFixed(1)}{game.favorite && (<span>❤️</span>)}
                                         </span>
                                     )}
 

@@ -28,8 +28,6 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/thelibrarydb
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-      RAWG_API_URL: ${RAWG_API_URL}
-      RAWG_API_KEY: ${RAWG_API_KEY}
       TMDB_API_KEY: ${TMDB_API_KEY}
       TMDB_API_URL: ${TMDB_API_URL}
       IGDB_API_URL: ${IGDB_API_URL}
@@ -52,6 +50,16 @@ services:
     environment:
       - CHOKIDAR_USEPOLLING=true
       - REACT_APP_API_URL=http://localhost:8080
+    depends_on:
+      - backend
+
+  frontend-v2:
+    image: thelibrary-frontend-v2
+    build:
+      context: ../gamelog-frontend-v2
+    container_name: thelibrary-frontend-v2
+    ports:
+      - "3001:80"
     depends_on:
       - backend
 

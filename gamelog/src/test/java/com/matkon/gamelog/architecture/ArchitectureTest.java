@@ -32,10 +32,16 @@ class ArchitectureTest {
         ArchTestConfiguration.INFRASTRUCTURE_SHOULD_BE_FREE_FROM_API.check(importedClasses);
     }
 
-//    @Test
-//    @DisplayName("Domain should not be used in controller request or response")
-//    void domain_should_not_be_used_in_controller_request_or_response() {
-//        ArchTestConfiguration.DTO_SHOULD_BE_FREE_FROM_DOMAIN_AND_INFRASTRUCTURE.check(importedClasses);
-//        ArchTestConfiguration.CONTROLLERS_SHOULD_BE_FREE_FROM_DOMAIN.check(importedClasses);
-//    }
+    @Test
+    @DisplayName("Modules should follow hexagonal rules")
+    void modules_should_follow_hexagonal_rules() {
+        ArchTestConfiguration.DOMAIN_SHOULD_BE_FREE_FROM_SPRING_DATA.check(importedClasses);
+        ArchTestConfiguration.API_SHOULD_DEPEND_ON_USE_CASES_NOT_SERVICES.check(importedClasses);
+    }
+
+    @Test
+    @DisplayName("Domain model should not be exposed in API requests and responses")
+    void domain_should_not_be_used_in_controller_request_or_response() {
+        ArchTestConfiguration.API_DTOS_SHOULD_NOT_EXPOSE_DOMAIN_MODEL.check(importedClasses);
+    }
 }

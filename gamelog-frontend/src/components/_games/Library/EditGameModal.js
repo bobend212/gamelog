@@ -10,7 +10,7 @@ const EditGameModal = ({ game, onSave, onCancel }) => {
     rating: game.rating || '',
     playTime: game.playTime ?? '',
     completedAt: game.completedAt || null,
-    favourite: game.favourite || false
+    favorite: game.favorite || false
   });
 
   const [errors, setErrors] = useState({});
@@ -145,7 +145,7 @@ const EditGameModal = ({ game, onSave, onCancel }) => {
 
           </div>
 
-          {/* Rating and Favourite */}
+          {/* Rating and Favorite */}
           <div className="form-row">
 
             <div className="form-group">
@@ -172,17 +172,17 @@ const EditGameModal = ({ game, onSave, onCancel }) => {
               )}
             </div>
 
-            <div className="form-group favourite-group">
-              <label htmlFor="favourite">
-                Favourite
+            <div className="form-group favorite-group">
+              <label htmlFor="favorite">
+                Favorite
               </label>
 
-              <div className="favourite-control">
+              <div className="favorite-control">
                 <input
                   type="checkbox"
-                  id="favourite"
-                  name="favourite"
-                  checked={formData.favourite}
+                  id="favorite"
+                  name="favorite"
+                  checked={formData.favorite}
                   onChange={handleChange}
                 />
               </div>

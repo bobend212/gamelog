@@ -4,7 +4,9 @@
   "originalTitle": "Shrek",
   "overview": null,
   "releaseDate": "2001-05-18",
-  "releaseDatePL": null,
+  "releaseDatePl": "2025-02-21",
+  "digitalReleaseDate": "2025-01-21",
+  "digitalReleaseDatePl": "2025-03-14",
   "runtime": 0,
   "status": "Released",
   "poster": "/o04jZs5SXhbvhqO4981W7KJXOWZ.jpg",
@@ -16,7 +18,7 @@
     "Familijny"
   ],
   "vodProviders": [
-    "/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg;Netflix",
-    "/h0ZYcYHicKQ4Ixm5nOjqvwni5NG.jpg;SkyShowtime"
+    {"id": 8, "name": "Netflix", "logoPath": "/pbpMk2JmcoNnQwx5JGpXngfoWtp.jpg"},
+    {"id": 1773, "name": "SkyShowtime", "logoPath": "/h0ZYcYHicKQ4Ixm5nOjqvwni5NG.jpg"}
   ]
 }

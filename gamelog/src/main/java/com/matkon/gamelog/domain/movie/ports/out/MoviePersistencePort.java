@@ -1,20 +1,38 @@
 package com.matkon.gamelog.domain.movie.ports.out;
 
-import com.matkon.gamelog.domain.common.sync.SyncResult;
+import com.matkon.gamelog.domain.common.model.ContentLanguage;
+import com.matkon.gamelog.domain.common.model.PageResult;
+import com.matkon.gamelog.domain.common.model.SortDirection;
+import com.matkon.gamelog.domain.common.model.VodProviderCount;
+import com.matkon.gamelog.domain.movie.model.GenreCount;
 import com.matkon.gamelog.domain.movie.model.Movie;
-import org.springframework.data.domain.Page;
+import com.matkon.gamelog.domain.movie.model.MovieAvailability;
+import com.matkon.gamelog.domain.movie.model.MovieSort;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 
 public interface MoviePersistencePort {
 
-    Page<Movie> getMovies(int page, int size, String search);
+    PageResult<Movie> findMovies(int page, int size, String search, Long provider, boolean subscribed, Long genre, MovieAvailability availability,
+                                 ContentLanguage language, MovieSort sortBy, SortDirection sortDirection);
 
-    Movie getSingleMovie(Long id);
+    List<Movie> findByTmdbIds(Collection<Long> tmdbIds);
 
-    void deleteMovie(Long movieId);
+    List<VodProviderCount> countMoviesPerProvider(Long genre);
 
-    Movie saveMovie(Long tmdbId);
+    List<GenreCount> countMoviesPerGenre(Long provider, boolean subscribed);
 
-    SyncResult syncSingleMovie(Long movieId);
+    Optional<Movie> findById(Long id);
 
-    SyncResult syncAllMovies();
+    List<Movie> findAll();
+
+    boolean existsById(Long id);
+
+    boolean existsByTmdbId(Long tmdbId);
+
+    Movie save(Movie movie);
+
+    void deleteById(Long id);
 }

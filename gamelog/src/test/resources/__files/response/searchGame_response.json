@@ -1,8 +1,18 @@
 [
   {
-    "rawgId": 366356,
-    "title": "The Witcher 3",
-    "imageUrl": "https://media.rawg.io/media/screenshots/c82/c8263f726a53e5a13b6440e810d673a8.jpg",
-    "releaseDate": "2019-08-18"
+    "externalId": 1942,
+    "title": "The Witcher 3: Wild Hunt",
+    "imageUrl": "https://images.igdb.com/igdb/image/upload/t_1080p/co1wyy.jpg",
+    "releaseDate": "2015-05-19",
+    "libraryId": null,
+    "libraryStatus": null
+  },
+  {
+    "externalId": 80,
+    "title": "The Witcher",
+    "imageUrl": "https://images.igdb.com/igdb/image/upload/t_1080p/co1x5y.jpg",
+    "releaseDate": "2007-10-30",
+    "libraryId": null,
+    "libraryStatus": null
   }
 ]

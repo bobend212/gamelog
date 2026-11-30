@@ -10,5 +10,6 @@ public class TmdbMovieSearchInfoDto {
     private Long id;
     private String poster_path;
     private String title;
+    private String original_title;
     private String release_date;
 }

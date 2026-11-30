@@ -9,6 +9,7 @@ public class TmdbTVShowSearchInfoDto {
 
     private Long id;
     private String name;
+    private String original_name;
     private String poster_path;
     private String first_air_date;
 }

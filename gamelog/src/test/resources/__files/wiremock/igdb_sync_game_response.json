@@ -1,0 +1,19 @@
+[
+  {
+    "id": 1003,
+    "name": "Baldur's Gate 3",
+    "release_dates": [
+      {
+        "date": 1691020800,
+        "status": {
+          "id": 6,
+          "name": "Full Release"
+        },
+        "release_region": 8
+      }
+    ],
+    "cover": {
+      "image_id": "co670h"
+    }
+  }
+]

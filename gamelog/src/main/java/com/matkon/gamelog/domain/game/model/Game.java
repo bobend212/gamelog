@@ -21,11 +21,10 @@ public class Game {
     private Double rating;
     private String notes;
     private String platform;
-    private boolean favourite;
+    private boolean favorite;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
     private LocalDate completedAt;
-    private Long rawgId;
     private Long igdbId;
     private String title;
     private LocalDate releaseDate;

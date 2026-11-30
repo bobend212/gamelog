@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1942,
+    "name": "The Witcher 3: Wild Hunt",
+    "release_dates": [
+      {
+        "date": 1431993600,
+        "status": {
+          "id": 6,
+          "name": "Full Release"
+        },
+        "release_region": 8
+      }
+    ],
+    "cover": {
+      "image_id": "co1wyy"
+    }
+  },
+  {
+    "id": 80,
+    "name": "The Witcher",
+    "release_dates": [
+      {
+        "date": 1193702400,
+        "release_region": 8
+      }
+    ],
+    "cover": {
+      "image_id": "co1x5y"
+    }
+  }
+]

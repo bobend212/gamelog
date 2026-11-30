@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 
@@ -16,8 +17,9 @@ public class SeasonResponse {
     private Long id;
     private String name;
     private int seasonNumber;
-    private LocalDate airDate;
+    private @Nullable LocalDate airDate;
     private int episodeCount;
     private int watchedCount;
-    private Double rating;
+    private int airedEpisodeCount;
+    private @Nullable Double rating;
 }

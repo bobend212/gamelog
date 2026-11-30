@@ -18,7 +18,7 @@ import org.mapstruct.Named;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -32,12 +32,6 @@ public interface IgdbMapper {
     @Mapping(target = "releaseDate", source = "releaseDates", qualifiedByName = "mapFinalGameReleaseDate")
     @Mapping(target = "imageUrl", source = "cover", qualifiedByName = "mapImageUrl")
     Game magIgdbGameResponseToGame(IgdbGame source);
-
-    @Mapping(target = "igdbId", source = "id")
-    @Mapping(target = "title", source = "name")
-    @Mapping(target = "releaseDate", source = "releaseDates", qualifiedByName = "mapFinalGameReleaseDate")
-    @Mapping(target = "imageUrl", source = "cover", qualifiedByName = "mapImageUrl")
-    Game mapIgdbGameResponseToGameForMatcher(IgdbGame response);
 
     @Mapping(target = "igdbUrl", source = "url")
     @Mapping(target = "igdbLastUpdated", source = "updatedAt", qualifiedByName = "mapToLocalDate")
@@ -78,7 +72,7 @@ public interface IgdbMapper {
     default ReleaseInfo mapReleaseInfo(IgdbReleaseDate d) {
         return new ReleaseInfo(
                 Instant.ofEpochSecond(d.getDate())
-                        .atZone(ZoneId.systemDefault())
+                        .atZone(ZoneOffset.UTC)
                         .toLocalDate(),
                 mapStatus(d.getStatus())
         );
@@ -120,7 +114,7 @@ public interface IgdbMapper {
     static LocalDate mapToLocalDate(Long epoch) {
         return epoch != null
                 ? Instant.ofEpochSecond(epoch)
-                .atZone(ZoneId.systemDefault())
+                .atZone(ZoneOffset.UTC)
                 .toLocalDate()
                 : null;
     }

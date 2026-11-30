@@ -33,7 +33,7 @@ public class GameEntity {
     private Long id;
 
     @Enumerated(EnumType.STRING)
-    private GameStatus status = GameStatus.BACKLOG;
+    private GameStatus status = GameStatus.WISHLIST;
 
     private Double rating;
 
@@ -42,7 +42,7 @@ public class GameEntity {
     private String platform;
 
     @Column(nullable = false)
-    private boolean favourite;
+    private boolean favorite;
 
     @Column(name = "created_at")
     private OffsetDateTime createdAt;
@@ -52,9 +52,6 @@ public class GameEntity {
 
     @Column(name = "completed_at")
     private LocalDate completedAt;
-
-    @Column(unique = true)
-    private Long rawgId;
 
     private Long igdbId;
 

@@ -83,10 +83,8 @@ const MovieDetails = () => {
 
             await fetchMovie(movieId);
 
-            if (result?.changes?.length > 0) {
-                const allChangedFields = result.changes.flatMap(change =>
-                    change.fieldChanges.map(field => field.fieldName)
-                );
+            if (result?.fieldChanges?.length > 0) {
+                const allChangedFields = result.fieldChanges.map(field => field.fieldName);
 
                 const uniqueFields = [...new Set(allChangedFields)];
                 const fieldsString = uniqueFields.join(', ');

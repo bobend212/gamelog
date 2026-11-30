@@ -1,115 +1,110 @@
-# The Library (previously "Gamelog") 🎬 🎮
-> *A unified library management system for Movies, TV Shows, and Video Games.*
+# The Library 🎬 🎮
 
-[![Java](https://img.shields.io/badge/Java-17%2B-orange?logo=java)](https://www.oracle.com/java/)
-[![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.x-green?logo=springboot)](https://spring.io/projects/spring-boot)
-[![React](https://img.shields.io/badge/React-18-blue?logo=react)](https://reactjs.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql)](https://www.postgresql.org/)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker)](https://www.docker.com/)
+A personal tracker for **games**, **TV shows** and **movies** in one place.
 
-## 💡 Project Overview
-**The Library** is a custom full-stack solution designed to centralize media tracking, solving the challenge of fragmented watchlists by unifying **Game** progress and **TV Show** and **Movies** activity into one cohesive platform.
+[![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4-green?logo=springboot)](https://spring.io/projects/spring-boot)
+[![React](https://img.shields.io/badge/React-19-blue?logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)](https://www.typescriptlang.org/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-336791?logo=postgresql)](https://www.postgresql.org/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)](https://docs.docker.com/compose/)
 
-This project is an architectural playground designed to master Hexagonal Architecture (Ports & Adapters) and related technologies. It features complex state management for granular tracking (seasons/episodes) and a hybrid synchronization strategy—persisting metadata locally for performance while manually syncing with external APIs (RAWG/TMDB) on demand to ensure data freshness.
+Full-stack app and a learning playground for **Hexagonal Architecture** (Ports & Adapters) and a type-safe API contract between backend and frontend. Metadata comes from [IGDB](https://api-docs.igdb.com/) (games) and [TMDB](https://www.themoviedb.org/) (movies, TV shows), is stored locally and refreshed on demand.
 
-> ⚠️ This project is under active development. New features and technologies are being added regularly.
+> Work in progress. New features and technologies are added as the project evolves.
 
-> ⚠️ Designed as a continuous learning platform, this project is used to prototype new technologies, reinforce industry standards, and iteratively improve software design skills.
+## Contents
 
-## 🏗 Architecture & Design
-The backend is built with **Java 17** and **Spring Boot**, adhering to **Hexagonal Architecture (Ports and Adapters)** principles. This ensures that the core domain logic remains isolated from external concerns like database implementations and third-party APIs.
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
 
-- **Domain Layer:** Contains pure business logic and entities, independent of frameworks.
-- **Infrastructure Layer:** Handles database persistence (Spring Data JPA) and external API clients.
-- **API Layer:** Exposes RESTful endpoints, documented via OpenAPI/Swagger.
-- **Frontend:** A modern, responsive SPA built with **React** and **Material UI**.
+## Features
 
-## 🛠 Tech Stack
+### Games
+
+- **Overview:** now playing, library counts, upcoming and just released wishlist games, play time stats (hours, completions per year), recently updated.
+- **Library:** status tabs (Wishlist, Playing, Completed, Online, Dropped), search, sorting, grid or list view.
+- **Editing with autosave:** status, rating 0-5, platform, play time, completion date, notes, favorite.
+- **Game page** with IGDB details.
+
+### TV shows
+
+- **Overview:** continue watching, new episodes, shows coming back, counts.
+- **Library:** status tabs (Watching, Up to date, Completed, On hold, Dropped, Wishlist) and a where to watch filter, their counts filter each other.
+- **Show page:** episode progress per season, season rating 0-10, next episode. "All" and Completed mark only episodes that already aired.
+
+### Movies
+
+- **Watchlist:** where to watch and genre filters (counts filter each other), search, coming soon.
+- **Movie page:** Polish and original title, release dates, runtime, genres, streaming services, refresh from TMDB.
+
+### Everywhere
+
+- **Add** from IGDB or TMDB in one dialog (`Cmd+K`), with an "in library" flag on results.
+- **Remove with undo.**
+- **Where to watch:** streaming services from TMDB (JustWatch data), main services as filter chips, the rest under More.
+- **My services:** mark the streaming services you pay for, then filter movies and TV shows to what you can watch on them.
+- **Sync** refreshes metadata from IGDB and TMDB (all entries or one status) without touching your ratings or notes.
+
+## Screenshots
+
+| Games overview | Games library |
+|---|---|
+| ![Games overview](screenshots/games-overview.png) | ![Games library](screenshots/games-library.png) |
+| **TV show page** | **Movies watchlist** |
+| ![TV show page](screenshots/tv-show-page.png) | ![Movies watchlist](screenshots/movies-watchlist.png) |
+
+## Architecture
+
+```
+gamelog/                  backend (Spring Boot) and docker-compose.yml
+gamelog-frontend-v2/      frontend (React, Vite, TypeScript)
+gamelog-frontend/         old frontend (Create React App), kept as reference only
+```
 
 ### Backend
-- **Language:** Java 17
-- **Framework:** Spring Boot 3 (Web, Data JPA)
-- **Database:** PostgreSQL
-- **Migration:** Flyway
-- **Testing:** JUnit 5, Mockito, TestContainers, WireMock, ArchUnit, JsonAssert
-- **Tools:** Maven, Docker, Lombok, MapStruct
+
+```
+com.matkon.gamelog
+├── api               REST controllers, request/response DTOs
+├── domain            pure business logic, no framework code
+│   └── game | tvshow | movie
+│       ├── model
+│       ├── service   domain services
+│       └── ports
+│           ├── in    use cases called by the api layer
+│           └── out   persistence and external API ports
+├── infrastructure    adapters: JPA repositories, IGDB/TMDB clients, config
+└── common
+```
+
+- Controllers depend only on **use case** interfaces (`ports/in`).
+- The domain talks to the outside world only through **ports** (`ports/out`), implemented in `infrastructure`.
+- Layer rules are enforced by **ArchUnit** tests.
+- Schema changes go through **Flyway** migrations. Genres and streaming services are dictionaries keyed by TMDB id.
+
+### API contract
+
+- The OpenAPI schema is **strict**: every response field is required, only `@Nullable` or `Optional` fields are nullable. `OpenApiContractTest` guards it.
+- The frontend generates TypeScript types from that schema (`npm run api:gen`) and calls the API through `openapi-fetch`, so after regenerating, a breaking backend change shows up as a type error.
 
 ### Frontend
-- **Framework:** React 18
-- **Styling:** Material UI (MUI)
-- **HTTP Client:** Axios
 
-## 🔌 External APIs
-This project aggregates real-time metadata from industry-standard public APIs.
-- **Games:** Data provided by [RAWG Video Games Database](https://rawg.io/apidocs).
-- **Movies & TV:** Data provided by [The Movie Database (TMDB)](https://www.themoviedb.org/).
+- `src/routes`: file-based routes (TanStack Router), one thin file per screen.
+- `src/features/<module>`: queries, components and tests per module (`games`, `tv-shows`, `movies`, shared `add` dialog).
+- Server state lives in TanStack Query. Edits are applied optimistically and saved in the background.
+- In Docker, nginx serves the build and proxies `/api` to the backend, so there is no CORS and no API URL baked into the build.
 
-> *Note: You will need your own API keys from these services to run the project locally.*
+## Tech stack
 
-## ✨ Features
-- **Unified Search:** Seamlessly search across RAWG and TMDB databases in real-time.
-- **Granular Tracking:**
-    - **Games:** Track status (Playing, Completed, Wishlist, Dropped). Rate played games, add notes.
-    - **TV Shows:** Track progress by specific seasons and episodes. Check VOD providers. Rate completed TV Shows.
-    - **Movies:** Track and manage wishlist movies.
-- **Synchronization:** Background sync ensures local data (ratings, release dates, episode counts) stays consistent with the APIs.
-
-## 🎨 UI Showcase
-
-### Home Page
-*The central navigation hub.*
-![Home Page View](screenshots/homepage.png)
-
-## Games
-
-### Dashboard
-*The central hub showing your latest gaming activity, wishlist games and library overview.*
-![Games Dashboard View](screenshots/games/games-dashboard.png)
-
-### Library
-*Features include a paginated grid view of game cards, status-based filtering and a search bar for quick lookup. User can also edit game logs or remove entries directly from this interface to keep their library up to date.*
-![Games Library View](screenshots/games/games-library.png)
-
-### Sync
-*Users can select specific status from a list and trigger a manual sync to update metadata (e.g. release date) from external API. The results are displayed immediately after completion.*
-![Games Sync View](screenshots/games/games-sync.png)
-
-### Search
-*A search interface that queries external public API. User can perform one-click actions to instantly add titles to their gamelog or wishlist.*
-![Games Search View](screenshots/games/games-search.png)
-
-## TV Shows
-
-### Dashboard
-*A centralized TV show dashboard featuring search functionality and status-based filtering (Watching, Up-to-Date, Completed, On Hold, Dropped, Wishlist) to organize and track viewing progress.*
-![TV Shows Dashboard View](screenshots/tv-shows/tv-shows-dashboard.png)
-
-### Details
-*A deep-dive view for individual series. Users can update tracking status, rate seasons, and manually set watched counts to keep their progress bar accurate. The page also displays a "Next Episode" countdown and available VOD streaming providers.*
-![TV Shows Details View](screenshots/tv-shows/tv-shows-details.png)
-
-### Sync
-*Users can select specific tracking types (e.g., "Watching", "Wishlist") to target for updates. The system then pulls the latest data from external APIs and displays a real-time summary of the sync results, including which records were successfully updated.*
-![TV Shows Sync View](screenshots/tv-shows/tv-shows-sync.png)
-
-### Search
-*The central discovery hub for finding new TV shows. This interface queries the API in real-time, allowing users to browse results and instantly add a series to their personal library or wishlist.*
-![TV Shows Search View](screenshots/tv-shows/tv-shows-search.png)
-
-## Movies
-
-### Dashboard
-*A centralized Movies dashboard featuring search functionality.*
-![Movies Dashboard View](screenshots/movies/movies-dashboard.png)
-
-### Details
-*A comprehensive overview for individual films. This page displays key metadata, lists available VOD streaming services, and features a manual sync button to ensure release dates are always up to date with external API.*
-![Movies Details View](screenshots/movies/movies-details.png)
-
-### Sync
-*A streamlined interface for refreshing all movie metadata. Users can trigger a one-click bulk synchronization with the API to update release dates, and other information across their entire movies-to-watch library.*
-![Movies Sync View](screenshots/movies/movies-sync.png)
-
-### Search
-*A search interface powered by the TMDB API. Users can search for films by title, view quick result cards, and instantly add movies to their 'Wishlist' for future viewing with a single click.*
-![Movies Search View](screenshots/movies/movies-search.png)
+| Area | Technologies |
+|---|---|
+| Backend | Java 21, Spring Boot 4 (Web MVC, Data JPA, Validation, Cache), Caffeine, MapStruct, Lombok |
+| Database | PostgreSQL 15, Flyway |
+| API | REST, springdoc-openapi (OpenAPI 3.0, Swagger UI) |
+| Frontend | React 19, TypeScript, Vite, TanStack Router and Query, Tailwind CSS 4, shadcn/ui, openapi-fetch |
+| Backend tests | JUnit 5, Mockito, Testcontainers, WireMock, ArchUnit |
+| Frontend tests and lint | Vitest, Testing Library, MSW, Biome |
+| Build / CI | Maven, npm, Docker Compose, nginx, GitHub Actions |

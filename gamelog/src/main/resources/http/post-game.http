@@ -1,9 +1,9 @@
 
 # curl -X 'POST'
-#  'http://localhost:8080/api/games/54491?gameStatus=BACKLOG'
+#  'http://localhost:8080/api/games/54491?gameStatus=WISHLIST'
 #  -H 'accept: */*'
 #  -d ''
-POST http://localhost:8080/api/games/54497?gameStatus=BACKLOG
+POST http://localhost:8080/api/games/54497?gameStatus=WISHLIST
 accept: */*
 Content-Type: application/x-www-form-urlencoded
 

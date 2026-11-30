@@ -1,25 +1,53 @@
 package com.matkon.gamelog.domain.tvshow.ports.out;
 
-import com.matkon.gamelog.domain.common.sync.SyncResult;
+import com.matkon.gamelog.domain.common.model.ContentLanguage;
+import com.matkon.gamelog.domain.common.model.PageResult;
+import com.matkon.gamelog.domain.common.model.SortDirection;
+import com.matkon.gamelog.domain.common.model.VodProviderCount;
+import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
+import com.matkon.gamelog.domain.tvshow.model.TVShowSort;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
-import org.springframework.data.domain.Page;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 public interface TVShowPersistencePort {
 
-    Page<TVShow> getAllTVShows(int page, int size, String search, TrackingType trackingType);
+    PageResult<TVShow> findTVShows(int page, int size, String search, Long provider, boolean subscribed,
+                                   TrackingType trackingType, TVShowSort sortBy, SortDirection sortDirection,
+                                   ContentLanguage language);
 
-    TVShow getSingleTVShow(Long tvShowId);
+    Optional<TVShow> findById(Long id);
 
-    TVShow saveTVShow(Long tmdbId, TrackingType trackingType);
+    List<TVShow> findByTrackingType(TrackingType trackingType);
 
-    void deleteTVShow(Long tvShowId);
+    List<TVShow> findAll();
 
-    void updateTrackingType(Long tvShowId, TrackingType trackingType);
+    List<TVShow> findByTmdbIds(List<Long> tmdbIds);
 
-    void rateSeason(Long seasonId, Double rating);
+    boolean existsById(Long id);
 
-    void setWatchedCount(Long seasonId, Integer watchedCount);
+    boolean existsByTmdbId(Long tmdbId);
 
-    SyncResult syncTVShowsByTrackingType(TrackingType trackingType);
+    TVShow save(TVShow tvShow);
+
+    void deleteById(Long id);
+
+    void updateTrackingType(Long id, TrackingType trackingType);
+
+    void setWatchedCounts(Long id, Map<Integer, Integer> watchedBySeasonNumber);
+
+    Map<TrackingType, Long> countByTrackingType(Long provider, boolean subscribed);
+
+    List<VodProviderCount> countTVShowsPerProvider(TrackingType trackingType);
+
+    Optional<Season> findSeasonById(Long seasonId);
+
+    void updateSeasonRating(Long seasonId, Double rating);
+
+    void updateSeasonWatchedCount(Long seasonId, int watchedCount);
+
+    void updateSyncedData(TVShow tvShow);
 }

@@ -91,5 +91,35 @@
   "title": "Nosferatu",
   "video": false,
   "vote_average": 6.703,
-  "vote_count": 3209
+  "vote_count": 3209,
+  "translations": {
+    "translations": [
+      {
+        "iso_3166_1": "PL",
+        "iso_639_1": "pl",
+        "name": "Polski",
+        "english_name": "Polish",
+        "data": {
+          "homepage": "",
+          "overview": "Niemcy, XIX wiek. Młoda udręczona kobieta staje się obiektem obsesji starożytnego transylwańskiego wampira, który zaczyna ją prześladować. Wprowadza do jej życia niewypowiedziany horror.",
+          "runtime": 133,
+          "tagline": "",
+          "title": "Nosferatu"
+        }
+      },
+      {
+        "iso_3166_1": "US",
+        "iso_639_1": "en",
+        "name": "English",
+        "english_name": "English",
+        "data": {
+          "homepage": "",
+          "overview": "A gothic tale of obsession between a haunted young woman and the terrifying vampire infatuated with her, causing untold horror in its wake.",
+          "runtime": 133,
+          "tagline": "",
+          "title": "Nosferatu"
+        }
+      }
+    ]
+  }
 }

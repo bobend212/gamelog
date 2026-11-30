@@ -1,0 +1,24 @@
+{
+  "id": 1399,
+  "name": "Game of Thrones",
+  "poster_path": "/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg",
+  "seasons": [],
+  "status": "Ended",
+  "first_air_date": "2011-04-17",
+  "number_of_episodes": 73,
+  "number_of_seasons": 8,
+  "last_air_date": "2019-05-19",
+  "watch/providers": {
+    "results": {
+      "PL": {
+        "flatrate": [
+          {
+            "logo_path": "/max.jpg",
+            "provider_id": 1899,
+              "provider_name": "HBO Max"
+          }
+        ]
+      }
+    }
+  }
+}

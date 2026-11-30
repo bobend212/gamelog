@@ -2,7 +2,8 @@ import axios from "axios";
 
 // Docker supplies REACT_APP_API_URL. The fallback keeps `npm start` working
 // locally when no .env file is present.
-const API_BASE_URL = `${process.env.REACT_APP_API_URL || 'http://localhost:8080'}/api/games`;
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080';
+const API_BASE_URL = `${API_URL}/api/games`;
 
 const gameService = {
 
@@ -38,7 +39,7 @@ const gameService = {
       return response.data;
     } catch (error) {
       const status = error.response?.status || 0;
-      const msg = error.response?.data?.message || '';
+      const msg = error.response?.data?.detail || '';
       throw { message: msg, status };
     }
   },
@@ -83,8 +84,8 @@ const gameService = {
         rating: updateData.rating || null,
         notes: updateData.notes || null,
         completedAt: updateData.completedAt || null,
-        favourite: updateData.favourite || false,
-        playTime: updateData.playTime || null,
+        favorite: updateData.favorite || false,
+        playTime: updateData.playTime ?? null,
       };
       const response = await axios.patch(
         `${API_BASE_URL}/${gameId}`,
@@ -118,7 +119,7 @@ const gameService = {
   syncLibraryGames: async (status) => {
     try {
       const response = await axios.patch(
-        `http://localhost:8080/api/sync/games`,
+        `${API_URL}/api/sync/games`,
         null,
         {
           params: { status },

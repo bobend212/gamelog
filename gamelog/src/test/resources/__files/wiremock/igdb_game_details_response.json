@@ -1,0 +1,34 @@
+[
+  {
+    "id": 1001,
+    "storyline": "Geralt of Rivia searches for his adopted daughter.",
+    "summary": "Open world action RPG.",
+    "updated_at": 1700000000,
+    "url": "https://www.igdb.com/games/the-witcher-3-wild-hunt",
+    "screenshots": [
+      {
+        "image_id": "sc8oqa"
+      }
+    ],
+    "release_dates": [
+      {
+        "date": 1431993600,
+        "platform": {
+          "name": "PlayStation 4"
+        },
+        "status": {
+          "name": "Full Release"
+        }
+      },
+      {
+        "date": 1431993600,
+        "platform": {
+          "name": "PC (Microsoft Windows)"
+        },
+        "status": {
+          "name": "Full Release"
+        }
+      }
+    ]
+  }
+]
