@@ -52,7 +52,7 @@ export function SyncDialog<T extends string>({
   return (
     <Dialog onOpenChange={(open) => !open && mutation.reset()}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="lg">
+        <Button variant="outline" size="lg" aria-label={`Sync ${noun.many}`}>
           <RefreshCw aria-hidden />
           Sync
         </Button>

@@ -2,7 +2,6 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
-import type { components } from "@/api/schema";
 import type { Game, GameUpdate } from "@/features/games/types";
 import { todayIso } from "@/lib/format";
 import { aGame, aPage, dashboard } from "@/test/fixtures";
@@ -41,7 +40,6 @@ function mockOverview({
 } = {}) {
   let dashboardCalls = 0;
   const patches: { id: number; body: GameUpdate }[] = [];
-  const syncs: string[] = [];
   const all = [...playing, ...wishlist];
 
   server.use(
@@ -62,25 +60,9 @@ function mockOverview({
       patches.push({ id, body });
       return HttpResponse.json({ ...all.find((g) => g.id === id), ...body });
     }),
-    http.patch("*/api/sync/games/all", () => {
-      syncs.push("ALL");
-      return HttpResponse.json(syncResponse);
-    }),
-    http.patch("*/api/sync/games", ({ request }) => {
-      syncs.push(new URL(request.url).searchParams.getAll("status").join(","));
-      return HttpResponse.json(syncResponse);
-    }),
   );
-  return { patches, syncs, dashboardCalls: () => dashboardCalls };
+  return { patches, dashboardCalls: () => dashboardCalls };
 }
-
-const syncResponse: components["schemas"]["SyncResponse"] = {
-  itemsProcessed: 41,
-  itemsUpdated: 1,
-  fieldChanges: [
-    { title: "Crowsworn", fieldName: "releaseDate", oldValue: null, newValue: "2027-03-18" },
-  ],
-};
 
 describe("games overview", () => {
   it("opens from the root path with the games in progress and compact library counts", async () => {
@@ -174,51 +156,6 @@ describe("games overview", () => {
 
     await userEvent.click(within(panel).getByRole("button", { name: "hours" }));
     expect(within(chart).getByText("221")).toBeInTheDocument();
-  });
-
-  it("syncs playing and wishlist games with IGDB by default and lists the changes", async () => {
-    const api = mockOverview();
-    renderApp("/games");
-
-    await userEvent.click(await screen.findByRole("button", { name: "Sync" }));
-    const dialog = await screen.findByRole("dialog", { name: "Sync with IGDB" });
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Sync playing and wishlist" }),
-    );
-
-    expect(await within(dialog).findByText("Checked 41 games, 1 updated.")).toBeInTheDocument();
-    expect(within(dialog).getByText("releaseDate: empty → 2027-03-18")).toBeInTheDocument();
-    expect(api.syncs).toEqual(["PLAYING,WISHLIST"]);
-  });
-
-  it("offers all games second and syncs them when picked", async () => {
-    const api = mockOverview();
-    renderApp("/games");
-
-    await userEvent.click(await screen.findByRole("button", { name: "Sync" }));
-    const dialog = await screen.findByRole("dialog", { name: "Sync with IGDB" });
-    await userEvent.click(within(dialog).getByRole("combobox", { name: "Games to sync" }));
-    const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
-    expect(options.slice(0, 2)).toEqual(["Playing and wishlist", "All games"]);
-    await userEvent.click(screen.getByRole("option", { name: "All games" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Sync all games" }));
-
-    await within(dialog).findByText("Checked 41 games, 1 updated.");
-    expect(api.syncs).toEqual(["ALL"]);
-  });
-
-  it("syncs a single status when one is picked", async () => {
-    const api = mockOverview();
-    renderApp("/games");
-
-    await userEvent.click(await screen.findByRole("button", { name: "Sync" }));
-    const dialog = await screen.findByRole("dialog", { name: "Sync with IGDB" });
-    await userEvent.click(within(dialog).getByRole("combobox", { name: "Games to sync" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Wishlist" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Sync wishlist" }));
-
-    await within(dialog).findByText("Checked 41 games, 1 updated.");
-    expect(api.syncs).toEqual(["WISHLIST"]);
   });
 
   it("shows an error for the library counts and loads them again on retry", async () => {

@@ -2,6 +2,7 @@ package com.matkon.gamelog.api.auth;
 
 import com.matkon.gamelog.domain.user.model.User;
 import com.matkon.gamelog.domain.user.ports.in.GetUserUseCase;
+import com.matkon.gamelog.domain.user.ports.in.RecordLoginUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -31,6 +32,7 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
     private final GetUserUseCase getUserUseCase;
+    private final RecordLoginUseCase recordLoginUseCase;
     private final SecurityContextLogoutHandler logoutHandler = new SecurityContextLogoutHandler();
 
     @PostMapping("/login")
@@ -50,6 +52,7 @@ public class AuthController {
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, request, response);
+        recordLoginUseCase.recordLogin(authentication.getName());
         return ResponseEntity.ok(toResponse(getUserUseCase.getUser(authentication.getName())));
     }
 

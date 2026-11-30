@@ -1,9 +1,19 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkProps, Outlet } from "@tanstack/react-router";
-import { Film, Gamepad2, type LucideIcon, MonitorPlay, Search, Tv } from "lucide-react";
+import {
+  Film,
+  Gamepad2,
+  type LucideIcon,
+  MonitorPlay,
+  Search,
+  ShieldCheck,
+  Tv,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { AddProvider, useOpenAdd } from "@/features/add/add-dialog";
-import { HeaderLogout, SidebarUser } from "@/features/auth/user-menu";
+import { currentUserQuery } from "@/features/auth/queries";
+import { HeaderUserMenu, SidebarUser } from "@/features/auth/user-menu";
 import { Brand } from "./brand";
 import { LanguageToggle } from "./language-toggle";
 import { Kbd, modKey, SidebarFooter } from "./sidebar-footer";
@@ -34,6 +44,8 @@ const sections: Section[] = [
   { to: "/services", label: "Services", icon: MonitorPlay, pages: [] },
 ];
 
+const adminSection: Section = { to: "/admin", label: "Admin", icon: ShieldCheck, pages: [] };
+
 export function AppShell() {
   return (
     <AddProvider>
@@ -44,6 +56,8 @@ export function AppShell() {
 
 function Shell() {
   const openAdd = useOpenAdd();
+  const { data: user } = useQuery(currentUserQuery);
+  const navSections = user?.role === "ADMIN" ? [...sections, adminSection] : sections;
 
   return (
     <div className="min-h-dvh md:flex">
@@ -63,7 +77,7 @@ function Shell() {
         </button>
         <div className="-mx-3.5 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3.5 [scrollbar-width:thin]">
           <nav aria-label="Main" className="flex flex-col gap-0.5">
-            {sections.map(({ to, label, icon: Icon, pages }) => (
+            {navSections.map(({ to, label, icon: Icon, pages }) => (
               <div key={label} className="flex flex-col gap-0.5">
                 <Link
                   to={to}
@@ -102,7 +116,7 @@ function Shell() {
           >
             <Search aria-hidden />
           </Button>
-          <HeaderLogout />
+          <HeaderUserMenu />
         </div>
       </header>
 

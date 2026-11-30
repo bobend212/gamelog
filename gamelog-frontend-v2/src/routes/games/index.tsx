@@ -3,7 +3,6 @@ import { Plus } from "lucide-react";
 import { Page, PageHeader } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { useOpenAdd } from "@/features/add/add-dialog";
-import { GameSyncDialog } from "@/features/games/game-sync-dialog";
 import { GamesAndHours, RecentlyUpdated } from "@/features/games/overview/dashboard-panels";
 import { LibraryStats } from "@/features/games/overview/library-stats";
 import { NowPlaying } from "@/features/games/overview/now-playing";
@@ -22,13 +21,10 @@ function GamesOverview() {
         eyebrow="Games"
         title="Overview"
         actions={
-          <>
-            <GameSyncDialog />
-            <Button size="lg" onClick={() => openAdd("games")}>
-              <Plus aria-hidden />
-              Add game
-            </Button>
-          </>
+          <Button size="lg" onClick={() => openAdd("games")}>
+            <Plus aria-hidden />
+            Add game
+          </Button>
         }
       />
       <NowPlaying />

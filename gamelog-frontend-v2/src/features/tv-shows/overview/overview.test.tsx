@@ -2,7 +2,6 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
-import type { components } from "@/api/schema";
 import { formatDate, todayIso } from "@/lib/format";
 import { aTVPage, aTVShow, type TVShowFixture, tvStats } from "@/test/fixtures";
 import { renderApp } from "@/test/render-app";
@@ -64,14 +63,6 @@ const tulsaKing = aTVShow({
 });
 const andor = aTVShow({ id: 6, name: "Andor", trackingType: "UP_TO_DATE" });
 
-const syncResponse: components["schemas"]["SyncResponse"] = {
-  itemsProcessed: 157,
-  itemsUpdated: 1,
-  fieldChanges: [
-    { title: "Slow Horses - New Season", fieldName: "Season 6", oldValue: "", newValue: "6" },
-  ],
-};
-
 function mockOverview(
   shows: TVShowFixture[] = [
     theBear,
@@ -83,24 +74,13 @@ function mockOverview(
     tulsaKing,
   ],
 ) {
-  const syncs: string[] = [];
-
   server.use(
     http.get("*/api/tv-shows/stats", () => HttpResponse.json(tvStats)),
     http.get("*/api/tv-shows", ({ request }) => {
       const type = new URL(request.url).searchParams.get("trackingType");
       return HttpResponse.json(aTVPage(shows.filter((s) => !type || s.trackingType === type)));
     }),
-    http.patch("*/api/sync/tv-shows/all", () => {
-      syncs.push("ALL");
-      return HttpResponse.json(syncResponse);
-    }),
-    http.patch("*/api/sync/tv-shows", ({ request }) => {
-      syncs.push(new URL(request.url).searchParams.get("trackingType") ?? "");
-      return HttpResponse.json(syncResponse);
-    }),
   );
-  return { syncs };
 }
 
 async function rowsOf(name: string) {
@@ -181,35 +161,8 @@ describe("TV shows overview", () => {
       await screen.findByText("Nothing in progress. Pick something from your wishlist."),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText("You are up to date. Sync with TMDB to check for new episodes."),
+      await screen.findByText("You are up to date. New episodes show up after the next sync."),
     ).toBeInTheDocument();
     expect(screen.getByText("No new seasons announced.")).toBeInTheDocument();
-  });
-
-  it("syncs all TV shows with TMDB by default", async () => {
-    const api = mockOverview();
-    renderApp("/tv-shows");
-
-    await userEvent.click(await screen.findByRole("button", { name: "Sync" }));
-    const dialog = await screen.findByRole("dialog", { name: "Sync with TMDB" });
-    await userEvent.click(within(dialog).getByRole("button", { name: "Sync all TV shows" }));
-
-    expect(await within(dialog).findByText("Checked 157 TV shows, 1 updated.")).toBeInTheDocument();
-    expect(within(dialog).getByText("Season 6: empty → 6")).toBeInTheDocument();
-    expect(api.syncs).toEqual(["ALL"]);
-  });
-
-  it("syncs a single status when one is picked", async () => {
-    const api = mockOverview();
-    renderApp("/tv-shows");
-
-    await userEvent.click(await screen.findByRole("button", { name: "Sync" }));
-    const dialog = await screen.findByRole("dialog", { name: "Sync with TMDB" });
-    await userEvent.click(within(dialog).getByRole("combobox", { name: "TV shows to sync" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Up to date" }));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Sync up to date" }));
-
-    await within(dialog).findByText("Checked 157 TV shows, 1 updated.");
-    expect(api.syncs).toEqual(["UP_TO_DATE"]);
   });
 });

@@ -9,14 +9,14 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.OffsetDateTime;
+
 @Entity
 @Table(name = "users")
-@AllArgsConstructor
 @NoArgsConstructor
 @Getter
 @Setter
@@ -37,4 +37,16 @@ public class UserEntity {
     private Role role;
 
     private boolean enabled;
+
+    @Column(insertable = false, updatable = false)
+    private OffsetDateTime createdAt;
+
+    private OffsetDateTime lastLoginAt;
+
+    public UserEntity(String username, String passwordHash, Role role, boolean enabled) {
+        this.username = username;
+        this.passwordHash = passwordHash;
+        this.role = role;
+        this.enabled = enabled;
+    }
 }

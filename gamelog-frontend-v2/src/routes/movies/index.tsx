@@ -20,7 +20,6 @@ import { useOpenAdd } from "@/features/add/add-dialog";
 import { ComingSoon } from "@/features/movies/coming-soon";
 import { GenreFilter } from "@/features/movies/genre-filter";
 import { MovieCard } from "@/features/movies/movie-card";
-import { MovieSyncDialog } from "@/features/movies/movie-sync-dialog";
 import { MovieTable } from "@/features/movies/movie-table";
 import {
   movieGenresQuery,
@@ -112,13 +111,10 @@ function WatchlistPage() {
         eyebrow="Movies"
         title="Watchlist"
         actions={
-          <>
-            <MovieSyncDialog />
-            <Button size="lg" onClick={() => openAdd("movies")}>
-              <Plus aria-hidden />
-              Add movie
-            </Button>
-          </>
+          <Button size="lg" onClick={() => openAdd("movies")}>
+            <Plus aria-hidden />
+            Add movie
+          </Button>
         }
       />
 

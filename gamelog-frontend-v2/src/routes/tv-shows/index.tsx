@@ -6,7 +6,6 @@ import { useOpenAdd } from "@/features/add/add-dialog";
 import { ContinueWatching } from "@/features/tv-shows/overview/continue-watching";
 import { TVLibraryStats } from "@/features/tv-shows/overview/tv-library-stats";
 import { UpToDatePanels } from "@/features/tv-shows/overview/up-to-date";
-import { TVSyncDialog } from "@/features/tv-shows/tv-sync-dialog";
 
 export const Route = createFileRoute("/tv-shows/")({
   component: TVShowsOverview,
@@ -21,13 +20,10 @@ function TVShowsOverview() {
         eyebrow="TV shows"
         title="Overview"
         actions={
-          <>
-            <TVSyncDialog />
-            <Button size="lg" onClick={() => openAdd("tv")}>
-              <Plus aria-hidden />
-              Add show
-            </Button>
-          </>
+          <Button size="lg" onClick={() => openAdd("tv")}>
+            <Plus aria-hidden />
+            Add show
+          </Button>
         }
       />
       <ContinueWatching />

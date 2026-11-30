@@ -20,6 +20,7 @@ import java.util.Optional;
 class StrictApiSchemaConverter implements ModelConverter {
 
     private static final List<String> STRICT_PACKAGES = List.of(
+            "com.matkon.gamelog.api.admin",
             "com.matkon.gamelog.api.auth",
             "com.matkon.gamelog.api.common",
             "com.matkon.gamelog.api.game",

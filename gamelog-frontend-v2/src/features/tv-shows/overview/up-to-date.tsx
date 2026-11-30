@@ -39,7 +39,7 @@ export function UpToDatePanels() {
       <Panel title="New episodes" description="Up to date shows with episodes to watch">
         {body(
           newEpisodes.length === 0 ? (
-            <Empty>You are up to date. Sync with TMDB to check for new episodes.</Empty>
+            <Empty>You are up to date. New episodes show up after the next sync.</Empty>
           ) : (
             <ul>
               {newEpisodes.map((show) => (

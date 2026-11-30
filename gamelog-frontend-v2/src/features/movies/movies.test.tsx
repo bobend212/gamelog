@@ -117,10 +117,6 @@ function mockMovies(movies: MovieFixture[] = [dune, shrek, doomsday], subscribed
         movie && original ? { ...movie, overview: "Paul Atreides unites with the Fremen." } : movie,
       );
     }),
-    http.patch("*/api/sync/movies", () => {
-      requests.push("sync all");
-      return HttpResponse.json({ itemsProcessed: 212, itemsUpdated: 3, fieldChanges: [] });
-    }),
     http.delete<{ id: string }>("*/api/movies/:id", ({ params }) => {
       deletes.push(Number(params.id));
       return new HttpResponse(null, { status: 204 });
@@ -323,19 +319,6 @@ describe("movies watchlist", () => {
     renderApp("/movies");
 
     expect(await screen.findByText("Your watchlist is empty")).toBeInTheDocument();
-  });
-
-  it("syncs all movies from TMDB", async () => {
-    const api = mockMovies();
-    renderApp("/movies");
-
-    await userEvent.click(await screen.findByRole("button", { name: "Sync" }));
-    const dialog = await screen.findByRole("dialog", { name: "Sync with TMDB" });
-    expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Sync all movies" }));
-
-    expect(await within(dialog).findByText("Checked 212 movies, 3 updated.")).toBeInTheDocument();
-    expect(api.requests).toEqual(["sync all"]);
   });
 });
 

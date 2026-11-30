@@ -56,7 +56,7 @@ public final class IntegrationTestHelper {
 
     public static UserDetails familyUser(UserJpaRepository userJpaRepository, UserDetailsService userDetailsService) {
         if (userJpaRepository.findByUsernameIgnoreCase(FAMILY_USERNAME).isEmpty()) {
-            userJpaRepository.save(new UserEntity(null, FAMILY_USERNAME, "{noop}unused", Role.USER, true));
+            userJpaRepository.save(new UserEntity(FAMILY_USERNAME, "{noop}unused", Role.USER, true));
         }
         return userDetailsService.loadUserByUsername(FAMILY_USERNAME);
     }
