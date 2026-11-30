@@ -3,6 +3,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Page, PageHeader } from "@/components/layout/page";
+import {
+  defaultSortDir,
+  listView,
+  SortControl,
+  type SortDir,
+  sortDir,
+  sortKey,
+  ViewToggle,
+} from "@/components/library-controls";
 import { LoadError } from "@/components/load-error";
 import { SearchBox } from "@/components/search-box";
 import { Button } from "@/components/ui/button";
@@ -13,10 +22,8 @@ import { GameCard } from "@/features/games/library/game-card";
 import { GameTable } from "@/features/games/library/game-table";
 import {
   type LibrarySort,
-  SortControl,
   StatusFilter,
   sortLabels,
-  ViewToggle,
 } from "@/features/games/library/library-toolbar";
 import { useRemoveGame } from "@/features/games/mutations";
 import { gamesDashboardQuery, libraryQuery } from "@/features/games/queries";
@@ -27,22 +34,17 @@ type LibrarySearch = {
   status?: GameStatus;
   q?: string;
   sort?: LibrarySort;
-  dir?: "ASC" | "DESC";
+  dir?: SortDir;
   view?: "list";
 };
-
-const defaultDir = (sort: LibrarySort) => (sort === "TITLE" ? "ASC" : "DESC");
 
 export const Route = createFileRoute("/games/library")({
   validateSearch: (search: Record<string, unknown>): LibrarySearch => ({
     status: isGameStatus(search.status) ? search.status : undefined,
     q: typeof search.q === "string" && search.q !== "" ? search.q : undefined,
-    sort:
-      typeof search.sort === "string" && search.sort in sortLabels
-        ? (search.sort as LibrarySort)
-        : undefined,
-    dir: search.dir === "ASC" || search.dir === "DESC" ? search.dir : undefined,
-    view: search.view === "list" ? "list" : undefined,
+    sort: sortKey(sortLabels, search.sort),
+    dir: sortDir(search.dir),
+    view: listView(search.view),
   }),
   component: LibraryPage,
 });
@@ -60,7 +62,7 @@ function LibraryPage() {
     status: search.status ?? ("ALL" as const),
     q: search.q ?? "",
     sort,
-    dir: search.dir ?? defaultDir(sort),
+    dir: search.dir ?? defaultSortDir(sort),
   };
   const view = search.view ?? "grid";
 
@@ -106,6 +108,7 @@ function LibraryPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <SearchBox value={filters.q} onChange={(q) => setSearch({ q: q || undefined })} />
           <SortControl
+            labels={sortLabels}
             sort={sort}
             dir={filters.dir}
             onSortChange={(next) => setSearch({ sort: next, dir: undefined })}

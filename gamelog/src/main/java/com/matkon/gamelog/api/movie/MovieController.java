@@ -3,8 +3,10 @@ package com.matkon.gamelog.api.movie;
 import com.matkon.gamelog.api.common.PageResponse;
 import com.matkon.gamelog.api.common.VodProviderCountResponse;
 import com.matkon.gamelog.domain.common.model.ContentLanguage;
+import com.matkon.gamelog.domain.common.model.SortDirection;
 import com.matkon.gamelog.domain.movie.ports.in.DeleteMovieUseCase;
 import com.matkon.gamelog.domain.movie.model.MovieAvailability;
+import com.matkon.gamelog.domain.movie.model.MovieSort;
 import com.matkon.gamelog.domain.movie.ports.in.GetMovieGenresUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetMovieProvidersUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetMoviesUseCase;
@@ -54,10 +56,13 @@ public class MovieController {
             @RequestParam(defaultValue = "false") boolean subscribed,
             @RequestParam(required = false) Long genre,
             @RequestParam(defaultValue = "ALL") MovieAvailability availability,
-            @RequestParam(defaultValue = "PL") ContentLanguage language) {
+            @RequestParam(defaultValue = "PL") ContentLanguage language,
+            @RequestParam(defaultValue = "RELEASE_DATE") MovieSort sortBy,
+            @RequestParam(defaultValue = "DESC") SortDirection sortDirection) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(PageResponse.from(
-                        getMoviesUseCase.getMovies(page, size, search, provider, subscribed, genre, availability, language),
+                        getMoviesUseCase.getMovies(page, size, search, provider, subscribed, genre, availability, language,
+                                sortBy, sortDirection),
                         movie -> movieApiMapper.mapMovieToMovieListResponse(movie, language)));
     }
 

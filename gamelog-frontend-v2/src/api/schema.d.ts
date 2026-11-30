@@ -1432,6 +1432,9 @@ export interface operations {
                 provider?: number;
                 subscribed?: boolean;
                 trackingType?: "WATCHING" | "UP_TO_DATE" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "WISHLIST";
+                sortBy?: "UPDATED_AT" | "CREATED_AT" | "TITLE" | "FIRST_AIR_DATE";
+                sortDirection?: "ASC" | "DESC";
+                language?: "PL" | "ORIGINAL";
             };
             header?: never;
             path?: never;
@@ -1562,6 +1565,8 @@ export interface operations {
                 genre?: number;
                 availability?: "ALL" | "RELEASED" | "UPCOMING";
                 language?: "PL" | "ORIGINAL";
+                sortBy?: "RELEASE_DATE" | "CREATED_AT" | "TITLE";
+                sortDirection?: "ASC" | "DESC";
             };
             header?: never;
             path?: never;

@@ -4,6 +4,7 @@ import com.matkon.gamelog.common.exception.ItemAlreadyExistsException;
 import com.matkon.gamelog.common.exception.ItemNotFoundException;
 import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.common.model.PageResult;
+import com.matkon.gamelog.domain.common.model.SortDirection;
 import com.matkon.gamelog.domain.common.model.VodProvider;
 import com.matkon.gamelog.domain.common.model.VodProviderCount;
 import com.matkon.gamelog.domain.common.sync.FieldDifference;
@@ -14,6 +15,7 @@ import com.matkon.gamelog.domain.movie.model.Genre;
 import com.matkon.gamelog.domain.movie.model.GenreCount;
 import com.matkon.gamelog.domain.movie.model.Movie;
 import com.matkon.gamelog.domain.movie.model.MovieAvailability;
+import com.matkon.gamelog.domain.movie.model.MovieSort;
 import com.matkon.gamelog.domain.movie.ports.in.DeleteMovieUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetMovieGenresUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.GetMovieProvidersUseCase;
@@ -76,8 +78,10 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
 
     @Override
     public PageResult<Movie> getMovies(int page, int size, String search, Long provider, boolean subscribed, Long genre,
-                                     MovieAvailability availability, ContentLanguage language) {
-        return moviePersistencePort.findMovies(page, size, search, provider, subscribed, genre, availability, language);
+                                     MovieAvailability availability, ContentLanguage language, MovieSort sortBy,
+                                     SortDirection sortDirection) {
+        return moviePersistencePort.findMovies(page, size, search, provider, subscribed, genre, availability, language,
+                sortBy, sortDirection);
     }
 
     @Override

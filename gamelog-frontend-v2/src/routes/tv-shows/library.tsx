@@ -3,6 +3,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { FilterChips } from "@/components/filter-chips";
 import { Page, PageHeader } from "@/components/layout/page";
+import {
+  defaultSortDir,
+  listView,
+  SortControl,
+  type SortDir,
+  sortDir,
+  sortKey,
+  ViewToggle,
+} from "@/components/library-controls";
 import { LoadError } from "@/components/load-error";
 import { SearchBox } from "@/components/search-box";
 import { Button } from "@/components/ui/button";
@@ -13,16 +22,37 @@ import { servicesQuery } from "@/features/services/queries";
 import { tvLibraryQuery, tvProvidersQuery, tvStatsQuery } from "@/features/tv-shows/queries";
 import { isTrackingType, trackingMeta, trackingTypes } from "@/features/tv-shows/tracking";
 import { TVCard } from "@/features/tv-shows/tv-card";
-import type { TrackingType } from "@/features/tv-shows/types";
+import { TVTable } from "@/features/tv-shows/tv-table";
+import type { TrackingType, TVShowSort } from "@/features/tv-shows/types";
+import { useContentLanguage } from "@/lib/content-language";
 import { MY_SERVICES, type ProviderChoice, providerChoice } from "@/lib/search-params";
 
-type TVLibrarySearch = { type?: TrackingType; q?: string; provider?: ProviderChoice };
+const sortLabels = {
+  UPDATED_AT: "Last updated",
+  CREATED_AT: "Date added",
+  TITLE: "Title",
+  FIRST_AIR_DATE: "First aired",
+} satisfies Record<TVShowSort, string>;
+
+const DEFAULT_TYPE = "WATCHING";
+
+type TVLibrarySearch = {
+  type?: TrackingType | "ALL";
+  q?: string;
+  provider?: ProviderChoice;
+  sort?: TVShowSort;
+  dir?: SortDir;
+  view?: "list";
+};
 
 export const Route = createFileRoute("/tv-shows/library")({
   validateSearch: (search: Record<string, unknown>): TVLibrarySearch => ({
-    type: isTrackingType(search.type) ? search.type : undefined,
+    type: search.type === "ALL" ? "ALL" : isTrackingType(search.type) ? search.type : undefined,
     q: typeof search.q === "string" && search.q !== "" ? search.q : undefined,
     provider: providerChoice(search.provider),
+    sort: sortKey(sortLabels, search.sort),
+    dir: sortDir(search.dir),
+    view: listView(search.view),
   }),
   component: TVLibraryPage,
 });
@@ -33,12 +63,17 @@ function TVLibraryPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const openAdd = useOpenAdd();
+  const sort = search.sort ?? "UPDATED_AT";
   const filters = {
-    type: search.type ?? ("ALL" as const),
+    type: search.type ?? DEFAULT_TYPE,
     q: search.q ?? "",
     provider: search.provider,
+    sort,
+    dir: search.dir ?? defaultSortDir(sort),
   };
-  const library = useInfiniteQuery(tvLibraryQuery(filters));
+  const view = search.view ?? "grid";
+  const language = useContentLanguage();
+  const library = useInfiniteQuery(tvLibraryQuery(filters, language));
   const stats = useQuery(tvStatsQuery(filters.provider));
   const providers = useQuery(tvProvidersQuery(filters.type));
   const services = useQuery(servicesQuery);
@@ -77,7 +112,7 @@ function TVLibraryPage() {
         <FilterChips
           label="Filter by status"
           value={filters.type}
-          onChange={(type) => setSearch({ type: type === "ALL" ? undefined : type })}
+          onChange={(type) => setSearch({ type: type === DEFAULT_TYPE ? undefined : type })}
           options={[
             { value: "ALL", label: "All", count: stats.data?.total },
             ...trackingTypes.map((t) => ({
@@ -94,11 +129,22 @@ function TVLibraryPage() {
           onChange={(provider) => setSearch({ provider })}
           myServices={showMyServices ? { count: myServicesCount } : undefined}
         />
-        <div className="flex">
+        <div className="flex flex-wrap items-center gap-2.5">
           <SearchBox
             label="Search your TV shows"
             value={filters.q}
             onChange={(q) => setSearch({ q: q || undefined })}
+          />
+          <SortControl
+            labels={sortLabels}
+            sort={sort}
+            dir={filters.dir}
+            onSortChange={(next) => setSearch({ sort: next, dir: undefined })}
+            onDirChange={(dir) => setSearch({ dir })}
+          />
+          <ViewToggle
+            view={view}
+            onChange={(next) => setSearch({ view: next === "list" ? "list" : undefined })}
           />
         </div>
       </div>
@@ -121,7 +167,7 @@ function TVLibraryPage() {
           <Button
             variant="outline"
             size="lg"
-            onClick={() => setSearch({ type: undefined, q: undefined, provider: undefined })}
+            onClick={() => setSearch({ type: "ALL", q: undefined, provider: undefined })}
           >
             Clear filters
           </Button>
@@ -135,13 +181,17 @@ function TVLibraryPage() {
                 ? `${total} ${total === 1 ? "show" : "shows"}${providerName ? ` on ${providerName}` : ""}${filters.type === "ALL" ? "" : ` in ${scope}`}`
                 : `Showing ${shows.length} of ${total} in ${scope}`}
           </p>
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] sm:gap-x-5">
-            {shows.map((show) => (
-              <li key={show.id}>
-                <TVCard show={show} />
-              </li>
-            ))}
-          </ul>
+          {view === "grid" ? (
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] sm:gap-x-5">
+              {shows.map((show) => (
+                <li key={show.id}>
+                  <TVCard show={show} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <TVTable shows={shows} />
+          )}
           {library.hasNextPage && (
             <Button
               variant="outline"

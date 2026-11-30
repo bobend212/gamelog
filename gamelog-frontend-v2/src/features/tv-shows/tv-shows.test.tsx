@@ -184,6 +184,69 @@ function mockTVShows(
 }
 
 describe("TV shows library", () => {
+  it("opens on Watching and shows every status under All", async () => {
+    const api = mockTVShows([ringsOfPower, severance]);
+    const { router } = renderApp("/tv-shows/library");
+
+    await screen.findByRole("link", { name: /The Rings of Power/ });
+    expect(screen.queryByRole("link", { name: /Severance/ })).not.toBeInTheDocument();
+    expect(api.listRequests.at(-1)?.get("trackingType")).toBe("WATCHING");
+    const statuses = screen.getByRole("group", { name: "Filter by status" });
+    expect(within(statuses).getByRole("button", { name: /^Watching/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await userEvent.click(within(statuses).getByRole("button", { name: /^All/ }));
+
+    expect(await screen.findByRole("link", { name: /Severance/ })).toBeInTheDocument();
+    expect(api.listRequests.at(-1)?.get("trackingType")).toBeNull();
+    expect(router.state.location.search).toEqual({ type: "ALL" });
+
+    await userEvent.click(within(statuses).getByRole("button", { name: /^Watching/ }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: /Severance/ })).not.toBeInTheDocument(),
+    );
+    expect(router.state.location.search).toEqual({});
+  });
+
+  it("sorts the library and shows it as a table", async () => {
+    const api = mockTVShows([ringsOfPower, severance]);
+    const { router } = renderApp("/tv-shows/library?type=ALL");
+
+    await screen.findByRole("link", { name: /The Rings of Power/ });
+    expect(api.listRequests.at(-1)?.get("sortBy")).toBe("UPDATED_AT");
+    expect(api.listRequests.at(-1)?.get("sortDirection")).toBe("DESC");
+    expect(api.listRequests.at(-1)?.get("language")).toBe("PL");
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Sort by" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Title" }));
+
+    await waitFor(() => expect(api.listRequests.at(-1)?.get("sortBy")).toBe("TITLE"));
+    expect(api.listRequests.at(-1)?.get("sortDirection")).toBe("ASC");
+
+    await userEvent.click(screen.getByRole("button", { name: "Sorted ascending" }));
+    await waitFor(() => expect(api.listRequests.at(-1)?.get("sortDirection")).toBe("DESC"));
+
+    await userEvent.click(screen.getByRole("button", { name: "List view" }));
+
+    const table = await screen.findByRole("table");
+    const rings = within(table).getByRole("row", { name: /The Rings of Power/ });
+    expect(within(rings).getByText("Watching")).toBeInTheDocument();
+    expect(within(rings).getByText("16/24")).toBeInTheDocument();
+    expect(within(rings).getByText("Next S03E01 · date TBA")).toBeInTheDocument();
+    expect(within(rings).getByText("On Amazon Prime Video")).toBeInTheDocument();
+    const wishlist = within(table).getByRole("row", { name: /Severance/ });
+    expect(within(wishlist).getByText("Wishlist")).toBeInTheDocument();
+    expect(router.state.location.search).toEqual({
+      type: "ALL",
+      sort: "TITLE",
+      dir: "DESC",
+      view: "list",
+    });
+  });
+
   it("shows progress on cards and filters by status", async () => {
     const api = mockTVShows([ringsOfPower, severance]);
     const { router } = renderApp("/tv-shows/library");

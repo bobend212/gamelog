@@ -2,11 +2,13 @@ package com.matkon.gamelog.infrastructure.movie.database;
 
 import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.common.model.PageResult;
+import com.matkon.gamelog.domain.common.model.SortDirection;
 import com.matkon.gamelog.domain.common.model.VodProviderCount;
 import com.matkon.gamelog.domain.movie.model.Genre;
 import com.matkon.gamelog.domain.movie.model.GenreCount;
 import com.matkon.gamelog.domain.movie.model.Movie;
 import com.matkon.gamelog.domain.movie.model.MovieAvailability;
+import com.matkon.gamelog.domain.movie.model.MovieSort;
 import com.matkon.gamelog.domain.movie.ports.out.MoviePersistencePort;
 import com.matkon.gamelog.infrastructure.common.PageResults;
 import com.matkon.gamelog.infrastructure.common.database.VodProviderResolver;
@@ -36,10 +38,11 @@ public class MoviePersistencePortImpl implements MoviePersistencePort {
 
     @Override
     public PageResult<Movie> findMovies(int page, int size, String search, Long provider, boolean subscribed, Long genre,
-                                    MovieAvailability availability, ContentLanguage language) {
+                                    MovieAvailability availability, ContentLanguage language, MovieSort sortBy,
+                                    SortDirection sortDirection) {
         return PageResults.from(
                 movieJpaRepository.findMovies(PageRequest.of(page, size), search, provider, subscribed, genre,
-                        availability.name(), language.name(), LocalDate.now()),
+                        availability.name(), language.name(), LocalDate.now(), sortBy.name(), sortDirection.name()),
                 movieMapper::mapMovieEntityToMovie);
     }
 

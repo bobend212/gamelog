@@ -3,6 +3,8 @@ package com.matkon.gamelog.api.tvshow;
 import com.matkon.gamelog.api.common.PageResponse;
 import com.matkon.gamelog.api.common.VodProviderCountResponse;
 import com.matkon.gamelog.domain.common.model.ContentLanguage;
+import com.matkon.gamelog.domain.common.model.SortDirection;
+import com.matkon.gamelog.domain.tvshow.model.TVShowSort;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.in.DeleteTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSeasonEpisodesUseCase;
@@ -63,10 +65,14 @@ public class TVShowController {
             @RequestParam(defaultValue = "") String search,
             @RequestParam(required = false) Long provider,
             @RequestParam(defaultValue = "false") boolean subscribed,
-            @RequestParam(defaultValue = "") TrackingType trackingType) {
+            @RequestParam(defaultValue = "") TrackingType trackingType,
+            @RequestParam(defaultValue = "UPDATED_AT") TVShowSort sortBy,
+            @RequestParam(defaultValue = "DESC") SortDirection sortDirection,
+            @RequestParam(defaultValue = "PL") ContentLanguage language) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(PageResponse.from(
-                        getTVShowsUseCase.getAllTVShows(page, size, search, provider, subscribed, trackingType),
+                        getTVShowsUseCase.getAllTVShows(page, size, search, provider, subscribed, trackingType, sortBy,
+                                sortDirection, language),
                         tvShowApiMapper::mapTVShowToTVShowListResponse));
     }
 

@@ -348,6 +348,60 @@ class MovieControllerTest {
     }
 
     @Test
+    void getMoviesTest_shouldSortByTitleOfTheChosenLanguage() throws Exception {
+        movieJpaRepository.save(createMovie(578L, "Szczęki", "Jaws", LocalDate.of(1975, 6, 20),
+                "Released", null, Set.of(), Set.of()));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("availability", "RELEASED")
+                        .param("sortBy", "TITLE").param("sortDirection", "ASC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title", contains("Bugonia", "Jurassic World: Odrodzenie",
+                        "Paranormalna misja", "Szczęki", "Wiedźmin")));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("availability", "RELEASED")
+                        .param("sortBy", "TITLE").param("sortDirection", "DESC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title", contains("Wiedźmin", "Szczęki", "Paranormalna misja",
+                        "Jurassic World: Odrodzenie", "Bugonia")));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("availability", "RELEASED").param("language", "ORIGINAL")
+                        .param("sortBy", "TITLE").param("sortDirection", "ASC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title", contains("Bugonia", "Szczęki", "Jurassic World: Odrodzenie",
+                        "Paranormalna misja", "Wiedźmin")));
+    }
+
+    @Test
+    void getMoviesTest_shouldSortByReleaseDateOrDateAdded() throws Exception {
+        MovieEntity addedLater = createMovie(578L, "Szczęki", "Jaws", LocalDate.of(1975, 6, 20),
+                "Released", null, Set.of(), Set.of());
+        addedLater.setCreatedAt(MOCK_DATE.plusDays(1));
+        movieJpaRepository.save(addedLater);
+
+        mockMvc.perform(get(MOVIES_API_URL).param("availability", "RELEASED")
+                        .param("sortBy", "RELEASE_DATE").param("sortDirection", "ASC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title", contains("Szczęki", "Wiedźmin", "Paranormalna misja",
+                        "Bugonia", "Jurassic World: Odrodzenie")));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("availability", "RELEASED")
+                        .param("sortBy", "CREATED_AT").param("sortDirection", "DESC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].title").value("Szczęki"));
+
+        mockMvc.perform(get(MOVIES_API_URL).param("availability", "RELEASED")
+                        .param("sortBy", "CREATED_AT").param("sortDirection", "ASC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[4].title").value("Szczęki"));
+    }
+
+    @Test
+    void getMoviesTest_invalidSortShouldReturnBadRequest() throws Exception {
+        mockMvc.perform(get(MOVIES_API_URL).param("sortBy", "UPDATED_AT"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void getMoviesTest_shouldUseTheDigitalReleaseOfTheChosenLanguage() throws Exception {
         LocalDate today = LocalDate.now();
         MovieEntity digitalLaterInPoland = createMovie(10L, "Konklawe", "Conclave", today.minusDays(60),

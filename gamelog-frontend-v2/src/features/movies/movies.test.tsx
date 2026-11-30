@@ -165,6 +165,40 @@ describe("movies watchlist", () => {
     expect(api.listRequests.map((p) => p.get("language"))).toEqual(["PL", "PL"]);
   });
 
+  it("sorts the watchlist and shows it as a table", async () => {
+    const api = mockMovies();
+    const { router } = renderApp("/movies");
+    const released = () =>
+      api.listRequests.filter((p) => p.get("availability") === "RELEASED").at(-1);
+
+    await screen.findByRole("link", { name: /Diuna: Część druga/ });
+    expect(released()?.get("sortBy")).toBe("RELEASE_DATE");
+    expect(released()?.get("sortDirection")).toBe("DESC");
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Sort by" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Date added" }));
+
+    await waitFor(() => expect(released()?.get("sortBy")).toBe("CREATED_AT"));
+    expect(released()?.get("sortDirection")).toBe("DESC");
+
+    await userEvent.click(screen.getByRole("button", { name: "Sorted descending" }));
+    await waitFor(() => expect(released()?.get("sortDirection")).toBe("ASC"));
+
+    await userEvent.click(screen.getByRole("button", { name: "List view" }));
+
+    const table = await screen.findByRole("table");
+    const row = within(table).getByRole("row", { name: /Diuna: Część druga/ });
+    expect(within(row).getByRole("link", { name: "Diuna: Część druga" })).toHaveAttribute(
+      "href",
+      "/movies/1",
+    );
+    expect(within(row).getByText("Dune: Part Two · 2024")).toBeInTheDocument();
+    expect(within(row).getByText("Sci-Fi, Przygodowy")).toBeInTheDocument();
+    expect(within(row).getByText("On Netflix, HBO Max")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Coming soon" })).toBeInTheDocument();
+    expect(router.state.location.search).toEqual({ sort: "CREATED_AT", dir: "ASC", view: "list" });
+  });
+
   it("shows original titles and asks for world dates in the original language", async () => {
     const api = mockMovies();
     renderApp("/movies");

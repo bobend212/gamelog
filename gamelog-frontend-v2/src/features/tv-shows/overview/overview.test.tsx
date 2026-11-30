@@ -167,6 +167,10 @@ describe("TV shows overview", () => {
     expect(await screen.findByRole("heading", { name: "Library" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/tv-shows/library");
     expect(router.state.location.search).toEqual({ type: "ON_HOLD" });
+    expect(within(library).getByRole("link", { name: /Total/ })).toHaveAttribute(
+      "href",
+      "/tv-shows/library?type=ALL",
+    );
   });
 
   it("says so when nothing is in progress, new or announced", async () => {

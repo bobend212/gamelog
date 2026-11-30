@@ -1,13 +1,16 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
+import type { SortDir } from "@/components/library-controls";
 import type { ContentLanguage } from "@/lib/content-language";
 import { type ProviderChoice, providerParams } from "@/lib/search-params";
-import type { TrackingType } from "./types";
+import type { TrackingType, TVShowSort } from "./types";
 
 export type TVLibraryFilters = {
   type: TrackingType | "ALL";
   q: string;
   provider?: ProviderChoice;
+  sort: TVShowSort;
+  dir: SortDir;
 };
 
 export const TV_PAGE_SIZE = 48;
@@ -20,9 +23,9 @@ export function tvStatsQuery(provider?: ProviderChoice) {
   });
 }
 
-export function tvLibraryQuery(filters: TVLibraryFilters) {
+export function tvLibraryQuery(filters: TVLibraryFilters, language: ContentLanguage) {
   return infiniteQueryOptions({
-    queryKey: ["tv-shows", "library", filters],
+    queryKey: ["tv-shows", "library", filters, language],
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET("/api/tv-shows", {
@@ -33,6 +36,9 @@ export function tvLibraryQuery(filters: TVLibraryFilters) {
               search: filters.q,
               ...providerParams(filters.provider),
               ...(filters.type === "ALL" ? {} : { trackingType: filters.type }),
+              sortBy: filters.sort,
+              sortDirection: filters.dir,
+              language,
             },
           },
         }),

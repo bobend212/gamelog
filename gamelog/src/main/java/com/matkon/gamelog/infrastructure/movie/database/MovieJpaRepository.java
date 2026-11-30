@@ -24,7 +24,14 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
             + " OR (:availability = 'RELEASED' AND " + AVAILABLE_DATE + " <= :today)"
             + " OR (:availability = 'UPCOMING' AND (" + AVAILABLE_DATE + " IS NULL OR " + AVAILABLE_DATE + " > :today)))";
 
-    String AVAILABILITY_ORDER = " ORDER BY CASE WHEN :availability = 'UPCOMING' THEN " + AVAILABLE_DATE + " END ASC NULLS LAST, "
+    String MOVIE_TITLE = "LOWER(CASE WHEN :language = 'ORIGINAL' THEN COALESCE(m.originalTitle, m.title) ELSE m.title END)";
+
+    String MOVIES_ORDER = " ORDER BY CASE WHEN :sortBy = 'TITLE' AND :sortDirection = 'ASC' THEN " + MOVIE_TITLE + " END ASC, "
+            + "CASE WHEN :sortBy = 'TITLE' AND :sortDirection = 'DESC' THEN " + MOVIE_TITLE + " END DESC, "
+            + "CASE WHEN :sortBy = 'CREATED_AT' AND :sortDirection = 'ASC' THEN m.createdAt END ASC, "
+            + "CASE WHEN :sortBy = 'CREATED_AT' AND :sortDirection = 'DESC' THEN m.createdAt END DESC, "
+            + "CASE WHEN :availability = 'UPCOMING' THEN " + AVAILABLE_DATE + " END ASC NULLS LAST, "
+            + "CASE WHEN :sortBy = 'RELEASE_DATE' AND :sortDirection = 'ASC' THEN " + AVAILABLE_DATE + " END ASC NULLS LAST, "
             + AVAILABLE_DATE + " DESC NULLS LAST, m.createdAt DESC";
 
     @Query("SELECT m FROM MovieEntity m " +
@@ -56,7 +63,7 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
                                   WHERE ms.id = m.id AND ps.subscribed = true))
                       AND (:genre IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mf JOIN mf.genres gf
                                   WHERE mf.id = m.id AND gf.id = :genre))
-                    """ + AVAILABILITY_FILTER + AVAILABILITY_ORDER,
+                    """ + AVAILABILITY_FILTER + MOVIES_ORDER,
             countQuery = """
                     SELECT COUNT(m)
                     FROM MovieEntity m
@@ -83,7 +90,9 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
                                  @Param("genre") Long genre,
                                  @Param("availability") String availability,
                                  @Param("language") String language,
-                                 @Param("today") LocalDate today);
+                                 @Param("today") LocalDate today,
+                                 @Param("sortBy") String sortBy,
+                                 @Param("sortDirection") String sortDirection);
 
     List<MovieEntity> findByTmdbIdIn(Collection<Long> tmdbIds);
 

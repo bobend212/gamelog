@@ -1,9 +1,12 @@
 package com.matkon.gamelog.infrastructure.tvshow.database;
 
+import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.common.model.PageResult;
+import com.matkon.gamelog.domain.common.model.SortDirection;
 import com.matkon.gamelog.domain.common.model.VodProviderCount;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
+import com.matkon.gamelog.domain.tvshow.model.TVShowSort;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.out.TVShowPersistencePort;
 import com.matkon.gamelog.infrastructure.common.PageResults;
@@ -11,7 +14,6 @@ import com.matkon.gamelog.infrastructure.common.database.VodProviderEntity;
 import com.matkon.gamelog.infrastructure.common.database.VodProviderResolver;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,10 +37,11 @@ public class TVShowPersistencePortImpl implements TVShowPersistencePort {
     @Override
     @Transactional(readOnly = true)
     public PageResult<TVShow> findTVShows(int page, int size, String search, Long provider, boolean subscribed,
-                                          TrackingType trackingType) {
+                                          TrackingType trackingType, TVShowSort sortBy, SortDirection sortDirection,
+                                          ContentLanguage language) {
         return PageResults.from(
-                tvShowJpaRepository.findTVShows(search, provider, subscribed, trackingType,
-                        PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt"))),
+                tvShowJpaRepository.findTVShows(search, provider, subscribed, trackingType, sortBy.name(),
+                        sortDirection.name(), language.name(), PageRequest.of(page, size)),
                 tvShowMapper::mapTVShowEntityToTVShow);
     }
 

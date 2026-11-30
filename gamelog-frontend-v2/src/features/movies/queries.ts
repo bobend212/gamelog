@@ -1,9 +1,17 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
+import type { SortDir } from "@/components/library-controls";
 import type { ContentLanguage } from "@/lib/content-language";
 import { type ProviderChoice, providerParams } from "@/lib/search-params";
+import type { MovieSort } from "./types";
 
-export type WatchlistFilters = { provider?: ProviderChoice; q: string; genre?: number };
+export type WatchlistFilters = {
+  provider?: ProviderChoice;
+  q: string;
+  genre?: number;
+  sort: MovieSort;
+  dir: SortDir;
+};
 
 export const MOVIES_PAGE_SIZE = 48;
 
@@ -22,6 +30,8 @@ export function watchlistQuery(filters: WatchlistFilters, language: ContentLangu
               genre: filters.genre,
               availability: "RELEASED",
               language,
+              sortBy: filters.sort,
+              sortDirection: filters.dir,
             },
           },
         }),

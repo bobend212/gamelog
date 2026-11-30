@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { CircleCheck } from "lucide-react";
 import type { components } from "@/api/schema";
 import { FilterChipsWithMore } from "@/components/filter-chips";
@@ -85,7 +86,13 @@ export function ProviderFilter({
   );
 }
 
-export function ProviderLogos({ providers }: { providers: VodProvider[] }) {
+export function ProviderLogos({
+  providers,
+  className,
+}: {
+  providers: VodProvider[];
+  className?: string;
+}) {
   if (providers.length === 0) {
     return null;
   }
@@ -95,7 +102,7 @@ export function ProviderLogos({ providers }: { providers: VodProvider[] }) {
   };
   const sorted = [...providers].sort((a, b) => rank(a.id) - rank(b.id));
   return (
-    <span className="absolute bottom-2 left-2 flex items-center gap-1">
+    <span className={cn("absolute bottom-2 left-2 flex items-center gap-1", className)}>
       {sorted
         .slice(0, SHOWN_LOGOS)
         .map((provider) =>

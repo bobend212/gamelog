@@ -233,6 +233,70 @@ class TVShowControllerTest {
     }
 
     @Test
+    void getAllTVShowsTest_shouldSortByTitleOfTheChosenLanguage() throws Exception {
+        saveSortableShow(1399L, "Gra o tron", "Game of Thrones", LocalDate.of(2011, 4, 17), UPDATED_AT.plusDays(1));
+        saveSortableShow(71446L, "Dom z papieru", "La casa de papel", LocalDate.of(2017, 5, 2), UPDATED_AT.plusDays(2));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("sortBy", "TITLE").param("sortDirection", "ASC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Breaking Bad", "Dom z papieru", "Gra o tron")));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("sortBy", "TITLE").param("sortDirection", "DESC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Gra o tron", "Dom z papieru", "Breaking Bad")));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("sortBy", "TITLE").param("sortDirection", "ASC")
+                        .param("language", "ORIGINAL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Breaking Bad", "Gra o tron", "Dom z papieru")));
+    }
+
+    @Test
+    void getAllTVShowsTest_shouldSortByFirstAirDateWithUnknownDatesLast() throws Exception {
+        saveSortableShow(1399L, "Gra o tron", "Game of Thrones", LocalDate.of(2011, 4, 17), UPDATED_AT.plusDays(1));
+        saveSortableShow(71446L, "Dom z papieru", "La casa de papel", LocalDate.of(2017, 5, 2), UPDATED_AT.plusDays(2));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("sortBy", "FIRST_AIR_DATE").param("sortDirection", "ASC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Gra o tron", "Dom z papieru", "Breaking Bad")));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("sortBy", "FIRST_AIR_DATE").param("sortDirection", "DESC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Dom z papieru", "Gra o tron", "Breaking Bad")));
+    }
+
+    @Test
+    void getAllTVShowsTest_shouldSortByLastUpdateOrDateAdded() throws Exception {
+        saveSortableShow(1399L, "Gra o tron", "Game of Thrones", LocalDate.of(2011, 4, 17), UPDATED_AT.plusDays(2));
+        saveSortableShow(71446L, "Dom z papieru", "La casa de papel", LocalDate.of(2017, 5, 2), UPDATED_AT.plusDays(1));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Gra o tron", "Dom z papieru", "Breaking Bad")));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("sortBy", "UPDATED_AT").param("sortDirection", "ASC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Breaking Bad", "Dom z papieru", "Gra o tron")));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("sortBy", "CREATED_AT").param("sortDirection", "DESC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Dom z papieru", "Gra o tron", "Breaking Bad")));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("sortBy", "CREATED_AT").param("sortDirection", "ASC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].name", contains("Breaking Bad", "Gra o tron", "Dom z papieru")));
+    }
+
+    @Test
+    void getAllTVShowsTest_invalidSortShouldReturnBadRequest() throws Exception {
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("sortBy", "FOO"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get(TV_SHOWS_API_URL).param("sortDirection", "UP"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void getStatsTest_shouldCountOnlyShowsOnTheSubscribedServices() throws Exception {
         saveShow(1399L, "Game of Thrones", TrackingType.WATCHING, 1899L);
         saveShow(66732L, "Stranger Things", TrackingType.COMPLETED, 337L);
@@ -644,6 +708,18 @@ class TVShowControllerTest {
         tvShow.setTrackingType(trackingType);
         tvShow.setUpdatedAt(UPDATED_AT);
         tvShow.getVodProviders().add(vodProviderJpaRepository.findById(providerId).orElseThrow());
+        tvShowJpaRepository.save(tvShow);
+    }
+
+    private void saveSortableShow(Long tmdbId, String name, String originalName, LocalDate firstAirDate,
+                                  OffsetDateTime updatedAt) {
+        TVShowEntity tvShow = new TVShowEntity();
+        tvShow.setTmdbId(tmdbId);
+        tvShow.setName(name);
+        tvShow.setOriginalName(originalName);
+        tvShow.setFirstAirDate(firstAirDate);
+        tvShow.setTrackingType(TrackingType.WATCHING);
+        tvShow.setUpdatedAt(updatedAt);
         tvShowJpaRepository.save(tvShow);
     }
 

@@ -48,7 +48,7 @@ function Stat({
     <li className={cn("bg-card", className)}>
       <Link
         to="/tv-shows/library"
-        search={{ type }}
+        search={{ type: type ?? "ALL" }}
         className="flex h-full flex-col gap-1 px-4 py-3 transition-colors hover:bg-accent"
       >
         <span className="flex items-center gap-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground">

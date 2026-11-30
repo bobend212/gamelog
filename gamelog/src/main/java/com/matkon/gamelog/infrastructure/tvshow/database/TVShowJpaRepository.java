@@ -43,34 +43,40 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
     @EntityGraph(attributePaths = {"seasons", "vodProviders"})
     List<TVShowEntity> findByTmdbIdIn(List<Long> tmdbIds);
 
-    @Query(value = "SELECT DISTINCT t FROM TVShowEntity t " +
-            "LEFT JOIN t.vodProviders vp " +
-            "WHERE (:search IS NULL OR " +
-            "LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-            "LOWER(t.originalName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-            "LOWER(vp.name) LIKE LOWER(CONCAT('%', :search, '%'))) " +
-            "AND (:provider IS NULL OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
-            "WHERE tp.id = t.id AND p.id = :provider)) " +
-            "AND (:subscribed = false OR EXISTS (SELECT 1 FROM TVShowEntity ts JOIN ts.vodProviders ps " +
-            "WHERE ts.id = t.id AND ps.subscribed = true)) " +
-            "AND (:trackingType IS NULL OR t.trackingType = :trackingType)",
+    String TV_SHOWS_FILTER = """
+            WHERE (:search IS NULL
+                   OR LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%'))
+                   OR LOWER(t.originalName) LIKE LOWER(CONCAT('%', :search, '%'))
+                   OR EXISTS (SELECT 1 FROM TVShowEntity tv JOIN tv.vodProviders vp
+                              WHERE tv.id = t.id AND LOWER(vp.name) LIKE LOWER(CONCAT('%', :search, '%'))))
+              AND (:provider IS NULL OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p
+                              WHERE tp.id = t.id AND p.id = :provider))
+              AND (:subscribed = false OR EXISTS (SELECT 1 FROM TVShowEntity ts JOIN ts.vodProviders ps
+                              WHERE ts.id = t.id AND ps.subscribed = true))
+              AND (:trackingType IS NULL OR t.trackingType = :trackingType)
+            """;
 
-            countQuery = "SELECT COUNT(DISTINCT t) FROM TVShowEntity t " +
-                    "LEFT JOIN t.vodProviders vp " +
-                    "WHERE (:search IS NULL OR " +
-                    "LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-                    "LOWER(t.originalName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-                    "LOWER(vp.name) LIKE LOWER(CONCAT('%', :search, '%'))) " +
-                    "AND (:provider IS NULL OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
-                    "WHERE tp.id = t.id AND p.id = :provider)) " +
-                    "AND (:subscribed = false OR EXISTS (SELECT 1 FROM TVShowEntity ts JOIN ts.vodProviders ps " +
-                    "WHERE ts.id = t.id AND ps.subscribed = true)) " +
-                    "AND (:trackingType IS NULL OR t.trackingType = :trackingType)")
+    String TV_SHOW_TITLE = "LOWER(CASE WHEN :language = 'ORIGINAL' THEN COALESCE(t.originalName, t.name) ELSE t.name END)";
+
+    @Query(value = "SELECT t FROM TVShowEntity t " + TV_SHOWS_FILTER +
+            "ORDER BY CASE WHEN :sortBy = 'TITLE' AND :sortDirection = 'ASC' THEN " + TV_SHOW_TITLE + " END ASC, " +
+            "CASE WHEN :sortBy = 'TITLE' AND :sortDirection = 'DESC' THEN " + TV_SHOW_TITLE + " END DESC, " +
+            "CASE WHEN :sortBy = 'FIRST_AIR_DATE' AND :sortDirection = 'ASC' THEN t.firstAirDate END ASC NULLS LAST, " +
+            "CASE WHEN :sortBy = 'FIRST_AIR_DATE' AND :sortDirection = 'DESC' THEN t.firstAirDate END DESC NULLS LAST, " +
+            "CASE WHEN :sortBy = 'CREATED_AT' AND :sortDirection = 'ASC' THEN t.id END ASC, " +
+            "CASE WHEN :sortBy = 'CREATED_AT' AND :sortDirection = 'DESC' THEN t.id END DESC, " +
+            "CASE WHEN :sortBy = 'UPDATED_AT' AND :sortDirection = 'ASC' THEN t.updatedAt END ASC, " +
+            "CASE WHEN :sortBy = 'UPDATED_AT' AND :sortDirection = 'DESC' THEN t.updatedAt END DESC, " +
+            "t.id DESC",
+            countQuery = "SELECT COUNT(t) FROM TVShowEntity t " + TV_SHOWS_FILTER)
     Page<TVShowEntity> findTVShows(
             @Param("search") String search,
             @Param("provider") Long provider,
             @Param("subscribed") boolean subscribed,
             @Param("trackingType") TrackingType trackingType,
+            @Param("sortBy") String sortBy,
+            @Param("sortDirection") String sortDirection,
+            @Param("language") String language,
             Pageable pageable);
 
     @Query("SELECT p.id, p.name, p.logoPath, COUNT(t) FROM TVShowEntity t JOIN t.vodProviders p " +

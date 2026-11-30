@@ -4,6 +4,7 @@ import com.matkon.gamelog.common.exception.ItemAlreadyExistsException;
 import com.matkon.gamelog.common.exception.ItemNotFoundException;
 import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.common.model.PageResult;
+import com.matkon.gamelog.domain.common.model.SortDirection;
 import com.matkon.gamelog.domain.common.model.VodProviderCount;
 import com.matkon.gamelog.domain.common.sync.FieldDifference;
 import com.matkon.gamelog.domain.common.sync.FieldSync;
@@ -13,6 +14,7 @@ import com.matkon.gamelog.domain.tvshow.model.Episode;
 import com.matkon.gamelog.domain.tvshow.model.ScheduledEpisode;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
+import com.matkon.gamelog.domain.tvshow.model.TVShowSort;
 import com.matkon.gamelog.domain.tvshow.model.TVShowStats;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.in.DeleteTVShowUseCase;
@@ -80,8 +82,10 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
 
     @Override
     public PageResult<TVShow> getAllTVShows(int page, int size, String search, Long provider, boolean subscribed,
-                                            TrackingType trackingType) {
-        return tvShowPersistencePort.findTVShows(page, size, search, provider, subscribed, trackingType);
+                                            TrackingType trackingType, TVShowSort sortBy, SortDirection sortDirection,
+                                            ContentLanguage language) {
+        return tvShowPersistencePort.findTVShows(page, size, search, provider, subscribed, trackingType, sortBy,
+                sortDirection, language);
     }
 
     @Override
