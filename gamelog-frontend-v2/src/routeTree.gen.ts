@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as GamesRouteRouteImport } from './routes/games/route'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as TvShowsRouteRouteImport } from './routes/tv-shows/route'
 import { Route as GamesIndexRouteImport } from './routes/games/index'
@@ -30,6 +31,11 @@ const IndexRoute = IndexRouteImport.update({
 const GamesRouteRoute = GamesRouteRouteImport.update({
   id: '/games',
   path: '/games',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesRoute = ServicesRouteImport.update({
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/games': typeof GamesRouteRouteWithChildren
   '/tv-shows': typeof TvShowsRouteRouteWithChildren
+  '/login': typeof LoginRoute
   '/services': typeof ServicesRoute
   '/games/library': typeof GamesLibraryRoute
   '/movies/$movieId': typeof MoviesMovieIdRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
   '/services': typeof ServicesRoute
   '/games/library': typeof GamesLibraryRoute
   '/movies/$movieId': typeof MoviesMovieIdRoute
@@ -114,6 +122,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/games': typeof GamesRouteRouteWithChildren
   '/tv-shows': typeof TvShowsRouteRouteWithChildren
+  '/login': typeof LoginRoute
   '/services': typeof ServicesRoute
   '/games/library': typeof GamesLibraryRoute
   '/movies/$movieId': typeof MoviesMovieIdRoute
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
     | '/'
     | '/games'
     | '/tv-shows'
+    | '/login'
     | '/services'
     | '/games/library'
     | '/movies/$movieId'
@@ -142,6 +152,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/login'
     | '/services'
     | '/games/library'
     | '/movies/$movieId'
@@ -156,6 +167,7 @@ export interface FileRouteTypes {
     | '/'
     | '/games'
     | '/tv-shows'
+    | '/login'
     | '/services'
     | '/games/library'
     | '/movies/$movieId'
@@ -171,6 +183,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   GamesRouteRoute: typeof GamesRouteRouteWithChildren
   TvShowsRouteRoute: typeof TvShowsRouteRouteWithChildren
+  LoginRoute: typeof LoginRoute
   ServicesRoute: typeof ServicesRoute
   MoviesMovieIdRoute: typeof MoviesMovieIdRoute
   MoviesIndexRoute: typeof MoviesIndexRoute
@@ -190,6 +203,13 @@ declare module '@tanstack/react-router' {
       path: '/games'
       fullPath: '/games'
       preLoaderRoute: typeof GamesRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/services': {
@@ -301,6 +321,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   GamesRouteRoute: GamesRouteRouteWithChildren,
   TvShowsRouteRoute: TvShowsRouteRouteWithChildren,
+  LoginRoute: LoginRoute,
   ServicesRoute: ServicesRoute,
   MoviesMovieIdRoute: MoviesMovieIdRoute,
   MoviesIndexRoute: MoviesIndexRoute,

@@ -3,6 +3,7 @@ import { Film, Gamepad2, type LucideIcon, MonitorPlay, Search, Tv } from "lucide
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { AddProvider, useOpenAdd } from "@/features/add/add-dialog";
+import { HeaderLogout, SidebarUser } from "@/features/auth/user-menu";
 import { Brand } from "./brand";
 import { LanguageToggle } from "./language-toggle";
 import { Kbd, modKey, SidebarFooter } from "./sidebar-footer";
@@ -60,30 +61,33 @@ function Shell() {
             <Kbd>K</Kbd>
           </span>
         </button>
-        <nav aria-label="Main" className="flex flex-col gap-0.5">
-          {sections.map(({ to, label, icon: Icon, pages }) => (
-            <div key={label} className="flex flex-col gap-0.5">
-              <Link
-                to={to}
-                className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[status=active]:text-foreground"
-              >
-                <Icon className="size-[18px]" aria-hidden />
-                {label}
-              </Link>
-              {pages.map((page) => (
+        <div className="-mx-3.5 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3.5 [scrollbar-width:thin]">
+          <nav aria-label="Main" className="flex flex-col gap-0.5">
+            {sections.map(({ to, label, icon: Icon, pages }) => (
+              <div key={label} className="flex flex-col gap-0.5">
                 <Link
-                  key={page.label}
-                  to={page.to}
-                  activeOptions={{ exact: page.exact }}
-                  className="flex min-h-9 items-center rounded-lg pl-[42px] text-[13.5px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[status=active]:bg-accent data-[status=active]:text-foreground"
+                  to={to}
+                  className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[status=active]:text-foreground"
                 >
-                  {page.label}
+                  <Icon className="size-[18px]" aria-hidden />
+                  {label}
                 </Link>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <SidebarFooter />
+                {pages.map((page) => (
+                  <Link
+                    key={page.label}
+                    to={page.to}
+                    activeOptions={{ exact: page.exact }}
+                    className="flex min-h-9 items-center rounded-lg pl-[42px] text-[13.5px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[status=active]:bg-accent data-[status=active]:text-foreground"
+                  >
+                    {page.label}
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </nav>
+          <SidebarFooter />
+        </div>
+        <SidebarUser />
       </aside>
 
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-sidebar-border bg-background/90 px-3 backdrop-blur md:hidden">
@@ -98,6 +102,7 @@ function Shell() {
           >
             <Search aria-hidden />
           </Button>
+          <HeaderLogout />
         </div>
       </header>
 

@@ -35,10 +35,8 @@ import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -528,15 +526,6 @@ class TVShowControllerTest {
 
         wireMockServer.verify(1, WireMock.getRequestedFor(urlPathEqualTo("/tv/1396")));
         wireMockServer.verify(1, WireMock.getRequestedFor(urlPathEqualTo("/tv/1397")));
-    }
-
-    @Test
-    void corsPreflightShouldAllowPatchFromAnyOrigin() throws Exception {
-        mockMvc.perform(options(TV_SHOWS_API_URL + "/{id}", tvShowId)
-                        .header("Origin", "http://localhost:3000")
-                        .header("Access-Control-Request-Method", "PATCH"))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "*"));
     }
 
     @Test

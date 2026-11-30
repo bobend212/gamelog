@@ -26,6 +26,12 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["src/**/*.test.tsx"],
+      "linter": { "rules": { "suspicious": { "noDocumentCookie": "off" } } }
+    }
+  ],
   "javascript": {
     "formatter": {
       "quoteStyle": "double"

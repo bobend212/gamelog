@@ -1,4 +1,5 @@
 import type { components } from "@/api/schema";
+import type { CurrentUser } from "@/features/auth/queries";
 import type { Game, GamePage } from "@/features/games/types";
 import type { Movie, MovieListItem, MoviePage } from "@/features/movies/types";
 import type {
@@ -9,6 +10,8 @@ import type {
   TVShowPage,
   TVShowStats,
 } from "@/features/tv-shows/types";
+
+export const currentUser: CurrentUser = { id: 1, username: "owner", role: "ADMIN" };
 
 export const netflix = { id: 8, name: "Netflix", logoPath: "/netflix.png" };
 export const hboMax = { id: 1899, name: "HBO Max", logoPath: "/max.png" };
