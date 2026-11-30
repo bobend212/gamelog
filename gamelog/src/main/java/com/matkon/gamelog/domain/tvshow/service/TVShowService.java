@@ -6,6 +6,7 @@ import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.common.model.PageResult;
 import com.matkon.gamelog.domain.common.model.SortDirection;
 import com.matkon.gamelog.domain.common.model.VodProviderCount;
+import com.matkon.gamelog.domain.common.ports.out.UserScopePort;
 import com.matkon.gamelog.domain.common.sync.FieldDifference;
 import com.matkon.gamelog.domain.common.sync.FieldSync;
 import com.matkon.gamelog.domain.common.sync.SyncResult;
@@ -81,6 +82,7 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
 
     private final TVShowPersistencePort tvShowPersistencePort;
     private final TVShowInfoPort tvShowInfoPort;
+    private final UserScopePort userScopePort;
 
     @Override
     public PageResult<TVShow> getAllTVShows(int page, int size, String search, Long provider, boolean subscribed,
@@ -110,14 +112,14 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     }
 
     @Override
-    @Cacheable(value = "single_tvShow", key = "#tvShowId")
+    @Cacheable(value = "single_tvShow")
     public TVShow getSingleTVShow(Long tvShowId) {
         return tvShowPersistencePort.findById(tvShowId)
                 .orElseThrow(() -> tvShowNotFound(tvShowId));
     }
 
     @Override
-    @Cacheable(value = "tv_season_episodes", key = "#tvShowId + '-' + #seasonNumber + '-' + #language")
+    @Cacheable(value = "tv_season_episodes")
     public List<Episode> getSeasonEpisodes(Long tvShowId, int seasonNumber, ContentLanguage language) {
         TVShow tvShow = tvShowPersistencePort.findById(tvShowId)
                 .orElseThrow(() -> tvShowNotFound(tvShowId));
@@ -125,7 +127,7 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     }
 
     @Override
-    @Cacheable(value = "tv_show_details", key = "#tvShowId + '-' + #language")
+    @Cacheable(value = "tv_show_details")
     public TVShowDetails getDetails(Long tvShowId, ContentLanguage language) {
         TVShow tvShow = tvShowPersistencePort.findById(tvShowId)
                 .orElseThrow(() -> tvShowNotFound(tvShowId));
@@ -133,7 +135,7 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     }
 
     @Override
-    @Cacheable(value = "tv_shows_search_results", key = "#query")
+    @Cacheable(value = "tv_shows_search_results")
     public List<TVShow> searchTVShows(String query) {
         List<TVShow> results = tvShowInfoPort.searchTVShows(query);
         Map<Long, TVShow> owned = tvShowPersistencePort.findByTmdbIds(results.stream().map(TVShow::getTmdbId).toList()).stream()
@@ -224,13 +226,13 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     @Override
     @CacheEvict(value = "single_tvShow", allEntries = true)
     public SyncResult syncTVShowsByTrackingType(TrackingType trackingType) {
-        return syncTVShows(tvShowPersistencePort.findByTrackingType(trackingType));
+        return userScopePort.acrossAllUsers(() -> syncTVShows(tvShowPersistencePort.findByTrackingType(trackingType)));
     }
 
     @Override
     @CacheEvict(value = "single_tvShow", allEntries = true)
     public SyncResult syncAllTVShows() {
-        return syncTVShows(tvShowPersistencePort.findAll());
+        return userScopePort.acrossAllUsers(() -> syncTVShows(tvShowPersistencePort.findAll()));
     }
 
     private SyncResult syncTVShows(List<TVShow> tvShows) {

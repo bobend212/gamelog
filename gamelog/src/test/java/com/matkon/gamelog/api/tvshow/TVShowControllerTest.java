@@ -4,6 +4,7 @@ import com.github.tomakehurst.wiremock.client.WireMock;
 import com.matkon.gamelog.IntegrationTest;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.infrastructure.common.database.VodProviderJpaRepository;
+import com.matkon.gamelog.infrastructure.common.database.VodProviderSubscriptionJpaRepository;
 import com.matkon.gamelog.infrastructure.tvshow.database.ScheduledEpisodeEmbeddable;
 import com.matkon.gamelog.infrastructure.tvshow.database.SeasonEntity;
 import com.matkon.gamelog.infrastructure.tvshow.database.TVShowEntity;
@@ -55,6 +56,9 @@ class TVShowControllerTest {
     @Autowired
     VodProviderJpaRepository vodProviderJpaRepository;
 
+    @Autowired
+    VodProviderSubscriptionJpaRepository vodProviderSubscriptionJpaRepository;
+
     private Long tvShowId;
 
     @DynamicPropertySource
@@ -76,7 +80,7 @@ class TVShowControllerTest {
     void setUp() {
         wireMockServer.resetAll();
         tvShowJpaRepository.deleteAll();
-        subscribeOnly(vodProviderJpaRepository);
+        subscribeOnly(vodProviderSubscriptionJpaRepository);
 
         TVShowEntity tvShow = new TVShowEntity();
         tvShow.setTmdbId(1396L);
@@ -217,7 +221,7 @@ class TVShowControllerTest {
         saveShow(1399L, "Game of Thrones", TrackingType.WATCHING, 1899L);
         saveShow(66732L, "Stranger Things", TrackingType.COMPLETED, 337L);
         saveShow(1500L, "Severance", TrackingType.WISHLIST, 350L);
-        subscribeOnly(vodProviderJpaRepository, 1899L, 337L);
+        subscribeOnly(vodProviderSubscriptionJpaRepository, 1899L, 337L);
 
         mockMvc.perform(get(TV_SHOWS_API_URL).param("subscribed", "true"))
                 .andExpect(status().isOk())
@@ -298,7 +302,7 @@ class TVShowControllerTest {
     void getStatsTest_shouldCountOnlyShowsOnTheSubscribedServices() throws Exception {
         saveShow(1399L, "Game of Thrones", TrackingType.WATCHING, 1899L);
         saveShow(66732L, "Stranger Things", TrackingType.COMPLETED, 337L);
-        subscribeOnly(vodProviderJpaRepository, 1899L);
+        subscribeOnly(vodProviderSubscriptionJpaRepository, 1899L);
 
         mockMvc.perform(get(TV_SHOWS_API_URL + "/stats").param("subscribed", "true"))
                 .andExpect(status().isOk())
@@ -309,7 +313,7 @@ class TVShowControllerTest {
 
     @Test
     void saveTVShowTest_shouldKeepTheSubscriptionOfAKnownService() throws Exception {
-        subscribeOnly(vodProviderJpaRepository, 1899L);
+        subscribeOnly(vodProviderSubscriptionJpaRepository, 1899L);
         wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1399"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
@@ -318,7 +322,7 @@ class TVShowControllerTest {
         mockMvc.perform(post(TV_SHOWS_API_URL + "/{tmdbId}", 1399L))
                 .andExpect(status().isCreated());
 
-        assertTrue(vodProviderJpaRepository.findById(1899L).orElseThrow().isSubscribed());
+        assertTrue(vodProviderSubscriptionJpaRepository.existsByProviderId(1899L));
     }
 
     @Test

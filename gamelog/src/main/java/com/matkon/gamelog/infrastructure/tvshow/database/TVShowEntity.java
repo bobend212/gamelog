@@ -24,6 +24,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.TenantId;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -42,6 +43,9 @@ public class TVShowEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @TenantId
+    private Long userId;
 
     private Long tmdbId;
     private String name;
@@ -84,5 +88,6 @@ public class TVShowEntity {
     public void addSeason(SeasonEntity seasonEntity) {
         seasons.add(seasonEntity);
         seasonEntity.setTvShow(this);
+        seasonEntity.setUserId(userId);
     }
 }

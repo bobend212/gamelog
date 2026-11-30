@@ -8,6 +8,7 @@ import com.matkon.gamelog.domain.game.ports.out.GamePersistencePort;
 import com.matkon.gamelog.infrastructure.game.database.GameEntity;
 import com.matkon.gamelog.infrastructure.game.database.GameJpaRepository;
 import com.matkon.gamelog.infrastructure.integration.igdb.IgdbTokenService;
+import com.matkon.gamelog.infrastructure.user.database.UserJpaRepository;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +18,8 @@ import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,6 +40,7 @@ import static com.matkon.gamelog.IntegrationTestHelper.GAMES_API_URL;
 import static com.matkon.gamelog.IntegrationTestHelper.IGDB_API_PATH;
 import static com.matkon.gamelog.IntegrationTestHelper.IGDB_TOKEN_PATH;
 import static com.matkon.gamelog.IntegrationTestHelper.RESPONSE_FILES_PATH;
+import static com.matkon.gamelog.IntegrationTestHelper.familyUser;
 import static com.matkon.gamelog.IntegrationTestHelper.readJsonFile;
 import static com.matkon.gamelog.IntegrationTestHelper.startWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.stopWireMock;
@@ -48,6 +52,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -70,6 +75,12 @@ class GameControllerTest {
 
     @Autowired
     IgdbTokenService igdbTokenService;
+
+    @Autowired
+    UserJpaRepository userJpaRepository;
+
+    @Autowired
+    UserDetailsService userDetailsService;
 
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
@@ -334,6 +345,22 @@ class GameControllerTest {
         mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "added later"))
                 .andExpect(jsonPath("$[0].libraryId").value(savedId))
                 .andExpect(jsonPath("$[0].libraryStatus").value("WISHLIST"));
+    }
+
+    @Test
+    void searchGamesTest_shouldMarkOnlyGamesOfTheSearchingUser() throws Exception {
+        UserDetails family = familyUser(userJpaRepository, userDetailsService);
+        Long witcherId = findByTitle("The Witcher 3").orElseThrow().getId();
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
+                .withRequestBody(containing("search \"witcher per user\";"))
+                .willReturn(okJson("""
+                        [{"id": 1001, "name": "The Witcher 3"}]
+                        """)));
+
+        mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "witcher per user"))
+                .andExpect(jsonPath("$[0].libraryId").value(witcherId));
+        mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "witcher per user").with(user(family)))
+                .andExpect(jsonPath("$[0].libraryId").isEmpty());
     }
 
     @Test

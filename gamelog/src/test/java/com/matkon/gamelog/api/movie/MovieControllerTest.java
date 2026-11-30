@@ -3,6 +3,7 @@ package com.matkon.gamelog.api.movie;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.matkon.gamelog.IntegrationTest;
 import com.matkon.gamelog.infrastructure.common.database.VodProviderJpaRepository;
+import com.matkon.gamelog.infrastructure.common.database.VodProviderSubscriptionJpaRepository;
 import com.matkon.gamelog.infrastructure.movie.database.GenreJpaRepository;
 import com.matkon.gamelog.infrastructure.movie.database.MovieEntity;
 import com.matkon.gamelog.infrastructure.movie.database.MovieJpaRepository;
@@ -71,6 +72,9 @@ class MovieControllerTest {
     @Autowired
     VodProviderJpaRepository vodProviderJpaRepository;
 
+    @Autowired
+    VodProviderSubscriptionJpaRepository vodProviderSubscriptionJpaRepository;
+
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
         wiremockProperties(registry);
@@ -90,7 +94,7 @@ class MovieControllerTest {
     void setUp() {
         wireMockServer.resetAll();
         movieJpaRepository.deleteAll();
-        subscribeOnly(vodProviderJpaRepository);
+        subscribeOnly(vodProviderSubscriptionJpaRepository);
 
         MovieEntity me1 = createMovie(1L, "Wiedźmin", "The Wither", LocalDate.of(2015, 5, 19),
                 "Released", "/1s4OrFrEOpP3Pb89ETNxSDQyvQX.jpg", Set.of("Horror", "Fantasy"), Set.of(8L, 1899L));
@@ -567,7 +571,7 @@ class MovieControllerTest {
 
     @Test
     void getMoviesTest_shouldFilterByAnyOfTheSubscribedServices() throws Exception {
-        subscribeOnly(vodProviderJpaRepository, 119L, 337L);
+        subscribeOnly(vodProviderSubscriptionJpaRepository, 119L, 337L);
 
         mockMvc.perform(get(MOVIES_API_URL).param("subscribed", "true"))
                 .andExpect(status().isOk())
@@ -582,7 +586,7 @@ class MovieControllerTest {
 
     @Test
     void getMovieGenresTest_shouldCountOnlyMoviesOnTheSubscribedServices() throws Exception {
-        subscribeOnly(vodProviderJpaRepository, 119L);
+        subscribeOnly(vodProviderSubscriptionJpaRepository, 119L);
 
         mockMvc.perform(get(MOVIES_API_URL + "/genres").param("subscribed", "true"))
                 .andExpect(status().isOk())

@@ -60,7 +60,7 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
                       AND (:provider IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mp JOIN mp.vodProviders p
                                   WHERE mp.id = m.id AND p.id = :provider))
                       AND (:subscribed = false OR EXISTS (SELECT 1 FROM MovieEntity ms JOIN ms.vodProviders ps
-                                  WHERE ms.id = m.id AND ps.subscribed = true))
+                                  WHERE ms.id = m.id AND ps.id IN (SELECT s.providerId FROM VodProviderSubscriptionEntity s)))
                       AND (:genre IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mf JOIN mf.genres gf
                                   WHERE mf.id = m.id AND gf.id = :genre))
                     """ + AVAILABILITY_FILTER + MOVIES_ORDER,
@@ -78,7 +78,7 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
                       AND (:provider IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mp JOIN mp.vodProviders p
                                   WHERE mp.id = m.id AND p.id = :provider))
                       AND (:subscribed = false OR EXISTS (SELECT 1 FROM MovieEntity ms JOIN ms.vodProviders ps
-                                  WHERE ms.id = m.id AND ps.subscribed = true))
+                                  WHERE ms.id = m.id AND ps.id IN (SELECT s.providerId FROM VodProviderSubscriptionEntity s)))
                       AND (:genre IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mf JOIN mf.genres gf
                                   WHERE mf.id = m.id AND gf.id = :genre))
                     """ + AVAILABILITY_FILTER
@@ -112,7 +112,7 @@ public interface MovieJpaRepository extends JpaRepository<MovieEntity, Long> {
             WHERE (:provider IS NULL OR EXISTS (SELECT 1 FROM MovieEntity mp JOIN mp.vodProviders p
                                                 WHERE mp.id = m.id AND p.id = :provider))
               AND (:subscribed = false OR EXISTS (SELECT 1 FROM MovieEntity ms JOIN ms.vodProviders ps
-                                                  WHERE ms.id = m.id AND ps.subscribed = true))
+                                                  WHERE ms.id = m.id AND ps.id IN (SELECT s.providerId FROM VodProviderSubscriptionEntity s)))
             GROUP BY g.id, g.name, g.nameEn
             ORDER BY COUNT(m) DESC, g.name
             """)

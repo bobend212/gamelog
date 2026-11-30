@@ -20,5 +20,4 @@ public class VodProviderEntity {
     private Long id;
     private String name;
     private String logoPath;
-    private boolean subscribed;
 }

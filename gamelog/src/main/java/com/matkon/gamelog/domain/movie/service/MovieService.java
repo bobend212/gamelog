@@ -6,6 +6,7 @@ import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.common.model.PageResult;
 import com.matkon.gamelog.domain.common.model.SortDirection;
 import com.matkon.gamelog.domain.common.model.VodProviderCount;
+import com.matkon.gamelog.domain.common.ports.out.UserScopePort;
 import com.matkon.gamelog.domain.common.sync.FieldDifference;
 import com.matkon.gamelog.domain.common.sync.FieldSync;
 import com.matkon.gamelog.domain.common.sync.SyncResult;
@@ -65,6 +66,7 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
 
     private final MoviePersistencePort moviePersistencePort;
     private final MovieInfoPort movieInfoPort;
+    private final UserScopePort userScopePort;
 
     @Override
     public PageResult<Movie> getMovies(int page, int size, String search, Long provider, boolean subscribed, Long genre,
@@ -85,14 +87,14 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     }
 
     @Override
-    @Cacheable(value = "single_movie", key = "#id + '-' + #language")
+    @Cacheable(value = "single_movie")
     public Movie getSingleMovie(Long id, ContentLanguage language) {
         Movie movie = findExistingMovie(id);
         return movieInfoPort.getSingleMovieDetails(movie, language);
     }
 
     @Override
-    @Cacheable(value = "movies_search_results", key = "#query")
+    @Cacheable(value = "movies_search_results")
     public List<Movie> searchMovies(String query) {
         List<Movie> results = movieInfoPort.searchMovies(query);
         Map<Long, Long> ownedIds = moviePersistencePort.findByTmdbIds(results.stream().map(Movie::getTmdbId).toList()).stream()
@@ -144,6 +146,10 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     @Override
     @CacheEvict(value = "single_movie", allEntries = true)
     public SyncResult syncAllMovies() {
+        return userScopePort.acrossAllUsers(this::syncMovies);
+    }
+
+    private SyncResult syncMovies() {
         List<Movie> movies = moviePersistencePort.findAll();
         Map<Long, Movie> latestByTmdbId = movieInfoPort.getMoviesDetails(movies.stream().map(Movie::getTmdbId).toList());
 

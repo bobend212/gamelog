@@ -3,6 +3,7 @@ package com.matkon.gamelog.domain.game.service;
 import com.matkon.gamelog.common.exception.ItemAlreadyExistsException;
 import com.matkon.gamelog.common.exception.ItemNotFoundException;
 import com.matkon.gamelog.domain.common.model.PageResult;
+import com.matkon.gamelog.domain.common.ports.out.UserScopePort;
 import com.matkon.gamelog.domain.common.sync.FieldDifference;
 import com.matkon.gamelog.domain.common.sync.FieldSync;
 import com.matkon.gamelog.domain.common.sync.SyncResult;
@@ -57,9 +58,10 @@ public class GameService implements SearchGamesUseCase, GetGamesUseCase, SaveGam
 
     private final GamePersistencePort gamePersistencePort;
     private final GameInfoPort gameInfoPort;
+    private final UserScopePort userScopePort;
 
     @Override
-    @Cacheable(value = "games_search_results", key = "#query")
+    @Cacheable(value = "games_search_results")
     public List<Game> searchGames(String query) {
         List<Game> results = gameInfoPort.searchGames(query);
         Map<Long, Game> owned = gamePersistencePort.findByIgdbIds(results.stream().map(Game::getIgdbId).toList()).stream()
@@ -117,13 +119,13 @@ public class GameService implements SearchGamesUseCase, GetGamesUseCase, SaveGam
     @Override
     public SyncResult syncGamesByStatus(Collection<GameStatus> statuses) {
         log.info("Syncing games with statuses: {}", statuses);
-        return syncGames(gamePersistencePort.findByStatusIn(statuses));
+        return userScopePort.acrossAllUsers(() -> syncGames(gamePersistencePort.findByStatusIn(statuses)));
     }
 
     @Override
     public SyncResult syncAllGames() {
         log.info("Syncing all games");
-        return syncGames(gamePersistencePort.findAll());
+        return userScopePort.acrossAllUsers(() -> syncGames(gamePersistencePort.findAll()));
     }
 
     private SyncResult syncGames(List<Game> localGames) {

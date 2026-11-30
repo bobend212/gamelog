@@ -12,6 +12,7 @@ public interface MovieMapper {
 
     Movie mapMovieEntityToMovie(MovieEntity movieEntity);
 
+    @Mapping(target = "userId", ignore = true)
     @Mapping(target = "genres", ignore = true)
     @Mapping(target = "vodProviders", ignore = true)
     MovieEntity mapMovieToMovieEntity(Movie movie);
