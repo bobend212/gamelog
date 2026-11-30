@@ -68,6 +68,19 @@ export function tvShowQuery(id: number) {
   });
 }
 
+export function tvShowOverviewQuery(id: number, language: ContentLanguage) {
+  return queryOptions({
+    queryKey: ["tv-overview", id, language],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/tv-shows/{tvShowId}/overview", {
+          params: { path: { tvShowId: id }, query: { language } },
+        }),
+      ),
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
 export function seasonEpisodesQuery(
   showId: number,
   seasonNumber: number,

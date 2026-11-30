@@ -685,6 +685,66 @@ class TVShowControllerTest {
     }
 
     @Test
+    void getTVShowOverviewTest_shouldReturnPolishOverviewWithEnglishFallbackAndCacheIt() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1396"))
+                .withQueryParam("append_to_response", WireMock.equalTo("translations"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id": 1396, "name": "Breaking Bad", "overview": "A chemistry teacher.",
+                                 "translations": {"translations": [
+                                   {"iso_639_1": "pl", "iso_3166_1": "PL", "data": {"overview": "Nauczyciel chemii."}},
+                                   {"iso_639_1": "en", "iso_3166_1": "US", "data": {"overview": "A chemistry teacher."}}]}}
+                                """)));
+        Long untranslatedId = saveShow(1399L, "Game of Thrones", TrackingType.WATCHING, 1899L);
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1399"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id": 1399, "name": "Game of Thrones",
+                                 "translations": {"translations": [
+                                   {"iso_639_1": "pl", "iso_3166_1": "PL", "data": {"overview": ""}},
+                                   {"iso_639_1": "en", "iso_3166_1": "US", "data": {"overview": "Seven kingdoms."}}]}}
+                                """)));
+
+        for (int call = 0; call < 2; call++) {
+            mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/overview", tvShowId))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.overview").value("Nauczyciel chemii."));
+        }
+        wireMockServer.verify(1, WireMock.getRequestedFor(urlPathEqualTo("/tv/1396")));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/overview", tvShowId).param("language", "ORIGINAL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.overview").value("A chemistry teacher."));
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/overview", untranslatedId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.overview").value("Seven kingdoms."));
+    }
+
+    @Test
+    void getTVShowOverviewTest_shouldReturnNullWhenTmdbHasNoOverview() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1396"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id": 1396, "name": "Breaking Bad", "translations": {"translations": []}}
+                                """)));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/overview", tvShowId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.overview").isEmpty());
+    }
+
+    @Test
+    void getTVShowOverviewTest_shouldReturnNotFoundForUnknownTVShow() throws Exception {
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/overview", Long.MAX_VALUE))
+                .andExpect(status().isNotFound());
+
+        wireMockServer.verify(0, WireMock.getRequestedFor(urlPathMatching("/tv/.*")));
+    }
+
+    @Test
     void getSeasonEpisodesTest_shouldReturnNotFoundForUnknownTVShow() throws Exception {
         mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/seasons/{seasonNumber}/episodes", Long.MAX_VALUE, 1))
                 .andExpect(status().isNotFound());
@@ -701,14 +761,14 @@ class TVShowControllerTest {
                 .andExpect(status().isNotFound());
     }
 
-    private void saveShow(Long tmdbId, String name, TrackingType trackingType, Long providerId) {
+    private Long saveShow(Long tmdbId, String name, TrackingType trackingType, Long providerId) {
         TVShowEntity tvShow = new TVShowEntity();
         tvShow.setTmdbId(tmdbId);
         tvShow.setName(name);
         tvShow.setTrackingType(trackingType);
         tvShow.setUpdatedAt(UPDATED_AT);
         tvShow.getVodProviders().add(vodProviderJpaRepository.findById(providerId).orElseThrow());
-        tvShowJpaRepository.save(tvShow);
+        return tvShowJpaRepository.save(tvShow).getId();
     }
 
     private void saveSortableShow(Long tmdbId, String name, String originalName, LocalDate firstAirDate,

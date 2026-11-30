@@ -85,6 +85,7 @@ function mockTVShows(
   shows: TVShowFixture[],
   subscribed: number[] = [],
   episodes: Record<string, Episode[]> = {},
+  overviews: Record<string, string> = {},
 ) {
   let current = shows.map((show) => ({ ...show }));
   const listRequests: URLSearchParams[] = [];
@@ -144,6 +145,12 @@ function mockTVShows(
         episodeLanguages.push(new URL(request.url).searchParams.get("language"));
         return HttpResponse.json(episodes[`${params.id}-${params.season}`] ?? []);
       },
+    ),
+    http.get<{ id: string }>("*/api/tv-shows/:id/overview", ({ params, request }) =>
+      HttpResponse.json({
+        overview:
+          overviews[`${params.id}-${new URL(request.url).searchParams.get("language")}`] ?? null,
+      }),
     ),
     http.get<{ id: string }>("*/api/tv-shows/:id", ({ params }) =>
       HttpResponse.json(current.find((s) => s.id === Number(params.id))),
@@ -438,6 +445,28 @@ describe("TV show page", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Król Tulsy")).toBeInTheDocument();
     await waitFor(() => expect(api.episodeLanguages).toEqual(["PL", "ORIGINAL"]));
+  });
+
+  it("shows the overview in the chosen language", async () => {
+    mockTVShows(
+      [tulsaKing],
+      [],
+      {},
+      {
+        "1870-PL": "Mafioso z Nowego Jorku trafia do Tulsy.",
+        "1870-ORIGINAL": "A New York mafia capo is sent to Tulsa.",
+      },
+    );
+    renderApp("/tv-shows/library/1870");
+
+    expect(await screen.findByText("Mafioso z Nowego Jorku trafia do Tulsy.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Overview", level: 2 })).toBeInTheDocument();
+    await userEvent.click(
+      within(screen.getByRole("complementary")).getByRole("button", { name: "Original" }),
+    );
+
+    expect(await screen.findByText("A New York mafia capo is sent to Tulsa.")).toBeInTheDocument();
+    expect(screen.queryByText("Mafioso z Nowego Jorku trafia do Tulsy.")).not.toBeInTheDocument();
   });
 
   it("marks every episode watched when the status changes to Completed", async () => {

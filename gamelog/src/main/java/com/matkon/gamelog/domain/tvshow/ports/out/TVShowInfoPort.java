@@ -17,4 +17,6 @@ public interface TVShowInfoPort {
     Map<Long, TVShow> getTVShowsDetails(Collection<Long> tmdbIds);
 
     List<Episode> getSeasonEpisodes(Long tmdbId, int seasonNumber, ContentLanguage language);
+
+    String getTVShowOverview(Long tmdbId, ContentLanguage language);
 }

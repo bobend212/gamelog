@@ -59,7 +59,9 @@ class OpenApiContractTest {
                         "overview", "airDate", "runtime", "stillPath", "voteAverage", "episodeType")))
                 .andExpect(jsonPath(SCHEMAS + "EpisodeResponse.properties.name.nullable").doesNotExist())
                 .andExpect(jsonPath(SCHEMAS + "EpisodeResponse.properties.airDate.nullable").value(true))
-                .andExpect(jsonPath(SCHEMAS + "EpisodeResponse.properties.stillPath.nullable").value(true));
+                .andExpect(jsonPath(SCHEMAS + "EpisodeResponse.properties.stillPath.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "TVShowOverviewResponse.required", containsInAnyOrder("overview")))
+                .andExpect(jsonPath(SCHEMAS + "TVShowOverviewResponse.properties.overview.nullable").value(true));
     }
 
     @Test

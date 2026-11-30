@@ -20,6 +20,7 @@ import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.in.DeleteTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSeasonEpisodesUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSingleTVShowUseCase;
+import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowOverviewUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowProvidersUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowsUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.RateSeasonTVShowUseCase;
@@ -53,7 +54,7 @@ import java.util.stream.Collectors;
 public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
         SearchTVShowsUseCase, SaveTVShowUseCase, DeleteTVShowUseCase, UpdateTrackingTypeTVShowUseCase,
         RateSeasonTVShowUseCase, SetWatchCountTVShowUseCase, SyncTVShowsUseCase, GetTVShowStatsUseCase,
-        GetTVShowProvidersUseCase, GetSeasonEpisodesUseCase {
+        GetTVShowProvidersUseCase, GetSeasonEpisodesUseCase, GetTVShowOverviewUseCase {
 
     private static final List<FieldSync<TVShow, ?>> SYNCED_FIELDS = List.of(
             new FieldSync<TVShow, String>("Name", TVShow::getName, TVShow::setName, Function.identity()),
@@ -120,6 +121,14 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
         TVShow tvShow = tvShowPersistencePort.findById(tvShowId)
                 .orElseThrow(() -> tvShowNotFound(tvShowId));
         return tvShowInfoPort.getSeasonEpisodes(tvShow.getTmdbId(), seasonNumber, language);
+    }
+
+    @Override
+    @Cacheable(value = "tv_show_overview", key = "#tvShowId + '-' + #language")
+    public String getOverview(Long tvShowId, ContentLanguage language) {
+        TVShow tvShow = tvShowPersistencePort.findById(tvShowId)
+                .orElseThrow(() -> tvShowNotFound(tvShowId));
+        return tvShowInfoPort.getTVShowOverview(tvShow.getTmdbId(), language);
     }
 
     @Override

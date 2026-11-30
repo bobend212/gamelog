@@ -247,6 +247,27 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
     }
 
     @Override
+    public String getTVShowOverview(Long tmdbId, ContentLanguage language) {
+        TmdbTVShowSaveDto response = restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/tv/" + tmdbId)
+                        .queryParam(APPEND_TO_RESPONSE, TRANSLATIONS)
+                        .build())
+                .retrieve()
+                .body(TmdbTVShowSaveDto.class);
+
+        if (response == null) {
+            throw new ItemNotFoundException(
+                    "TV Show with following ID '%s' does not exist in the API".formatted(tmdbId));
+        }
+
+        String englishOverview = translated(response.getTranslations(), LANGUAGE_EN, "overview");
+        return language == ContentLanguage.PL
+                ? firstNonNull(translated(response.getTranslations(), LANGUAGE_PL, "overview"), englishOverview)
+                : englishOverview;
+    }
+
+    @Override
     public List<Episode> getSeasonEpisodes(Long tmdbId, int seasonNumber, ContentLanguage language) {
         List<Episode> englishEpisodes = fetchSeasonEpisodes(tmdbId, seasonNumber, LANGUAGE_EN);
         if (language == ContentLanguage.ORIGINAL) {

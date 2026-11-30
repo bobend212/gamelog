@@ -14,7 +14,7 @@ import { formatDate } from "@/lib/format";
 import { tmdbImage } from "@/lib/tmdb";
 import { EpisodeList } from "./episode-list";
 import { useRemoveTVShow, useShowEditor } from "./mutations";
-import { seasonEpisodesQuery, tvShowQuery } from "./queries";
+import { seasonEpisodesQuery, tvShowOverviewQuery, tvShowQuery } from "./queries";
 import { trackingMeta, trackingTypes } from "./tracking";
 import { TrackingBadge, TVPoster } from "./tv-poster";
 import type { Season, TVShow } from "./types";
@@ -73,10 +73,12 @@ function ShowContent({ show }: { show: TVShow }) {
   const removeShow = useRemoveTVShow();
   const navigate = useNavigate();
   const statusId = useId();
+  const overviewId = useId();
   const seasons = [...show.seasons].sort((a, b) => a.seasonNumber - b.seasonNumber);
   const summary = summarize(seasons);
   const language = useContentLanguage();
   const { title, subtitle } = localizedTitle(show.name, show.originalName, language);
+  const { data: overview } = useQuery(tvShowOverviewQuery(show.id, language));
   const { data: nextSeasonEpisodes } = useQuery({
     ...seasonEpisodesQuery(show.id, summary.nextSeason ?? 0, language),
     enabled: summary.nextSeason != null,
@@ -163,6 +165,17 @@ function ShowContent({ show }: { show: TVShow }) {
           )}
         </div>
       </header>
+
+      {overview?.overview && (
+        <section aria-labelledby={overviewId} className="flex flex-col gap-3">
+          <h2 id={overviewId} className="text-xl font-semibold tracking-tight">
+            Overview
+          </h2>
+          <p className="max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
+            {overview.overview}
+          </p>
+        </section>
+      )}
 
       <section aria-labelledby={statusId} className="flex flex-col gap-3">
         <h2 id={statusId} className="text-xl font-semibold tracking-tight">
