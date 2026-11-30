@@ -47,6 +47,8 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
 
 ## Rules
 
+- Sidebar (owner decision 2026-12-01): kept compact, no shortcuts list and no descriptions. Bottom of the sidebar: one Language row (label and the compact PL / Orig switch), then a single small footnote with the IGDB and TMDB credits (keep the TMDB notice "This app uses the TMDB API but is not endorsed or certified by TMDB", the TMDB API terms require it), then the user row. The Cmd+K hint stays on the search button.
+
 - UI text in English. Game rating is 0-5 in 0.5 steps; TV season rating is 0-10, shown as 5 stars where each half star is one point (`RatingInput` with `labelFor`).
 - Game statuses: Wishlist, Playing, Completed, Online, Dropped. Backlog was removed on purpose (V5 migration); new games default to Wishlist, and the mockup's "Add to backlog" action becomes "Start playing".
 - Follow the approved mockup with the owner's later changes: Geist as the only font, dark theme only (no light theme, no toggle), no status distribution bar, library counts as an even grid (Total plus statuses, one row on desktop, Total full width over a 2x2 grid on phone), and "Now playing" cards replace the Playing count. Use theme tokens (`bg-card`, `text-muted-foreground`, `bg-status-*`), no raw colors in components.
