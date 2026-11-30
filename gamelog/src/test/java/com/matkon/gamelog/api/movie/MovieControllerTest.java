@@ -48,7 +48,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -639,26 +638,6 @@ class MovieControllerTest {
                 .andExpect(jsonPath("$.vodProviders[0].name").value("Nowy VOD"));
 
         assertEquals("/nowy.png", vodProviderJpaRepository.findById(99998L).orElseThrow().getLogoPath());
-    }
-
-    @Test
-    void syncSingleMovieTest_shouldRefreshGenres() throws Exception {
-        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
-                .withQueryParam("append_to_response", equalTo(SAVE_DETAILS))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBodyFile("wiremock/tmdb_get_movie_save_response.json")));
-        Long movieId = findByTitle("Jurassic World: Odrodzenie").orElseThrow().getId();
-
-        mockMvc.perform(patch("/api/sync/movies/{movieId}", movieId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fieldChanges[?(@.fieldName == 'Genres')].oldValue").value("[Akcja]"))
-                .andExpect(jsonPath("$.fieldChanges[?(@.fieldName == 'Genres')].newValue")
-                        .value("[Animacja, Familijny, Fantasy, Komedia, Przygodowy]"));
-
-        mockMvc.perform(get(MOVIES_API_URL).param("genre", "16"))
-                .andExpect(jsonPath("$.totalElements").value(1))
-                .andExpect(jsonPath("$.content[0].id").value(movieId));
     }
 
     @Test

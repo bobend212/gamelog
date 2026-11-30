@@ -16,4 +16,11 @@ class UserSessionsAdapter implements UserSessionsPort {
     public void endSessions(String username) {
         sessionRepository.findByPrincipalName(username).keySet().forEach(sessionRepository::deleteById);
     }
+
+    @Override
+    public void endSessionsExcept(String username, String keepSessionId) {
+        sessionRepository.findByPrincipalName(username).keySet().stream()
+                .filter(sessionId -> !sessionId.equals(keepSessionId))
+                .forEach(sessionRepository::deleteById);
+    }
 }

@@ -5,6 +5,7 @@ import com.matkon.gamelog.common.exception.UserAlreadyExistsException;
 import com.matkon.gamelog.domain.user.model.Role;
 import com.matkon.gamelog.domain.user.model.User;
 import com.matkon.gamelog.domain.user.model.UserSummary;
+import com.matkon.gamelog.domain.user.ports.in.ChangeOwnPasswordUseCase;
 import com.matkon.gamelog.domain.user.ports.in.CreateInitialAdminUseCase;
 import com.matkon.gamelog.domain.user.ports.in.CreateUserUseCase;
 import com.matkon.gamelog.domain.user.ports.in.DeleteUserUseCase;
@@ -27,7 +28,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class UserService implements GetUserUseCase, CreateInitialAdminUseCase, ListUsersUseCase, CreateUserUseCase,
-        UpdateUserAccessUseCase, SetUserPasswordUseCase, DeleteUserUseCase, RecordLoginUseCase {
+        UpdateUserAccessUseCase, SetUserPasswordUseCase, DeleteUserUseCase, RecordLoginUseCase, ChangeOwnPasswordUseCase {
 
     private final UserPersistencePort userPersistencePort;
     private final UserSessionsPort userSessionsPort;
@@ -89,6 +90,16 @@ public class UserService implements GetUserUseCase, CreateInitialAdminUseCase, L
         userSessionsPort.endSessions(user.username());
         userPersistencePort.deleteById(user.id());
         log.info("User '{}' deleted with their library", user.username());
+    }
+
+    @Override
+    public void changeOwnPassword(String username, String currentPassword, String newPassword, String keepSessionId) {
+        User user = getUser(username);
+        if (!passwordEncoder.matches(currentPassword, user.passwordHash())) {
+            throw new IllegalArgumentException("Your current password is wrong.");
+        }
+        userPersistencePort.save(new User(user.id(), user.username(), passwordEncoder.encode(newPassword), user.role(), user.enabled()));
+        userSessionsPort.endSessionsExcept(user.username(), keepSessionId);
     }
 
     @Override

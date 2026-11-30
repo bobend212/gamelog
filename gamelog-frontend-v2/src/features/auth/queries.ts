@@ -5,6 +5,14 @@ import type { components } from "@/api/schema";
 
 export type CurrentUser = components["schemas"]["CurrentUserResponse"];
 export type Credentials = components["schemas"]["LoginRequest"];
+export type PasswordChange = components["schemas"]["ChangePasswordRequest"];
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (passwords: PasswordChange) =>
+      ensureOk(api.PUT("/api/auth/password", { body: passwords })),
+  });
+}
 
 export const currentUserQuery = queryOptions({
   queryKey: ["current-user"],

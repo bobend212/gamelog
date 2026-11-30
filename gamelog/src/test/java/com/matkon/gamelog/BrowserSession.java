@@ -33,6 +33,14 @@ public class BrowserSession {
         return send(jsonPost(path, body).header("X-XSRF-TOKEN", csrfToken()).build());
     }
 
+    public HttpResponse<String> put(String path, String body) {
+        return send(HttpRequest.newBuilder(uri(path))
+                .header("Content-Type", "application/json")
+                .header("X-XSRF-TOKEN", csrfToken())
+                .PUT(HttpRequest.BodyPublishers.ofString(body))
+                .build());
+    }
+
     public HttpResponse<String> postWithoutCsrfToken(String path, String body) {
         return send(jsonPost(path, body).build());
     }

@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change your own password, logs out your other sessions */
+        put: operations["changePassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users/{id}": {
         parameters: {
             query?: never;
@@ -261,23 +278,6 @@ export interface paths {
         head?: never;
         /** [TMDB API] Sync all movies */
         patch: operations["syncMovies"];
-        trace?: never;
-    };
-    "/api/sync/movies/{movieId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** [TMDB API] Sync single movie - by movieId */
-        patch: operations["syncSingleMovie"];
         trace?: never;
     };
     "/api/sync/games": {
@@ -659,6 +659,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ChangePasswordRequest: {
+            currentPassword: string;
+            newPassword: string;
+        };
         UserAccessRequest: {
             /** @enum {string} */
             role: "ADMIN" | "USER";
@@ -1118,6 +1122,35 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request - Your current password is wrong. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     updateAccess: {
         parameters: {
             query?: never;
@@ -1643,28 +1676,6 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successfully retrieved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SyncResponse"];
-                };
-            };
-        };
-    };
-    syncSingleMovie: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                movieId: number;
-            };
             cookie?: never;
         };
         requestBody?: never;

@@ -1,6 +1,7 @@
 import { KeyRound, Trash2, UserPlus } from "lucide-react";
-import { type ComponentProps, type FormEvent, useId, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
+import { fieldLabelClass, TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +13,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -20,12 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { passwordProblem } from "@/lib/password";
 import { type AdminUser, type Role, useCreateUser, useDeleteUser, useSetPassword } from "./queries";
 
-const labelClass = "flex flex-col gap-2 text-[13px] font-semibold text-muted-foreground";
 const USERNAME = /^[A-Za-z0-9._-]{3,50}$/;
-const MIN_PASSWORD = 8;
-const MAX_PASSWORD = 72;
 
 export const roleLabels: Record<Role, string> = { USER: "User", ADMIN: "Admin" };
 
@@ -35,38 +33,6 @@ function plural(count: number, one: string, many: string) {
 
 function libraryCounts(user: AdminUser) {
   return `${plural(user.games, "game", "games")}, ${plural(user.tvShows, "TV show", "TV shows")} and ${plural(user.movies, "movie", "movies")}`;
-}
-
-function passwordProblem(password: string) {
-  if (password.length < MIN_PASSWORD) return `Use at least ${MIN_PASSWORD} characters.`;
-  if (password.length > MAX_PASSWORD) return `Use at most ${MAX_PASSWORD} characters.`;
-  return null;
-}
-
-function TextField({
-  label,
-  error,
-  ...inputProps
-}: { label: string; error: string | null } & ComponentProps<typeof Input>) {
-  const errorId = useId();
-  return (
-    <div className="flex flex-col gap-2">
-      <label className={labelClass}>
-        {label}
-        <Input
-          className="h-10 text-foreground"
-          aria-invalid={error !== null}
-          aria-describedby={error ? errorId : undefined}
-          {...inputProps}
-        />
-      </label>
-      {error && (
-        <span id={errorId} className="text-xs font-medium text-destructive">
-          {error}
-        </span>
-      )}
-    </div>
-  );
 }
 
 export function AddUserDialog() {
@@ -145,7 +111,7 @@ export function AddUserDialog() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
-          <div className={labelClass}>
+          <div className={fieldLabelClass}>
             Role
             <Select value={role} onValueChange={(value) => setRole(value as Role)}>
               <SelectTrigger aria-label="Role" className="h-10 w-full text-foreground">

@@ -131,6 +131,21 @@ class UserServiceTest {
         verify(userPersistencePort, never()).deleteById(anyLong());
     }
 
+    @Test
+    void changeOwnPasswordTest_shouldRequireTheCurrentPasswordAndKeepThisSession() {
+        User family = new User(2L, "family", passwordEncoder.encode("old-password"), Role.USER, true);
+        when(userPersistencePort.findByUsername("family")).thenReturn(Optional.of(family));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> userService.changeOwnPassword("family", "wrong-password", "new-password", "this-session"));
+        verify(userPersistencePort, never()).save(any());
+
+        userService.changeOwnPassword("family", "old-password", "new-password", "this-session");
+
+        assertTrue(passwordEncoder.matches("new-password", savedUser().passwordHash()));
+        verify(userSessionsPort).endSessionsExcept("family", "this-session");
+    }
+
     private User savedUser() {
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(userPersistencePort).save(saved.capture());

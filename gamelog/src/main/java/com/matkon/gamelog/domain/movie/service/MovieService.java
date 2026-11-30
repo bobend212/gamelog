@@ -24,7 +24,6 @@ import com.matkon.gamelog.domain.movie.ports.in.GetSingleMovieUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.SaveMovieUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.SearchMoviesUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.SyncAllMoviesUseCase;
-import com.matkon.gamelog.domain.movie.ports.in.SyncSingleMovieUseCase;
 import com.matkon.gamelog.domain.movie.ports.out.MovieInfoPort;
 import com.matkon.gamelog.domain.movie.ports.out.MoviePersistencePort;
 import lombok.RequiredArgsConstructor;
@@ -46,7 +45,7 @@ import java.util.function.Function;
 @Service
 @RequiredArgsConstructor
 public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
-        SearchMoviesUseCase, DeleteMovieUseCase, SaveMovieUseCase, SyncSingleMovieUseCase, SyncAllMoviesUseCase,
+        SearchMoviesUseCase, DeleteMovieUseCase, SaveMovieUseCase, SyncAllMoviesUseCase,
         GetMovieProvidersUseCase, GetMovieGenresUseCase {
 
     private static final List<FieldSync<Movie, ?>> SYNCED_FIELDS = List.of(
@@ -124,23 +123,6 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
                         "Movie with ID '%s' not found in external API".formatted(tmdbId)));
 
         return moviePersistencePort.save(movie);
-    }
-
-    @Override
-    @CacheEvict(value = "single_movie", allEntries = true)
-    public SyncResult syncSingleMovie(Long movieId) {
-        Movie localMovie = findExistingMovie(movieId);
-        Movie latestMovieData = movieInfoPort.getSaveMovieDetails(localMovie.getTmdbId());
-
-        List<FieldDifference> changes = SYNCED_FIELDS.stream()
-                .map(field -> field.sync(localMovie, latestMovieData, latestMovieData.getTitle()))
-                .flatMap(Optional::stream)
-                .toList();
-
-        if (!changes.isEmpty()) {
-            moviePersistencePort.save(localMovie);
-        }
-        return new SyncResult(1, changes.isEmpty() ? 0 : 1, changes);
     }
 
     @Override

@@ -1,6 +1,6 @@
 # gamelog-frontend-v2
 
-New frontend for The Library. Claude builds and maintains it; the owner manages features and reviews the running app, not the code. The old `../gamelog-frontend` (CRA) stays untouched as backup and reference until phase 5; since the VOD provider change (owner decision 2026-11-27) its movie and TV pages no longer work, because `vodProviders` are objects now.
+New frontend for The Library. Claude builds and maintains it; the owner manages features and reviews the running app, not the code. The old `../gamelog-frontend` (CRA) is no longer run (owner decision 2026-12-01: its docker-compose service and the backend endpoint only it used are gone); the folder stays untouched as reference only, do not delete it unasked.
 
 ## Stack
 
@@ -28,7 +28,7 @@ Backend and v2 container, from `../gamelog` (the env file holds the secrets, nev
 docker compose --env-file src/main/resources/.env up -d --build postgres backend frontend-v2
 ```
 
-v2 runs on port 3001, the old frontend on 3000.
+v2 runs on port 3001.
 
 Backend tests, from `../gamelog` (`mvnw` has no execute bit and the default JDK is 17); always check the exit code and the "Tests run" summary of this run, never old surefire reports:
 
@@ -39,7 +39,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
 ## Structure
 
 - `src/api`: `client.ts` (`api`, `unwrap`) and generated `schema.d.ts`
-- `src/components`: `layout/` (app shell, page, section nav), `ui/` (shadcn), shared pieces like `load-error.tsx`, `panel.tsx`, `sync-dialog.tsx`
+- `src/components`: `layout/` (app shell, page, section nav), `ui/` (shadcn), shared pieces like `load-error.tsx`, `panel.tsx`, `sync-dialog.tsx`, `text-field.tsx` (labelled input with its error under it)
 - `src/features/add`: the shared Cmd+K add dialog; each module plugs in its own results (`games/add`, `tv-shows/add`)
 - `src/features/<module>`: queries, status meta, feature components and their tests
 - `src/routes`: thin route files, one per screen
@@ -59,7 +59,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
 - TV episodes are tracked only on the show page (no +1 episode on cards, owner decision). Setting or adding a show as Completed marks every aired episode watched (backend). Season changes apply to the cache at once and run in order through `useShowEditor`; the show refetches after the last one.
 - IGDB search results are cached in the backend (`games_search_results`); saving, updating or deleting a game evicts that cache so the "in library" flag stays right.
 - Same for TMDB TV search (`tv_shows_search_results`). The add dialog opens on the current section's source (games or TV) and keeps the text when switching.
-- Movies are a watchlist only (owner decision): no watched state or rating, removing with undo means watched or not interested. One Watchlist page (released movies with a where to watch filter, coming soon above) and a movie page at `/movies/$movieId`. Sync all refreshes every field from TMDB (title, original title, status, poster, genres, release dates, streaming services); the movie page has no refresh of its own and no View on TMDB link (owner decision 2026-11-30, `PATCH /api/sync/movies/{id}` stays only for the old frontend). Show "Streaming data by JustWatch" wherever providers are listed in detail.
+- Movies are a watchlist only (owner decision): no watched state or rating, removing with undo means watched or not interested. One Watchlist page (released movies with a where to watch filter, coming soon above) and a movie page at `/movies/$movieId`. Sync all refreshes every field from TMDB (title, original title, status, poster, genres, release dates, streaming services); the movie page has no refresh of its own and no View on TMDB link (owner decision 2026-11-30; the single movie sync endpoint was removed on 2026-12-01). Show "Streaming data by JustWatch" wherever providers are listed in detail.
 - Movie genres are a dictionary keyed by TMDB genre id (`genres`, seeded in Polish by V6) linked through `movie_genres`; saving links by id and adds unknown ids, the dictionary name wins over the TMDB name, Sync all refreshes genres. The watchlist filters by genre (`?genre=<id>`, top eight genres by count as chips, the rest under More) and by service; their counts filter each other (`/api/movies/genres?provider=`, `/api/movies/providers?genre=`), and the movies coming soon follow the genre.
 - VOD providers are a dictionary keyed by TMDB provider id (`vod_providers`, V7) shared by movies and TV through `movie_vod_providers` and `tv_show_vod_providers`. TMDB is the source of truth for name and logo: saving and syncing update the dictionary and add unknown providers. The API returns `vodProviders` as `{id, name, logoPath}` and filters take the id (`?provider=8`).
 - `tmdbImage` lives in `src/lib/tmdb.ts`; route search helpers (`nonEmpty`, `positiveInt`) in `src/lib/search-params.ts`.
@@ -74,6 +74,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
 - Accounts (owner decision 2026-11-30, stage 1 of the auth plan): session login through Spring Security with sessions in Postgres (cookie `SESSION`, 30 days) and CSRF in SPA mode (cookie `XSRF-TOKEN`; `client.ts` sends `X-XSRF-TOKEN` on every non-GET request). The root route guards every page with `currentUserQuery` (`/api/auth/me`, 401 means logged out) and sends to `/login?redirect=`; `/login` renders without the app shell. Any other 401 reloads to the login page. Logout clears the query cache. The sidebar keeps the user and Log out pinned at the bottom while the rest scrolls; the phone header has a Log out button. Tests are logged in through the default `/api/auth/me` handler in `src/test/server.ts`.
 - Libraries per user (stage 2, V14): games, movies, TV shows and seasons carry `user_id` and Hibernate `@TenantId` limits every query, load and update to the logged in user (another user's id gives 404); the same title can be in several libraries. Backend caches are keyed by user. Sync (`/api/sync/**`) is ADMIN only and runs across all users.
 - Admin panel (stage 3, owner decisions 2026-11-30): `/admin` ("Users and sync"), only for ADMIN (route guard, `/api/admin/**` is ADMIN only); the sidebar shows an Admin link to admins and the phone header has an account menu (username, Admin for admins, Log out). Users panel: a card per account with role, blocked state, library counts, join date and last login (`users.last_login_at`, V15); Add user (username 3-50 letters, digits, dots, dashes or underscores, password 8-72), role select, Block/Unblock, Set password and Delete with confirmation (removes the whole library). No actions on your own card (backend refuses them too). Changing the role, blocking, a new password or deleting ends that user's sessions. The Sync dialogs for games, TV shows and movies live only in the Sync panel of `/admin` (trigger names "Sync games", "Sync TV shows", "Sync movies"); the section pages have no Sync button. Accounts are created only here, there is no registration and no email.
+- Account page (stage 4, owner decisions 2026-12-01): `/account`, opened from the user in the sidebar or Account in the phone menu. Change your own password with the current one (`PUT /api/auth/password`, new password 8-72, repeated); it keeps this session and logs out the others. A password set by the admin is not forced to change at the next login (owner decision). Password rules live in `src/lib/password.ts`.
 - Every feature: behavior tests through `renderApp` and MSW, then a check in the browser at desktop and phone width. On the phone check `window.innerWidth` stays 375: mobile Chrome widens the page for anything wider, even inside a scroll box. Give every `fieldset` `min-w-0` (browsers default it to its content width) and every single-column grid `grid-cols-1`.
 - `src/test/setup.ts` starts MSW when the file loads, not in `beforeAll`: the API client keeps the `fetch` it saw when it was created, and the app shell imports it before hooks run.
 - Keep check, typecheck, test and build green; CI (`.github/workflows/frontend-v2.yml`) runs them on push to master.
@@ -97,5 +98,5 @@ JAVA_HOME=$(/usr/libexec/java_home -v 21) bash ./mvnw test
    - Later, done: episode list per season from TMDB with details (still, overview, air date, runtime, TMDB rating, finale), watched up to an episode, next episode title in the show header.
    - Later, done: Polish / Original language switch for movies and TV (V11): titles, overviews, genres, episodes, Polish and digital release dates.
    - Later, done: table view and sorting for the TV library and the movie watchlist, TV library opens on Watching. Backend: `sortBy`, `sortDirection` on the TV and movie lists.
-5. Switch, on hold (owner decision 2026-11-27, not needed for now; do not start it unasked): Cmd+K global search, mobile and accessibility pass, v2 on port 3000, old frontend under compose profile `legacy`, README and screenshots.
+5. Switch, on hold (owner decision 2026-11-27, not needed for now; do not start it unasked): Cmd+K global search, mobile and accessibility pass, v2 on port 3000, README and screenshots.
 6. Later: server deploy with auth, PWA.

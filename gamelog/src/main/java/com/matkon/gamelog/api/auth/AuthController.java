@@ -1,6 +1,7 @@
 package com.matkon.gamelog.api.auth;
 
 import com.matkon.gamelog.domain.user.model.User;
+import com.matkon.gamelog.domain.user.ports.in.ChangeOwnPasswordUseCase;
 import com.matkon.gamelog.domain.user.ports.in.GetUserUseCase;
 import com.matkon.gamelog.domain.user.ports.in.RecordLoginUseCase;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,6 +21,7 @@ import org.springframework.security.web.authentication.logout.SecurityContextLog
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,7 +35,21 @@ public class AuthController {
     private final SecurityContextRepository securityContextRepository;
     private final GetUserUseCase getUserUseCase;
     private final RecordLoginUseCase recordLoginUseCase;
+    private final ChangeOwnPasswordUseCase changeOwnPasswordUseCase;
     private final SecurityContextLogoutHandler logoutHandler = new SecurityContextLogoutHandler();
+
+    @PutMapping("/password")
+    @Operation(summary = "Change your own password, logs out your other sessions")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Password changed"),
+            @ApiResponse(responseCode = "400", description = "Bad request - Your current password is wrong.")
+    })
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest changePasswordRequest,
+                                               HttpServletRequest request, Authentication authentication) {
+        changeOwnPasswordUseCase.changeOwnPassword(authentication.getName(), changePasswordRequest.currentPassword(),
+                changePasswordRequest.newPassword(), request.getSession().getId());
+        return ResponseEntity.noContent().build();
+    }
 
     @PostMapping("/login")
     @Operation(summary = "Log in with username and password and start a session")

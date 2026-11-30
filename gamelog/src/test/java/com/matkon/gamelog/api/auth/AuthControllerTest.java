@@ -3,11 +3,15 @@ package com.matkon.gamelog.api.auth;
 import com.jayway.jsonpath.JsonPath;
 import com.matkon.gamelog.BrowserSession;
 import com.matkon.gamelog.IntegrationTest;
+import com.matkon.gamelog.domain.user.model.Role;
+import com.matkon.gamelog.infrastructure.user.database.UserEntity;
+import com.matkon.gamelog.infrastructure.user.database.UserJpaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.net.http.HttpResponse;
 
@@ -25,6 +29,12 @@ class AuthControllerTest {
 
     @Autowired
     JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    UserJpaRepository userJpaRepository;
+
+    @Autowired
+    PasswordEncoder passwordEncoder;
 
     BrowserSession browser;
 
@@ -98,6 +108,33 @@ class AuthControllerTest {
     }
 
     @Test
+    void changePasswordTest_shouldKeepThisSessionAndEndTheOthers() {
+        userJpaRepository.findByUsernameIgnoreCase("changer").ifPresent(userJpaRepository::delete);
+        userJpaRepository.save(new UserEntity("changer", passwordEncoder.encode("old-password"), Role.USER, true));
+        BrowserSession otherDevice = new BrowserSession(port);
+        assertEquals(200, browser.login("changer", "old-password").statusCode());
+        assertEquals(200, otherDevice.login("changer", "old-password").statusCode());
+
+        HttpResponse<String> wrong = browser.put("/api/auth/password", passwords("wrong-password", "new-password"));
+        assertEquals(400, wrong.statusCode());
+        assertEquals("Your current password is wrong.", JsonPath.read(wrong.body(), "$.detail"));
+
+        assertEquals(204, browser.put("/api/auth/password", passwords("old-password", "new-password")).statusCode());
+        assertEquals(200, browser.get("/api/auth/me").statusCode());
+        assertEquals(401, otherDevice.get("/api/auth/me").statusCode());
+        assertEquals(401, new BrowserSession(port).login("changer", "old-password").statusCode());
+        assertEquals(200, new BrowserSession(port).login("changer", "new-password").statusCode());
+    }
+
+    @Test
+    void changePasswordTest_shouldRejectAShortNewPassword() {
+        browser.login(ADMIN_USERNAME, ADMIN_PASSWORD);
+
+        assertEquals(400, browser.put("/api/auth/password", passwords(ADMIN_PASSWORD, "short")).statusCode());
+        assertEquals(200, new BrowserSession(port).login(ADMIN_USERNAME, ADMIN_PASSWORD).statusCode());
+    }
+
+    @Test
     void logoutTest_shouldEndTheSession() {
         browser.login(ADMIN_USERNAME, ADMIN_PASSWORD);
 
@@ -105,5 +142,11 @@ class AuthControllerTest {
 
         assertEquals(204, response.statusCode());
         assertEquals(401, browser.get("/api/auth/me").statusCode());
+    }
+
+    private static String passwords(String currentPassword, String newPassword) {
+        return """
+                {"currentPassword": "%s", "newPassword": "%s"}
+                """.formatted(currentPassword, newPassword);
     }
 }
