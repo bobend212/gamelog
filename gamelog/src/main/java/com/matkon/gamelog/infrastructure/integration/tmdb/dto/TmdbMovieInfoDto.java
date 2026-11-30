@@ -10,4 +10,6 @@ public class TmdbMovieInfoDto {
 
     private int runtime;
     private JsonNode translations;
+    private JsonNode videos;
+    private JsonNode images;
 }

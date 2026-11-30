@@ -14,13 +14,14 @@ import com.matkon.gamelog.domain.tvshow.model.Episode;
 import com.matkon.gamelog.domain.tvshow.model.ScheduledEpisode;
 import com.matkon.gamelog.domain.tvshow.model.Season;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
+import com.matkon.gamelog.domain.tvshow.model.TVShowDetails;
 import com.matkon.gamelog.domain.tvshow.model.TVShowSort;
 import com.matkon.gamelog.domain.tvshow.model.TVShowStats;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.in.DeleteTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSeasonEpisodesUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSingleTVShowUseCase;
-import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowOverviewUseCase;
+import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowDetailsUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowProvidersUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowsUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.RateSeasonTVShowUseCase;
@@ -54,7 +55,7 @@ import java.util.stream.Collectors;
 public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
         SearchTVShowsUseCase, SaveTVShowUseCase, DeleteTVShowUseCase, UpdateTrackingTypeTVShowUseCase,
         RateSeasonTVShowUseCase, SetWatchCountTVShowUseCase, SyncTVShowsUseCase, GetTVShowStatsUseCase,
-        GetTVShowProvidersUseCase, GetSeasonEpisodesUseCase, GetTVShowOverviewUseCase {
+        GetTVShowProvidersUseCase, GetSeasonEpisodesUseCase, GetTVShowDetailsUseCase {
 
     private static final List<FieldSync<TVShow, ?>> SYNCED_FIELDS = List.of(
             new FieldSync<TVShow, String>("Name", TVShow::getName, TVShow::setName, Function.identity()),
@@ -124,11 +125,11 @@ public class TVShowService implements GetTVShowsUseCase, GetSingleTVShowUseCase,
     }
 
     @Override
-    @Cacheable(value = "tv_show_overview", key = "#tvShowId + '-' + #language")
-    public String getOverview(Long tvShowId, ContentLanguage language) {
+    @Cacheable(value = "tv_show_details", key = "#tvShowId + '-' + #language")
+    public TVShowDetails getDetails(Long tvShowId, ContentLanguage language) {
         TVShow tvShow = tvShowPersistencePort.findById(tvShowId)
                 .orElseThrow(() -> tvShowNotFound(tvShowId));
-        return tvShowInfoPort.getTVShowOverview(tvShow.getTmdbId(), language);
+        return tvShowInfoPort.getTVShowDetails(tvShow.getTmdbId(), language);
     }
 
     @Override

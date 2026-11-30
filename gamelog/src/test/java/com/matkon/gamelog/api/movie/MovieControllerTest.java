@@ -127,7 +127,7 @@ class MovieControllerTest {
     @Test
     void getSingleMovieTest() throws Exception {
         wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
-                .withQueryParam("append_to_response", equalTo("translations"))
+                .withQueryParam("append_to_response", equalTo("translations,videos,images"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBodyFile("wiremock/tmdb_get_movie_details.json")));
@@ -148,7 +148,7 @@ class MovieControllerTest {
     @Test
     void getSingleMovieTest_shouldReturnEnglishOverviewAndGenresInOriginalLanguage() throws Exception {
         wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
-                .withQueryParam("append_to_response", equalTo("translations"))
+                .withQueryParam("append_to_response", equalTo("translations,videos,images"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBodyFile("wiremock/tmdb_get_movie_details.json")));
@@ -180,6 +180,66 @@ class MovieControllerTest {
         mockMvc.perform(get(MOVIES_API_URL + "/{movieId}", movie.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.overview").value("English only."));
+    }
+
+    @Test
+    void getSingleMovieTest_shouldPickNewestOfficialEnglishYouTubeTrailerAndTextlessBackdropsFirst() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
+                .withQueryParam("include_image_language", equalTo("null,en"))
+                .withQueryParam("include_video_language", equalTo("en,pl"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"runtime": 100, "translations": {"translations": []},
+                                 "videos": {"results": [
+                                   {"key": "polish-trailer", "iso_639_1": "pl", "site": "YouTube", "type": "Trailer",
+                                    "official": true, "published_at": "2024-05-01T00:00:00.000Z"},
+                                   {"key": "teaser", "iso_639_1": "en", "site": "YouTube", "type": "Teaser",
+                                    "official": true, "published_at": "2024-03-01T00:00:00.000Z"},
+                                   {"key": "fan-trailer", "iso_639_1": "en", "site": "YouTube", "type": "Trailer",
+                                    "official": false, "published_at": "2024-02-01T00:00:00.000Z"},
+                                   {"key": "vimeo-trailer", "iso_639_1": "en", "site": "Vimeo", "type": "Trailer",
+                                    "official": true, "published_at": "2024-02-01T00:00:00.000Z"},
+                                   {"key": "first-trailer", "iso_639_1": "en", "site": "YouTube", "type": "Trailer",
+                                    "official": true, "published_at": "2023-05-01T00:00:00.000Z"},
+                                   {"key": "final-trailer", "iso_639_1": "en", "site": "YouTube", "type": "Trailer",
+                                    "official": true, "published_at": "2023-12-01T00:00:00.000Z"},
+                                   {"key": "clip", "iso_639_1": "en", "site": "YouTube", "type": "Clip",
+                                    "official": true, "published_at": "2024-04-01T00:00:00.000Z"}]},
+                                 "images": {"backdrops": [
+                                   {"file_path": "/titled.jpg", "iso_639_1": "en", "vote_average": 9.0},
+                                   {"file_path": "/textless-low.jpg", "iso_639_1": null, "vote_average": 4.0},
+                                   {"file_path": "/textless-high.jpg", "iso_639_1": null, "vote_average": 6.0}]}}
+                                """)));
+        MovieEntity movie = findByTitle("Wiedźmin").orElseThrow();
+
+        mockMvc.perform(get(MOVIES_API_URL + "/{movieId}", movie.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trailerKey").value("final-trailer"))
+                .andExpect(jsonPath("$.backdrops", contains("/textless-high.jpg", "/textless-low.jpg", "/titled.jpg")));
+    }
+
+    @Test
+    void getSingleMovieTest_shouldPreferEnglishTeaserOverPolishTrailer() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"runtime": 100, "translations": {"translations": []},
+                                 "videos": {"results": [
+                                   {"key": "clip", "iso_639_1": "en", "site": "YouTube", "type": "Clip",
+                                    "official": true, "published_at": "2024-04-01T00:00:00.000Z"},
+                                   {"key": "polish-trailer", "iso_639_1": "pl", "site": "YouTube", "type": "Trailer",
+                                    "official": true, "published_at": "2024-05-01T00:00:00.000Z"},
+                                   {"key": "teaser", "iso_639_1": "en", "site": "YouTube", "type": "Teaser",
+                                    "official": true, "published_at": "2024-03-01T00:00:00.000Z"}]}}
+                                """)));
+        MovieEntity movie = findByTitle("Wiedźmin").orElseThrow();
+
+        mockMvc.perform(get(MOVIES_API_URL + "/{movieId}", movie.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trailerKey").value("teaser"))
+                .andExpect(jsonPath("$.backdrops").isEmpty());
     }
 
     @Test
@@ -253,6 +313,26 @@ class MovieControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("No Mercy"))
                 .andExpect(jsonPath("$.originalTitle").value("용서는 없다"));
+    }
+
+    @Test
+    void saveMovieTest_shouldUseOriginalTitleOfPolishMovieWithoutPolishTranslation() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
+                .withQueryParam("append_to_response", equalTo(SAVE_DETAILS))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id": 5005, "title": "Green Border", "original_title": "Zielona granica",
+                                 "original_language": "pl",
+                                 "translations": {"translations": [
+                                   {"iso_639_1": "pl", "iso_3166_1": "PL", "data": {"title": ""}},
+                                   {"iso_639_1": "en", "iso_3166_1": "US", "data": {"title": "Green Border"}}]}}
+                                """)));
+
+        mockMvc.perform(post(MOVIES_API_URL + "/{tmdbId}", 5005L))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value("Zielona granica"))
+                .andExpect(jsonPath("$.originalTitle").value("Zielona granica"));
     }
 
     @Test

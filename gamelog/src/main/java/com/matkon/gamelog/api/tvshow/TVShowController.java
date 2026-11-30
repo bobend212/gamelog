@@ -9,7 +9,7 @@ import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.in.DeleteTVShowUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSeasonEpisodesUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetSingleTVShowUseCase;
-import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowOverviewUseCase;
+import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowDetailsUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowProvidersUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowStatsUseCase;
 import com.matkon.gamelog.domain.tvshow.ports.in.GetTVShowsUseCase;
@@ -55,7 +55,7 @@ public class TVShowController {
     private final GetTVShowStatsUseCase getTVShowStatsUseCase;
     private final GetTVShowProvidersUseCase getTVShowProvidersUseCase;
     private final GetSeasonEpisodesUseCase getSeasonEpisodesUseCase;
-    private final GetTVShowOverviewUseCase getTVShowOverviewUseCase;
+    private final GetTVShowDetailsUseCase getTVShowDetailsUseCase;
     private final TVShowApiMapper tvShowApiMapper;
 
     @GetMapping
@@ -121,15 +121,16 @@ public class TVShowController {
                 .toList());
     }
 
-    @GetMapping("/{tvShowId}/overview")
-    @Operation(summary = "[TMDB API] Get TV Show overview")
+    @GetMapping("/{tvShowId}/details")
+    @Operation(summary = "[TMDB API] Get TV Show overview, trailer and backdrops")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved"),
             @ApiResponse(responseCode = "404", description = "Not Found - TV Show does not exist")
     })
-    public ResponseEntity<TVShowOverviewResponse> getTVShowOverview(@PathVariable Long tvShowId,
-                                                                    @RequestParam(defaultValue = "PL") ContentLanguage language) {
-        return ResponseEntity.ok(new TVShowOverviewResponse(getTVShowOverviewUseCase.getOverview(tvShowId, language)));
+    public ResponseEntity<TVShowDetailsResponse> getTVShowDetails(@PathVariable Long tvShowId,
+                                                                  @RequestParam(defaultValue = "PL") ContentLanguage language) {
+        return ResponseEntity.ok(tvShowApiMapper.mapTVShowDetailsToTVShowDetailsResponse(
+                getTVShowDetailsUseCase.getDetails(tvShowId, language)));
     }
 
     @GetMapping("/search")

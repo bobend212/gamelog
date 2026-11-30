@@ -154,6 +154,8 @@ export function aMovie(
     genres: [],
     vodProviders: [],
     createdAt: "2026-11-01T10:00:00+01:00",
+    trailerKey: null,
+    backdrops: [],
     ...overrides,
   };
 }

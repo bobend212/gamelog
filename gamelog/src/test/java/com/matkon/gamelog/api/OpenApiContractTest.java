@@ -60,8 +60,11 @@ class OpenApiContractTest {
                 .andExpect(jsonPath(SCHEMAS + "EpisodeResponse.properties.name.nullable").doesNotExist())
                 .andExpect(jsonPath(SCHEMAS + "EpisodeResponse.properties.airDate.nullable").value(true))
                 .andExpect(jsonPath(SCHEMAS + "EpisodeResponse.properties.stillPath.nullable").value(true))
-                .andExpect(jsonPath(SCHEMAS + "TVShowOverviewResponse.required", containsInAnyOrder("overview")))
-                .andExpect(jsonPath(SCHEMAS + "TVShowOverviewResponse.properties.overview.nullable").value(true));
+                .andExpect(jsonPath(SCHEMAS + "TVShowDetailsResponse.required",
+                        containsInAnyOrder("overview", "trailerKey", "backdrops")))
+                .andExpect(jsonPath(SCHEMAS + "TVShowDetailsResponse.properties.overview.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "TVShowDetailsResponse.properties.trailerKey.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "TVShowDetailsResponse.properties.backdrops.nullable").doesNotExist());
     }
 
     @Test
@@ -77,6 +80,9 @@ class OpenApiContractTest {
                         "overview", "runtime", "releaseDatePl", "digitalReleaseDate", "digitalReleaseDatePl", "createdAt", "tmdbId")))
                 .andExpect(jsonPath(SCHEMAS + "MovieResponse.properties.digitalReleaseDatePl.nullable").value(true))
                 .andExpect(jsonPath(SCHEMAS + "MovieResponse.properties.overview.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "MovieResponse.required", hasItems("trailerKey", "backdrops")))
+                .andExpect(jsonPath(SCHEMAS + "MovieResponse.properties.trailerKey.nullable").value(true))
+                .andExpect(jsonPath(SCHEMAS + "MovieResponse.properties.backdrops.nullable").doesNotExist())
                 .andExpect(jsonPath(SCHEMAS + "MovieResponse.properties.runtime.nullable").doesNotExist())
                 .andExpect(jsonPath(SCHEMAS + "MovieSearchResponse.required", hasItems("tmdbId", "title", "libraryId")))
                 .andExpect(jsonPath(SCHEMAS + "MovieSearchResponse.properties.libraryId.nullable").value(true))

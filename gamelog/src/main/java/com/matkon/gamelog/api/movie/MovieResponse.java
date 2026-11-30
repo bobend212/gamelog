@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Set;
 
 @Data
@@ -30,4 +31,6 @@ public class MovieResponse {
     private Set<String> genres;
     private Set<VodProviderResponse> vodProviders;
     private OffsetDateTime createdAt;
+    private @Nullable String trailerKey;
+    private List<String> backdrops;
 }

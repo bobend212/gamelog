@@ -6,6 +6,7 @@ import com.matkon.gamelog.domain.tvshow.model.TVShow;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.out.TVShowPersistencePort;
 import com.matkon.gamelog.infrastructure.common.database.VodProviderJpaRepository;
+import com.matkon.gamelog.infrastructure.movie.database.GenreEntity;
 import com.matkon.gamelog.infrastructure.movie.database.MovieEntity;
 import com.matkon.gamelog.infrastructure.movie.database.MovieJpaRepository;
 import com.matkon.gamelog.infrastructure.tvshow.database.SeasonEntity;
@@ -116,7 +117,7 @@ class SyncTest {
     }
 
     @Test
-    void syncAllMovies_shouldRefreshVodProvidersAndReleaseDatesForEveryMovie() throws Exception {
+    void syncAllMovies_shouldRefreshEveryFieldForEveryMovie() throws Exception {
         for (long tmdbId = 600; tmdbId < 603; tmdbId++) {
             MovieEntity movie = new MovieEntity();
             movie.setTmdbId(tmdbId);
@@ -137,7 +138,12 @@ class SyncTest {
             assertEquals(LocalDate.of(2025, 2, 21), movie.getReleaseDatePl());
             assertEquals(LocalDate.of(2025, 1, 21), movie.getDigitalReleaseDate());
             assertEquals(LocalDate.of(2025, 3, 14), movie.getDigitalReleaseDatePl());
-            assertEquals("Movie " + movie.getTmdbId(), movie.getTitle());
+            assertEquals("Shrek", movie.getTitle());
+            assertEquals("Shrek", movie.getOriginalTitle());
+            assertEquals("Released", movie.getStatus());
+            assertEquals("/o04jZs5SXhbvhqO4981W7KJXOWZ.jpg", movie.getPoster());
+            assertEquals(Set.of(16L, 35L, 14L, 12L, 10751L),
+                    movie.getGenres().stream().map(GenreEntity::getId).collect(Collectors.toSet()));
         });
     }
 

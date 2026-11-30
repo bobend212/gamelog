@@ -589,6 +589,25 @@ class TVShowControllerTest {
     }
 
     @Test
+    void saveTVShowTest_shouldUseOriginalNameOfPolishShowWithoutPolishTranslation() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/305245"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id": 305245, "name": "Silent Night", "original_name": "Wśród nocnej ciszy",
+                                 "original_language": "pl", "seasons": [],
+                                 "translations": {"translations": [
+                                   {"iso_639_1": "pl", "iso_3166_1": "PL", "data": {"name": ""}},
+                                   {"iso_639_1": "en", "iso_3166_1": "US", "data": {"name": "Silent Night"}}]}}
+                                """)));
+
+        mockMvc.perform(post(TV_SHOWS_API_URL + "/{tmdbId}", 305245L))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Wśród nocnej ciszy"))
+                .andExpect(jsonPath("$.originalName").value("Wśród nocnej ciszy"));
+    }
+
+    @Test
     void saveTVShowTest_shouldUsePolishNameWithEnglishFallbackAndKeepOriginalName() throws Exception {
         wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/93405"))
                 .withQueryParam("language", WireMock.equalTo("en-US"))
@@ -685,16 +704,26 @@ class TVShowControllerTest {
     }
 
     @Test
-    void getTVShowOverviewTest_shouldReturnPolishOverviewWithEnglishFallbackAndCacheIt() throws Exception {
+    void getTVShowDetailsTest_shouldReturnPolishOverviewWithEnglishFallbackTrailerAndBackdropsAndCacheThem() throws Exception {
         wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1396"))
-                .withQueryParam("append_to_response", WireMock.equalTo("translations"))
+                .withQueryParam("append_to_response", WireMock.equalTo("translations,videos,images"))
+                .withQueryParam("include_image_language", WireMock.equalTo("null,en"))
+                .withQueryParam("include_video_language", WireMock.equalTo("en,pl"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBody("""
                                 {"id": 1396, "name": "Breaking Bad", "overview": "A chemistry teacher.",
                                  "translations": {"translations": [
                                    {"iso_639_1": "pl", "iso_3166_1": "PL", "data": {"overview": "Nauczyciel chemii."}},
-                                   {"iso_639_1": "en", "iso_3166_1": "US", "data": {"overview": "A chemistry teacher."}}]}}
+                                   {"iso_639_1": "en", "iso_3166_1": "US", "data": {"overview": "A chemistry teacher."}}]},
+                                 "videos": {"results": [
+                                   {"key": "teaser", "iso_639_1": "en", "site": "YouTube", "type": "Teaser",
+                                    "official": true, "published_at": "2013-07-01T00:00:00.000Z"},
+                                   {"key": "trailer", "iso_639_1": "en", "site": "YouTube", "type": "Trailer",
+                                    "official": true, "published_at": "2008-01-01T00:00:00.000Z"}]},
+                                 "images": {"backdrops": [
+                                   {"file_path": "/titled.jpg", "iso_639_1": "en", "vote_average": 9.0},
+                                   {"file_path": "/textless.jpg", "iso_639_1": null, "vote_average": 5.0}]}}
                                 """)));
         Long untranslatedId = saveShow(1399L, "Game of Thrones", TrackingType.WATCHING, 1899L);
         wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1399"))
@@ -708,22 +737,24 @@ class TVShowControllerTest {
                                 """)));
 
         for (int call = 0; call < 2; call++) {
-            mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/overview", tvShowId))
+            mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/details", tvShowId))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.overview").value("Nauczyciel chemii."));
+                    .andExpect(jsonPath("$.overview").value("Nauczyciel chemii."))
+                    .andExpect(jsonPath("$.trailerKey").value("trailer"))
+                    .andExpect(jsonPath("$.backdrops", contains("/textless.jpg", "/titled.jpg")));
         }
         wireMockServer.verify(1, WireMock.getRequestedFor(urlPathEqualTo("/tv/1396")));
 
-        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/overview", tvShowId).param("language", "ORIGINAL"))
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/details", tvShowId).param("language", "ORIGINAL"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.overview").value("A chemistry teacher."));
-        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/overview", untranslatedId))
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/details", untranslatedId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.overview").value("Seven kingdoms."));
     }
 
     @Test
-    void getTVShowOverviewTest_shouldReturnNullWhenTmdbHasNoOverview() throws Exception {
+    void getTVShowDetailsTest_shouldReturnNoOverviewTrailerOrBackdropsWhenTmdbHasNone() throws Exception {
         wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1396"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
@@ -731,14 +762,33 @@ class TVShowControllerTest {
                                 {"id": 1396, "name": "Breaking Bad", "translations": {"translations": []}}
                                 """)));
 
-        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/overview", tvShowId))
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/details", tvShowId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.overview").isEmpty());
+                .andExpect(jsonPath("$.overview").isEmpty())
+                .andExpect(jsonPath("$.trailerKey").isEmpty())
+                .andExpect(jsonPath("$.backdrops").isEmpty());
     }
 
     @Test
-    void getTVShowOverviewTest_shouldReturnNotFoundForUnknownTVShow() throws Exception {
-        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/overview", Long.MAX_VALUE))
+    void getTVShowDetailsTest_shouldFallBackToPolishTrailerWithoutEnglishOne() throws Exception {
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1396"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {"id": 1396, "name": "Silent Night", "translations": {"translations": []},
+                                 "videos": {"results": [
+                                   {"key": "zapowiedz", "iso_639_1": "pl", "site": "YouTube", "type": "Teaser",
+                                    "official": true, "published_at": "2026-10-13T00:00:00.000Z"}]}}
+                                """)));
+
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/details", tvShowId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.trailerKey").value("zapowiedz"));
+    }
+
+    @Test
+    void getTVShowDetailsTest_shouldReturnNotFoundForUnknownTVShow() throws Exception {
+        mockMvc.perform(get(TV_SHOWS_API_URL + "/{id}/details", Long.MAX_VALUE))
                 .andExpect(status().isNotFound());
 
         wireMockServer.verify(0, WireMock.getRequestedFor(urlPathMatching("/tv/.*")));

@@ -15,6 +15,7 @@ public class TmdbTVShowSaveDto {
     private Long id;
     private String name;
     private String original_name;
+    private String original_language;
     private String poster_path;
     private List<TmdbSeasonSaveDto> seasons;
     private String status;
@@ -27,4 +28,6 @@ public class TmdbTVShowSaveDto {
     @JsonProperty("watch/providers")
     private JsonNode watchProviders;
     private JsonNode translations;
+    private JsonNode videos;
+    private JsonNode images;
 }

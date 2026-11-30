@@ -7,6 +7,7 @@ import com.matkon.gamelog.domain.movie.model.Movie;
 import com.matkon.gamelog.domain.movie.ports.out.MovieInfoPort;
 import com.matkon.gamelog.domain.tvshow.model.Episode;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
+import com.matkon.gamelog.domain.tvshow.model.TVShowDetails;
 import com.matkon.gamelog.domain.tvshow.ports.out.TVShowInfoPort;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbMovieInfoDto;
 import com.matkon.gamelog.infrastructure.integration.tmdb.dto.TmdbMovieSaveDto;
@@ -23,6 +24,7 @@ import tools.jackson.databind.JsonNode;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +40,7 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
     private static final String LANGUAGE_EN = "en-US";
     private static final String LANGUAGE_PL = "pl-PL";
     private static final String COUNTRY_PL = "PL";
+    private static final String ORIGINAL_LANGUAGE_PL = "pl";
     private static final String COUNTRY_US = "US";
     private static final int RELEASE_TYPE_THEATRICAL = 3;
     private static final int RELEASE_TYPE_DIGITAL = 4;
@@ -46,6 +49,14 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
     private static final String WATCH_PROVIDERS = "watch/providers";
     private static final String RELEASE_DATES = "release_dates";
     private static final String TRANSLATIONS = "translations";
+    private static final String VIDEOS = "videos";
+    private static final String IMAGES = "images";
+    private static final String INCLUDE_IMAGE_LANGUAGE = "include_image_language";
+    private static final String INCLUDE_VIDEO_LANGUAGE = "include_video_language";
+    private static final List<String> TRAILER_LANGUAGES = List.of("en", "pl");
+    private static final String TEXTLESS_AND_ENGLISH = "null,en";
+    private static final List<String> TRAILER_TYPES = List.of("Trailer", "Teaser");
+    private static final int MAX_BACKDROPS = 12;
 
     RestClient restClient;
     TmdbMapper tmdbMapper;
@@ -80,7 +91,9 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
         TmdbMovieInfoDto response = restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/movie/" + movie.getTmdbId())
-                        .queryParam(APPEND_TO_RESPONSE, TRANSLATIONS)
+                        .queryParam(APPEND_TO_RESPONSE, String.join(",", TRANSLATIONS, VIDEOS, IMAGES))
+                        .queryParam(INCLUDE_IMAGE_LANGUAGE, TEXTLESS_AND_ENGLISH)
+                        .queryParam(INCLUDE_VIDEO_LANGUAGE, String.join(",", TRAILER_LANGUAGES))
                         .build())
                 .retrieve()
                 .body(TmdbMovieInfoDto.class);
@@ -95,6 +108,8 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
         movieDetails.setOverview(language == ContentLanguage.PL
                 ? firstNonNull(translated(response.getTranslations(), LANGUAGE_PL, "overview"), englishOverview)
                 : englishOverview);
+        movieDetails.setTrailerKey(trailerKey(response.getVideos()));
+        movieDetails.setBackdrops(backdrops(response.getImages()));
         return movieDetails;
     }
 
@@ -117,6 +132,7 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
         Movie movie = tmdbMapper.mapTmdbMovieSaveDtoToMovie(response);
         movie.setTitle(firstNonNull(
                 translated(response.getTranslations(), LANGUAGE_PL, "title"),
+                ORIGINAL_LANGUAGE_PL.equals(response.getOriginal_language()) ? response.getOriginal_title() : null,
                 translated(response.getTranslations(), LANGUAGE_EN, "title"),
                 response.getOriginal_title()));
         movie.setReleaseDatePl(releaseDate(response.getReleaseDates(), COUNTRY_PL, RELEASE_TYPE_THEATRICAL));
@@ -144,6 +160,36 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
             }
         }
         return null;
+    }
+
+    private static String trailerKey(JsonNode videos) {
+        if (videos == null) {
+            return null;
+        }
+
+        return videos.path("results").valueStream()
+                .filter(video -> "YouTube".equals(video.path("site").asString()))
+                .filter(video -> TRAILER_TYPES.contains(video.path("type").asString()))
+                .filter(video -> TRAILER_LANGUAGES.contains(video.path("iso_639_1").asString()))
+                .min(Comparator.comparingInt((JsonNode video) -> TRAILER_LANGUAGES.indexOf(video.path("iso_639_1").asString()))
+                        .thenComparingInt(video -> TRAILER_TYPES.indexOf(video.path("type").asString()))
+                        .thenComparing(video -> !video.path("official").asBoolean())
+                        .thenComparing(video -> video.path("published_at").asString(""), Comparator.reverseOrder()))
+                .map(video -> video.path("key").asString())
+                .orElse(null);
+    }
+
+    private static List<String> backdrops(JsonNode images) {
+        if (images == null) {
+            return List.of();
+        }
+
+        return images.path("backdrops").valueStream()
+                .sorted(Comparator.comparing((JsonNode image) -> !image.path("iso_639_1").isNull())
+                        .thenComparing(image -> image.path("vote_average").asDouble(), Comparator.reverseOrder()))
+                .map(image -> image.path("file_path").asString())
+                .limit(MAX_BACKDROPS)
+                .toList();
     }
 
     @SafeVarargs
@@ -236,7 +282,10 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
         }
 
         TVShow tvShow = tmdbMapper.mapTmdbTVShowSaveDtoToTVShow(response);
-        tvShow.setName(firstNonNull(translated(response.getTranslations(), LANGUAGE_PL, "name"), response.getName()));
+        tvShow.setName(firstNonNull(
+                translated(response.getTranslations(), LANGUAGE_PL, "name"),
+                ORIGINAL_LANGUAGE_PL.equals(response.getOriginal_language()) ? response.getOriginal_name() : null,
+                response.getName()));
         tvShow.setVodProviders(extractVodProviders(response.getWatchProviders()));
         return tvShow;
     }
@@ -247,11 +296,13 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
     }
 
     @Override
-    public String getTVShowOverview(Long tmdbId, ContentLanguage language) {
+    public TVShowDetails getTVShowDetails(Long tmdbId, ContentLanguage language) {
         TmdbTVShowSaveDto response = restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/tv/" + tmdbId)
-                        .queryParam(APPEND_TO_RESPONSE, TRANSLATIONS)
+                        .queryParam(APPEND_TO_RESPONSE, String.join(",", TRANSLATIONS, VIDEOS, IMAGES))
+                        .queryParam(INCLUDE_IMAGE_LANGUAGE, TEXTLESS_AND_ENGLISH)
+                        .queryParam(INCLUDE_VIDEO_LANGUAGE, String.join(",", TRAILER_LANGUAGES))
                         .build())
                 .retrieve()
                 .body(TmdbTVShowSaveDto.class);
@@ -262,9 +313,10 @@ class TmdbInfoAdapter implements MovieInfoPort, TVShowInfoPort {
         }
 
         String englishOverview = translated(response.getTranslations(), LANGUAGE_EN, "overview");
-        return language == ContentLanguage.PL
+        String overview = language == ContentLanguage.PL
                 ? firstNonNull(translated(response.getTranslations(), LANGUAGE_PL, "overview"), englishOverview)
                 : englishOverview;
+        return new TVShowDetails(overview, trailerKey(response.getVideos()), backdrops(response.getImages()));
     }
 
     @Override

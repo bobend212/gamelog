@@ -3,10 +3,12 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronDown, ChevronLeft, Minus, Plus, Star, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
+import { BackdropGallery } from "@/components/backdrop-gallery";
 import { Page } from "@/components/layout/page";
 import { LoadError } from "@/components/load-error";
 import { ProgressBar } from "@/components/progress-bar";
 import { RatingInput } from "@/components/rating-input";
+import { TrailerButton } from "@/components/trailer-button";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { localizedTitle, useContentLanguage } from "@/lib/content-language";
@@ -14,7 +16,7 @@ import { formatDate } from "@/lib/format";
 import { tmdbImage } from "@/lib/tmdb";
 import { EpisodeList } from "./episode-list";
 import { useRemoveTVShow, useShowEditor } from "./mutations";
-import { seasonEpisodesQuery, tvShowOverviewQuery, tvShowQuery } from "./queries";
+import { seasonEpisodesQuery, tvShowDetailsQuery, tvShowQuery } from "./queries";
 import { trackingMeta, trackingTypes } from "./tracking";
 import { TrackingBadge, TVPoster } from "./tv-poster";
 import type { Season, TVShow } from "./types";
@@ -78,7 +80,7 @@ function ShowContent({ show }: { show: TVShow }) {
   const summary = summarize(seasons);
   const language = useContentLanguage();
   const { title, subtitle } = localizedTitle(show.name, show.originalName, language);
-  const { data: overview } = useQuery(tvShowOverviewQuery(show.id, language));
+  const { data: details } = useQuery(tvShowDetailsQuery(show.id, language));
   const { data: nextSeasonEpisodes } = useQuery({
     ...seasonEpisodesQuery(show.id, summary.nextSeason ?? 0, language),
     enabled: summary.nextSeason != null,
@@ -142,6 +144,11 @@ function ShowContent({ show }: { show: TVShow }) {
               ))}
             </ul>
           )}
+          {details?.trailerKey && (
+            <div>
+              <TrailerButton videoKey={details.trailerKey} title={title} />
+            </div>
+          )}
           {seasons.length > 0 && (
             <div className="mt-1 flex max-w-xl flex-col gap-2 rounded-2xl border bg-card p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
@@ -166,13 +173,13 @@ function ShowContent({ show }: { show: TVShow }) {
         </div>
       </header>
 
-      {overview?.overview && (
+      {details?.overview && (
         <section aria-labelledby={overviewId} className="flex flex-col gap-3">
           <h2 id={overviewId} className="text-xl font-semibold tracking-tight">
             Overview
           </h2>
           <p className="max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
-            {overview.overview}
+            {details.overview}
           </p>
         </section>
       )}
@@ -227,6 +234,8 @@ function ShowContent({ show }: { show: TVShow }) {
           </ul>
         )}
       </section>
+
+      {details && <BackdropGallery backdrops={details.backdrops} title={title} />}
 
       <div className="flex justify-end border-t pt-4">
         <Button variant="ghost" size="lg" className="text-destructive" onClick={remove}>

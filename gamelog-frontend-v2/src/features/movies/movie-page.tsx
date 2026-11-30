@@ -1,16 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, ExternalLink, RefreshCw, Trash2 } from "lucide-react";
+import { ChevronLeft, Trash2 } from "lucide-react";
 import { useId } from "react";
+import { BackdropGallery } from "@/components/backdrop-gallery";
 import { Page } from "@/components/layout/page";
 import { LoadError } from "@/components/load-error";
+import { TrailerButton } from "@/components/trailer-button";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type ContentLanguage, localizedTitle, useContentLanguage } from "@/lib/content-language";
 import { countdown, daysBetween, formatDate, todayIso } from "@/lib/format";
 import { tmdbImage } from "@/lib/tmdb";
 import { MoviePoster } from "./movie-poster";
-import { useRefreshMovie, useRemoveMovie } from "./mutations";
+import { useRemoveMovie } from "./mutations";
 import { movieQuery } from "./queries";
 import type { Movie } from "./types";
 
@@ -67,7 +69,6 @@ function localReleaseText(
 
 function MovieContent({ movie, language }: { movie: Movie; language: ContentLanguage }) {
   const removeMovie = useRemoveMovie();
-  const refresh = useRefreshMovie(movie.id);
   const navigate = useNavigate();
   const whereId = useId();
   const overviewId = useId();
@@ -122,27 +123,11 @@ function MovieContent({ movie, language }: { movie: Movie; language: ContentLang
               )}
             </dd>
           </dl>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Button
-              variant="outline"
-              size="lg"
-              disabled={refresh.isPending}
-              onClick={() => refresh.mutate()}
-            >
-              <RefreshCw className={refresh.isPending ? "animate-spin" : undefined} aria-hidden />
-              {refresh.isPending ? "Refreshing..." : "Refresh from TMDB"}
-            </Button>
-            <Button variant="outline" size="lg" asChild>
-              <a
-                href={`https://www.themoviedb.org/movie/${movie.tmdbId}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <ExternalLink aria-hidden />
-                View on TMDB
-              </a>
-            </Button>
-          </div>
+          {movie.trailerKey && (
+            <div className="pt-1">
+              <TrailerButton videoKey={movie.trailerKey} title={title} />
+            </div>
+          )}
         </div>
       </header>
 
@@ -186,6 +171,8 @@ function MovieContent({ movie, language }: { movie: Movie; language: ContentLang
           </p>
         </section>
       )}
+
+      <BackdropGallery backdrops={movie.backdrops} title={title} />
 
       <div className="flex justify-end border-t pt-4">
         <Button variant="ghost" size="lg" className="text-destructive" onClick={remove}>

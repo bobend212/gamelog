@@ -10,6 +10,7 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -36,6 +37,8 @@ public class Movie {
     private OffsetDateTime createdAt;
     private String overview;
     private int runtime;
+    private String trailerKey;
+    private List<String> backdrops;
 
     public LocalDate availableDate(ContentLanguage language) {
         return language == ContentLanguage.PL

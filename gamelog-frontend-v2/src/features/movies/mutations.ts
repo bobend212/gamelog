@@ -78,23 +78,3 @@ export function useUndoAddMovie() {
     },
   });
 }
-
-export function useRefreshMovie(movieId: number) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: () =>
-      unwrap(api.PATCH("/api/sync/movies/{movieId}", { params: { path: { movieId } } })),
-    onSuccess: (result) => {
-      toast(
-        result.fieldChanges.length === 0
-          ? "Already up to date with TMDB"
-          : `Updated ${result.fieldChanges.map((change) => change.fieldName).join(", ")}`,
-      );
-      return queryClient.invalidateQueries({ queryKey: ["movies"] });
-    },
-    onError: () => {
-      toast.error("Could not refresh from TMDB. Try again.");
-    },
-  });
-}

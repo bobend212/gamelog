@@ -26,6 +26,8 @@ const dune = aMovie({
   genres: ["Sci-Fi", "Przygodowy"],
   vodProviders: [hboMax, netflix],
   overview: "Paul Atryda jednoczy siły z Fremenami.",
+  trailerKey: "U2Qp5pL3ovA",
+  backdrops: ["/arrakis.jpg", "/harkonnen.jpg", "/sietch.jpg"],
 });
 const shrek = aMovie({
   id: 2,
@@ -114,21 +116,6 @@ function mockMovies(movies: MovieFixture[] = [dune, shrek, doomsday], subscribed
       return HttpResponse.json(
         movie && original ? { ...movie, overview: "Paul Atreides unites with the Fremen." } : movie,
       );
-    }),
-    http.patch<{ id: string }>("*/api/sync/movies/:id", ({ params }) => {
-      requests.push(`sync ${params.id}`);
-      return HttpResponse.json({
-        itemsProcessed: 1,
-        itemsUpdated: 1,
-        fieldChanges: [
-          {
-            title: "Diuna: Część druga",
-            fieldName: "VOD Providers",
-            oldValue: "[Netflix]",
-            newValue: "[HBO Max, Netflix]",
-          },
-        ],
-      });
     }),
     http.patch("*/api/sync/movies", () => {
       requests.push("sync all");
@@ -338,7 +325,7 @@ describe("movies watchlist", () => {
     expect(await screen.findByText("Your watchlist is empty")).toBeInTheDocument();
   });
 
-  it("syncs streaming services for all movies", async () => {
+  it("syncs all movies from TMDB", async () => {
     const api = mockMovies();
     renderApp("/movies");
 
@@ -353,8 +340,8 @@ describe("movies watchlist", () => {
 });
 
 describe("movie page", () => {
-  it("shows the movie and where to watch it and refreshes it from TMDB", async () => {
-    const api = mockMovies();
+  it("shows the movie and where to watch it without a refresh or a TMDB link", async () => {
+    mockMovies();
     renderApp("/movies/1");
 
     expect(
@@ -371,15 +358,9 @@ describe("movie page", () => {
         .map((li) => li.textContent),
     ).toEqual(["HBO Max", "Netflix"]);
     expect(screen.getByText("Paul Atryda jednoczy siły z Fremenami.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View on TMDB" })).toHaveAttribute(
-      "href",
-      "https://www.themoviedb.org/movie/693134",
-    );
+    expect(screen.queryByRole("link", { name: "View on TMDB" })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Refresh from TMDB" }));
-
-    expect(await screen.findByText("Updated VOD Providers")).toBeInTheDocument();
-    expect(api.requests).toEqual(["sync 1"]);
+    expect(screen.queryByRole("button", { name: "Refresh from TMDB" })).not.toBeInTheDocument();
   });
 
   it("shows when a movie comes out and that it is not streaming yet", async () => {
@@ -391,6 +372,43 @@ describe("movie page", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/\(in 19 days\) · Poland TBA$/)).toBeInTheDocument();
     expect(screen.getByText("Not on any streaming service in Poland yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Trailer" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Images" })).not.toBeInTheDocument();
+  });
+
+  it("plays the trailer and browses the images", async () => {
+    mockMovies();
+    renderApp("/movies/1");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Trailer" }));
+    const player = await screen.findByTitle("Diuna: Część druga trailer");
+    expect(player).toHaveAttribute(
+      "src",
+      "https://www.youtube-nocookie.com/embed/U2Qp5pL3ovA?autoplay=1",
+    );
+    expect(player).not.toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByTitle("Diuna: Część druga trailer")).not.toBeInTheDocument(),
+    );
+
+    const images = screen.getByRole("region", { name: "Images" });
+    expect(within(images).getAllByRole("listitem")).toHaveLength(3);
+    await userEvent.click(within(images).getByRole("button", { name: "Open image 2 of 3" }));
+    expect(await screen.findByRole("img", { name: "Diuna: Część druga, still 2" })).toHaveAttribute(
+      "src",
+      "https://image.tmdb.org/t/p/w1280/harkonnen.jpg",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Diuna: Część druga · Image 3 of 3")).toBeInTheDocument();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("img", { name: "Diuna: Część druga, still 1" })).toHaveAttribute(
+      "src",
+      "https://image.tmdb.org/t/p/w1280/arrakis.jpg",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(screen.getByText("Diuna: Część druga · Image 3 of 3")).toBeInTheDocument();
   });
 
   it("switches the title, overview and release dates to the original language", async () => {

@@ -5,7 +5,7 @@ export function MovieSyncDialog() {
   return (
     <SyncDialog
       source="TMDB"
-      description="Refreshes where every movie is streaming and its release dates. To refresh a title, genres or poster, open the movie."
+      description="Refreshes every movie from TMDB: title, genres, poster, status, release dates and where it is streaming."
       noun={{ one: "movie", many: "movies" }}
       options={[]}
       queryKey={["movies"]}

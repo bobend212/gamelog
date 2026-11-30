@@ -85,7 +85,7 @@ function mockTVShows(
   shows: TVShowFixture[],
   subscribed: number[] = [],
   episodes: Record<string, Episode[]> = {},
-  overviews: Record<string, string> = {},
+  details: Record<string, { overview?: string; trailerKey?: string; backdrops?: string[] }> = {},
 ) {
   let current = shows.map((show) => ({ ...show }));
   const listRequests: URLSearchParams[] = [];
@@ -146,12 +146,14 @@ function mockTVShows(
         return HttpResponse.json(episodes[`${params.id}-${params.season}`] ?? []);
       },
     ),
-    http.get<{ id: string }>("*/api/tv-shows/:id/overview", ({ params, request }) =>
-      HttpResponse.json({
-        overview:
-          overviews[`${params.id}-${new URL(request.url).searchParams.get("language")}`] ?? null,
-      }),
-    ),
+    http.get<{ id: string }>("*/api/tv-shows/:id/details", ({ params, request }) => {
+      const show = details[`${params.id}-${new URL(request.url).searchParams.get("language")}`];
+      return HttpResponse.json({
+        overview: show?.overview ?? null,
+        trailerKey: show?.trailerKey ?? null,
+        backdrops: show?.backdrops ?? [],
+      });
+    }),
     http.get<{ id: string }>("*/api/tv-shows/:id", ({ params }) =>
       HttpResponse.json(current.find((s) => s.id === Number(params.id))),
     ),
@@ -447,20 +449,31 @@ describe("TV show page", () => {
     await waitFor(() => expect(api.episodeLanguages).toEqual(["PL", "ORIGINAL"]));
   });
 
-  it("shows the overview in the chosen language", async () => {
+  it("shows the overview in the chosen language, the trailer and the images", async () => {
+    const media = { trailerKey: "tulsa-trailer", backdrops: ["/tulsa.jpg", "/oklahoma.jpg"] };
     mockTVShows(
       [tulsaKing],
       [],
       {},
       {
-        "1870-PL": "Mafioso z Nowego Jorku trafia do Tulsy.",
-        "1870-ORIGINAL": "A New York mafia capo is sent to Tulsa.",
+        "1870-PL": { overview: "Mafioso z Nowego Jorku trafia do Tulsy.", ...media },
+        "1870-ORIGINAL": { overview: "A New York mafia capo is sent to Tulsa.", ...media },
       },
     );
     renderApp("/tv-shows/library/1870");
 
     expect(await screen.findByText("Mafioso z Nowego Jorku trafia do Tulsy.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Overview", level: 2 })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Images" })).getAllByRole("listitem"),
+    ).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: "Trailer" }));
+    expect(await screen.findByTitle("Tulsa King trailer")).toHaveAttribute(
+      "src",
+      "https://www.youtube-nocookie.com/embed/tulsa-trailer?autoplay=1",
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByTitle("Tulsa King trailer")).not.toBeInTheDocument());
     await userEvent.click(
       within(screen.getByRole("complementary")).getByRole("button", { name: "Original" }),
     );

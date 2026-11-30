@@ -15,6 +15,7 @@ public class TmdbMovieSaveDto {
     private Long id;
     private String title;
     private String original_title;
+    private String original_language;
     private String poster_path;
     private String status;
     private LocalDate release_date;

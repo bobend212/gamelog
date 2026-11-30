@@ -68,12 +68,12 @@ export function tvShowQuery(id: number) {
   });
 }
 
-export function tvShowOverviewQuery(id: number, language: ContentLanguage) {
+export function tvShowDetailsQuery(id: number, language: ContentLanguage) {
   return queryOptions({
-    queryKey: ["tv-overview", id, language],
+    queryKey: ["tv-details", id, language],
     queryFn: () =>
       unwrap(
-        api.GET("/api/tv-shows/{tvShowId}/overview", {
+        api.GET("/api/tv-shows/{tvShowId}/details", {
           params: { path: { tvShowId: id }, query: { language } },
         }),
       ),

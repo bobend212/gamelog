@@ -296,15 +296,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/tv-shows/{tvShowId}/overview": {
+    "/api/tv-shows/{tvShowId}/details": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** [TMDB API] Get TV Show overview */
-        get: operations["getTVShowOverview"];
+        /** [TMDB API] Get TV Show overview, trailer and backdrops */
+        get: operations["getTVShowDetails"];
         put?: never;
         post?: never;
         delete?: never;
@@ -638,6 +638,8 @@ export interface components {
             vodProviders: components["schemas"]["VodProviderResponse"][];
             /** Format: date-time */
             createdAt: string;
+            trailerKey: string | null;
+            backdrops: string[];
         };
         GameResponse: {
             /** Format: int64 */
@@ -757,8 +759,10 @@ export interface components {
             voteAverage: number;
             episodeType: string | null;
         };
-        TVShowOverviewResponse: {
+        TVShowDetailsResponse: {
             overview: string | null;
+            trailerKey: string | null;
+            backdrops: string[];
         };
         TVShowStatsResponse: {
             /** Format: int64 */
@@ -1507,7 +1511,7 @@ export interface operations {
             };
         };
     };
-    getTVShowOverview: {
+    getTVShowDetails: {
         parameters: {
             query?: {
                 language?: "PL" | "ORIGINAL";
@@ -1526,7 +1530,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TVShowOverviewResponse"];
+                    "*/*": components["schemas"]["TVShowDetailsResponse"];
                 };
             };
             /** @description Not Found - TV Show does not exist */
@@ -1535,7 +1539,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TVShowOverviewResponse"];
+                    "*/*": components["schemas"]["TVShowDetailsResponse"];
                 };
             };
         };

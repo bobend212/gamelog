@@ -5,7 +5,6 @@ import com.matkon.gamelog.common.exception.ItemNotFoundException;
 import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.common.model.PageResult;
 import com.matkon.gamelog.domain.common.model.SortDirection;
-import com.matkon.gamelog.domain.common.model.VodProvider;
 import com.matkon.gamelog.domain.common.model.VodProviderCount;
 import com.matkon.gamelog.domain.common.sync.FieldDifference;
 import com.matkon.gamelog.domain.common.sync.FieldSync;
@@ -41,7 +40,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -50,28 +48,20 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
         SearchMoviesUseCase, DeleteMovieUseCase, SaveMovieUseCase, SyncSingleMovieUseCase, SyncAllMoviesUseCase,
         GetMovieProvidersUseCase, GetMovieGenresUseCase {
 
-    private static final FieldSync<Movie, Set<VodProvider>> VOD_PROVIDERS_FIELD =
-            VodProvidersSync.field(Movie::getVodProviders, Movie::setVodProviders);
-
-    private static final List<FieldSync<Movie, ?>> RELEASE_DATE_FIELDS = List.of(
-            new FieldSync<Movie, LocalDate>("Release Date", Movie::getReleaseDate, Movie::setReleaseDate, String::valueOf),
-            new FieldSync<Movie, LocalDate>("Release Date PL", Movie::getReleaseDatePl, Movie::setReleaseDatePl, String::valueOf),
-            new FieldSync<Movie, LocalDate>("Digital Release Date", Movie::getDigitalReleaseDate, Movie::setDigitalReleaseDate, String::valueOf),
-            new FieldSync<Movie, LocalDate>("Digital Release Date PL", Movie::getDigitalReleaseDatePl, Movie::setDigitalReleaseDatePl, String::valueOf)
-    );
-
-    private static final List<FieldSync<Movie, ?>> ALL_MOVIES_SYNCED_FIELDS = Stream.concat(
-            RELEASE_DATE_FIELDS.stream(), Stream.of(VOD_PROVIDERS_FIELD)).toList();
-
-    private static final List<FieldSync<Movie, ?>> SINGLE_MOVIE_SYNCED_FIELDS = Stream.concat(Stream.of(
+    private static final List<FieldSync<Movie, ?>> SYNCED_FIELDS = List.of(
             new FieldSync<Movie, String>("Title", Movie::getTitle, Movie::setTitle, Function.identity()),
             new FieldSync<Movie, String>("Original Title", Movie::getOriginalTitle, Movie::setOriginalTitle, Function.identity()),
             new FieldSync<Movie, String>("Status", Movie::getStatus, Movie::setStatus, Function.identity()),
             new FieldSync<Movie, String>("Poster", Movie::getPoster, Movie::setPoster, Function.identity()),
             new FieldSync<Movie, Set<Genre>>("Genres", Movie::getGenres, Movie::setGenres,
                     genres -> genres.stream().map(Genre::name).sorted().toList().toString(),
-                    genres -> genres.stream().map(Genre::id).collect(Collectors.toSet()))
-    ), ALL_MOVIES_SYNCED_FIELDS.stream()).toList();
+                    genres -> genres.stream().map(Genre::id).collect(Collectors.toSet())),
+            new FieldSync<Movie, LocalDate>("Release Date", Movie::getReleaseDate, Movie::setReleaseDate, String::valueOf),
+            new FieldSync<Movie, LocalDate>("Release Date PL", Movie::getReleaseDatePl, Movie::setReleaseDatePl, String::valueOf),
+            new FieldSync<Movie, LocalDate>("Digital Release Date", Movie::getDigitalReleaseDate, Movie::setDigitalReleaseDate, String::valueOf),
+            new FieldSync<Movie, LocalDate>("Digital Release Date PL", Movie::getDigitalReleaseDatePl, Movie::setDigitalReleaseDatePl, String::valueOf),
+            VodProvidersSync.field(Movie::getVodProviders, Movie::setVodProviders)
+    );
 
     private final MoviePersistencePort moviePersistencePort;
     private final MovieInfoPort movieInfoPort;
@@ -140,7 +130,7 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
         Movie localMovie = findExistingMovie(movieId);
         Movie latestMovieData = movieInfoPort.getSaveMovieDetails(localMovie.getTmdbId());
 
-        List<FieldDifference> changes = SINGLE_MOVIE_SYNCED_FIELDS.stream()
+        List<FieldDifference> changes = SYNCED_FIELDS.stream()
                 .map(field -> field.sync(localMovie, latestMovieData, latestMovieData.getTitle()))
                 .flatMap(Optional::stream)
                 .toList();
@@ -161,7 +151,7 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
         List<FieldDifference> changes = new ArrayList<>();
         for (Movie localMovie : movies) {
             Movie latestMovieData = latestByTmdbId.get(localMovie.getTmdbId());
-            List<FieldDifference> movieChanges = ALL_MOVIES_SYNCED_FIELDS.stream()
+            List<FieldDifference> movieChanges = SYNCED_FIELDS.stream()
                     .map(field -> field.sync(localMovie, latestMovieData, localMovie.getTitle()))
                     .flatMap(Optional::stream)
                     .toList();

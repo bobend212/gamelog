@@ -3,6 +3,7 @@ package com.matkon.gamelog.domain.tvshow.ports.out;
 import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.tvshow.model.Episode;
 import com.matkon.gamelog.domain.tvshow.model.TVShow;
+import com.matkon.gamelog.domain.tvshow.model.TVShowDetails;
 
 import java.util.Collection;
 import java.util.List;
@@ -18,5 +19,5 @@ public interface TVShowInfoPort {
 
     List<Episode> getSeasonEpisodes(Long tmdbId, int seasonNumber, ContentLanguage language);
 
-    String getTVShowOverview(Long tmdbId, ContentLanguage language);
+    TVShowDetails getTVShowDetails(Long tmdbId, ContentLanguage language);
 }
