@@ -3,7 +3,6 @@ package com.matkon.gamelog.api.sync;
 import com.matkon.gamelog.domain.game.model.GameStatus;
 import com.matkon.gamelog.domain.game.ports.in.SyncGamesUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.SyncAllMoviesUseCase;
-import com.matkon.gamelog.domain.movie.ports.in.SyncSingleMovieUseCase;
 import com.matkon.gamelog.domain.tvshow.model.TrackingType;
 import com.matkon.gamelog.domain.tvshow.ports.in.SyncTVShowsUseCase;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,7 +11,6 @@ import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,7 +24,6 @@ public class SyncController {
 
     private final SyncGamesUseCase syncGamesUseCase;
     private final SyncAllMoviesUseCase syncAllMoviesUseCase;
-    private final SyncSingleMovieUseCase syncSingleMovieUseCase;
     private final SyncTVShowsUseCase syncTVShowsUseCase;
     private final SyncApiMapper syncApiMapper;
 
@@ -55,15 +52,6 @@ public class SyncController {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(syncApiMapper.mapSyncResultToSyncResponse(
                         syncAllMoviesUseCase.syncAllMovies()));
-    }
-
-    @PatchMapping("/movies/{movieId}")
-    @Operation(summary = "[TMDB API] Sync single movie - by movieId")
-    @ApiResponse(responseCode = "200", description = "Successfully retrieved")
-    public ResponseEntity<SyncResponse> syncSingleMovie(@PathVariable Long movieId) {
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(syncApiMapper.mapSyncResultToSyncResponse(
-                        syncSingleMovieUseCase.syncSingleMovie(movieId)));
     }
 
     @PatchMapping("/tv-shows")

@@ -15,3 +15,8 @@ igdb:
   auth:
     client-id: dummy-client-id
     client-secret: dummy-client-secret
+
+app:
+  admin:
+    username: admin
+    password: admin-password

@@ -1,8 +1,19 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkProps, Outlet } from "@tanstack/react-router";
-import { Film, Gamepad2, type LucideIcon, MonitorPlay, Search, Tv } from "lucide-react";
+import {
+  Film,
+  Gamepad2,
+  type LucideIcon,
+  MonitorPlay,
+  Search,
+  ShieldCheck,
+  Tv,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { AddProvider, useOpenAdd } from "@/features/add/add-dialog";
+import { currentUserQuery } from "@/features/auth/queries";
+import { HeaderUserMenu, SidebarUser } from "@/features/auth/user-menu";
 import { Brand } from "./brand";
 import { LanguageToggle } from "./language-toggle";
 import { Kbd, modKey, SidebarFooter } from "./sidebar-footer";
@@ -33,6 +44,8 @@ const sections: Section[] = [
   { to: "/services", label: "Services", icon: MonitorPlay, pages: [] },
 ];
 
+const adminSection: Section = { to: "/admin", label: "Admin", icon: ShieldCheck, pages: [] };
+
 export function AppShell() {
   return (
     <AddProvider>
@@ -43,6 +56,8 @@ export function AppShell() {
 
 function Shell() {
   const openAdd = useOpenAdd();
+  const { data: user } = useQuery(currentUserQuery);
+  const navSections = user?.role === "ADMIN" ? [...sections, adminSection] : sections;
 
   return (
     <div className="min-h-dvh md:flex">
@@ -60,30 +75,33 @@ function Shell() {
             <Kbd>K</Kbd>
           </span>
         </button>
-        <nav aria-label="Main" className="flex flex-col gap-0.5">
-          {sections.map(({ to, label, icon: Icon, pages }) => (
-            <div key={label} className="flex flex-col gap-0.5">
-              <Link
-                to={to}
-                className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[status=active]:text-foreground"
-              >
-                <Icon className="size-[18px]" aria-hidden />
-                {label}
-              </Link>
-              {pages.map((page) => (
+        <div className="-mx-3.5 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3.5 [scrollbar-width:thin]">
+          <nav aria-label="Main" className="flex flex-col gap-0.5">
+            {navSections.map(({ to, label, icon: Icon, pages }) => (
+              <div key={label} className="flex flex-col gap-0.5">
                 <Link
-                  key={page.label}
-                  to={page.to}
-                  activeOptions={{ exact: page.exact }}
-                  className="flex min-h-9 items-center rounded-lg pl-[42px] text-[13.5px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[status=active]:bg-accent data-[status=active]:text-foreground"
+                  to={to}
+                  className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[status=active]:text-foreground"
                 >
-                  {page.label}
+                  <Icon className="size-[18px]" aria-hidden />
+                  {label}
                 </Link>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <SidebarFooter />
+                {pages.map((page) => (
+                  <Link
+                    key={page.label}
+                    to={page.to}
+                    activeOptions={{ exact: page.exact }}
+                    className="flex min-h-9 items-center rounded-lg pl-[42px] text-[13.5px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground data-[status=active]:bg-accent data-[status=active]:text-foreground"
+                  >
+                    {page.label}
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </nav>
+          <SidebarFooter />
+        </div>
+        <SidebarUser />
       </aside>
 
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-sidebar-border bg-background/90 px-3 backdrop-blur md:hidden">
@@ -98,6 +116,7 @@ function Shell() {
           >
             <Search aria-hidden />
           </Button>
+          <HeaderUserMenu />
         </div>
       </header>
 

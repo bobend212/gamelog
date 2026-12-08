@@ -13,6 +13,7 @@ public interface TVShowMapper {
 
     TVShow mapTVShowEntityToTVShow(TVShowEntity tvShowEntity);
 
+    @Mapping(target = "userId", ignore = true)
     @Mapping(target = "seasons", ignore = true)
     @Mapping(target = "vodProviders", ignore = true)
     TVShowEntity mapTVShowToTVShowEntity(TVShow tvShow);
@@ -22,9 +23,11 @@ public interface TVShowMapper {
     @Mapping(target = "tvShow", ignore = true)
     Season mapSeasonEntityToSeason(SeasonEntity seasonEntity);
 
+    @Mapping(target = "userId", ignore = true)
     SeasonEntity mapSeasonToSeasonEntity(Season season);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "userId", ignore = true)
     @Mapping(target = "seasons", ignore = true)
     @Mapping(target = "vodProviders", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)

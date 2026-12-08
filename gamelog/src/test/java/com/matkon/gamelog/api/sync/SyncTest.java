@@ -9,9 +9,11 @@ import com.matkon.gamelog.infrastructure.common.database.VodProviderJpaRepositor
 import com.matkon.gamelog.infrastructure.movie.database.GenreEntity;
 import com.matkon.gamelog.infrastructure.movie.database.MovieEntity;
 import com.matkon.gamelog.infrastructure.movie.database.MovieJpaRepository;
+import com.matkon.gamelog.infrastructure.security.AuthenticatedUser;
 import com.matkon.gamelog.infrastructure.tvshow.database.SeasonEntity;
 import com.matkon.gamelog.infrastructure.tvshow.database.TVShowEntity;
 import com.matkon.gamelog.infrastructure.tvshow.database.TVShowJpaRepository;
+import com.matkon.gamelog.infrastructure.user.database.UserJpaRepository;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +22,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,6 +34,7 @@ import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -37,6 +42,8 @@ import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
+import static com.matkon.gamelog.IntegrationTestHelper.familyUser;
+import static com.matkon.gamelog.IntegrationTestHelper.runAs;
 import static com.matkon.gamelog.IntegrationTestHelper.startWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.stopWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.wireMockServer;
@@ -70,6 +77,12 @@ class SyncTest {
 
     @Autowired
     VodProviderJpaRepository vodProviderJpaRepository;
+
+    @Autowired
+    UserJpaRepository userJpaRepository;
+
+    @Autowired
+    UserDetailsService userDetailsService;
 
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
@@ -235,6 +248,51 @@ class SyncTest {
                 () -> assertEquals(4.0, seasons.get(1).getRating()),
                 () -> assertEquals(13, seasons.get(2).getEpisodeCount())
         );
+    }
+
+    @Test
+    void syncTVShows_shouldSyncEveryUsersShowsAndGiveNewSeasonsToTheirOwner() throws Exception {
+        UserDetails family = familyUser(userJpaRepository, userDetailsService);
+        AtomicReference<Long> id = new AtomicReference<>();
+        runAs(family, () -> {
+            TVShowEntity tvShow = new TVShowEntity();
+            tvShow.setTmdbId(1396L);
+            tvShow.setName("Breaking Bad");
+            tvShow.setNumberOfEpisodes(6);
+            tvShow.setNumberOfSeasons(1);
+            tvShow.setTrackingType(TrackingType.WATCHING);
+            SeasonEntity firstSeason = new SeasonEntity();
+            firstSeason.setName("Season 1");
+            firstSeason.setSeasonNumber(1);
+            firstSeason.setAirDate(LocalDate.of(2008, 1, 20));
+            firstSeason.setEpisodeCount(6);
+            firstSeason.setWatchedCount(5);
+            tvShow.addSeason(firstSeason);
+            id.set(tvShowJpaRepository.save(tvShow).getId());
+        });
+        wireMockServer.stubFor(WireMock.get(urlPathEqualTo("/tv/1396"))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile("wiremock/tmdb_tv_show_with_seasons_response.json")));
+
+        try {
+            mockMvc.perform(patch("/api/sync/tv-shows/all"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.itemsProcessed").value(1))
+                    .andExpect(jsonPath("$.itemsUpdated").value(1));
+
+            runAs(family, () -> {
+                Map<Integer, SeasonEntity> seasons = tvShowJpaRepository.findById(id.get()).orElseThrow().getSeasons().stream()
+                        .collect(Collectors.toMap(SeasonEntity::getSeasonNumber, Function.identity()));
+                assertAll(
+                        () -> assertEquals(Set.of(1, 2), seasons.keySet()),
+                        () -> assertEquals(5, seasons.get(1).getWatchedCount()),
+                        () -> assertEquals(((AuthenticatedUser) family).getId(), seasons.get(2).getUserId())
+                );
+            });
+        } finally {
+            runAs(family, tvShowJpaRepository::deleteAll);
+        }
     }
 
     private void stubMovieDetails() {

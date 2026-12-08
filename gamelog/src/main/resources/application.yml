@@ -30,13 +30,27 @@ spring:
   cache:
     caffeine:
       spec: maximumSize=500,expireAfterWrite=1h
+  session:
+    timeout: 30d
 
 springdoc:
   api-docs:
     version: openapi_3_0
+  swagger-ui:
+    csrf:
+      enabled: true
 
 server:
   port: 8080
+  servlet:
+    session:
+      cookie:
+        max-age: 30d
+
+app:
+  admin:
+    username: ${ADMIN_USERNAME:}
+    password: ${ADMIN_PASSWORD:}
 
 tmdb:
   api:

@@ -8,29 +8,39 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 @AllArgsConstructor
 public class VodProviderPersistencePortImpl implements VodProviderPersistencePort {
 
     private final VodProviderJpaRepository vodProviderJpaRepository;
+    private final VodProviderSubscriptionJpaRepository vodProviderSubscriptionJpaRepository;
 
     @Override
+    @Transactional(readOnly = true)
     public List<VodProviderSubscription> findAll() {
+        Set<Long> subscribed = vodProviderSubscriptionJpaRepository.findAll().stream()
+                .map(VodProviderSubscriptionEntity::getProviderId)
+                .collect(Collectors.toSet());
         return vodProviderJpaRepository.findAll(Sort.by("name")).stream()
                 .map(provider -> new VodProviderSubscription(
-                        provider.getId(), provider.getName(), provider.getLogoPath(), provider.isSubscribed()))
+                        provider.getId(), provider.getName(), provider.getLogoPath(), subscribed.contains(provider.getId())))
                 .toList();
     }
 
     @Override
     @Transactional
     public boolean updateSubscription(Long id, boolean subscribed) {
-        return vodProviderJpaRepository.findById(id)
-                .map(provider -> {
-                    provider.setSubscribed(subscribed);
-                    return true;
-                })
-                .orElse(false);
+        if (!vodProviderJpaRepository.existsById(id)) {
+            return false;
+        }
+        if (!subscribed) {
+            vodProviderSubscriptionJpaRepository.deleteByProviderId(id);
+        } else if (!vodProviderSubscriptionJpaRepository.existsByProviderId(id)) {
+            vodProviderSubscriptionJpaRepository.save(new VodProviderSubscriptionEntity(id));
+        }
+        return true;
     }
 }

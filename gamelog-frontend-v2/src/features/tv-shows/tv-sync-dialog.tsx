@@ -8,7 +8,7 @@ export function TVSyncDialog() {
   return (
     <SyncDialog
       source="TMDB"
-      description="Refreshes titles, air dates, posters, streaming services and new seasons. Your watched episodes and ratings stay as they are."
+      description="Refreshes titles, air dates, posters, streaming services and new seasons in every library. Watched episodes and ratings stay as they are."
       noun={{ one: "TV show", many: "TV shows" }}
       options={options}
       queryKey={["tv-shows"]}

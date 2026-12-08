@@ -1,7 +1,7 @@
 package com.matkon.gamelog.api.vodprovider;
 
 import com.matkon.gamelog.IntegrationTest;
-import com.matkon.gamelog.infrastructure.common.database.VodProviderJpaRepository;
+import com.matkon.gamelog.infrastructure.common.database.VodProviderSubscriptionJpaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,16 +26,16 @@ class VodProviderControllerTest {
     MockMvc mockMvc;
 
     @Autowired
-    VodProviderJpaRepository vodProviderJpaRepository;
+    VodProviderSubscriptionJpaRepository vodProviderSubscriptionJpaRepository;
 
     @BeforeEach
     void setUp() {
-        subscribeOnly(vodProviderJpaRepository);
+        subscribeOnly(vodProviderSubscriptionJpaRepository);
     }
 
     @Test
     void getVodProvidersTest_shouldListServicesWithTheirSubscription() throws Exception {
-        subscribeOnly(vodProviderJpaRepository, 1899L);
+        subscribeOnly(vodProviderSubscriptionJpaRepository, 1899L);
 
         mockMvc.perform(get(VOD_PROVIDERS_API_URL))
                 .andExpect(status().isOk())
@@ -49,11 +49,11 @@ class VodProviderControllerTest {
     void updateSubscriptionTest_shouldSubscribeAndUnsubscribe() throws Exception {
         mockMvc.perform(patch(VOD_PROVIDERS_API_URL + "/{id}", 8L).param("subscribed", "true"))
                 .andExpect(status().isNoContent());
-        assertTrue(vodProviderJpaRepository.findById(8L).orElseThrow().isSubscribed());
+        assertTrue(vodProviderSubscriptionJpaRepository.existsByProviderId(8L));
 
         mockMvc.perform(patch(VOD_PROVIDERS_API_URL + "/{id}", 8L).param("subscribed", "false"))
                 .andExpect(status().isNoContent());
-        assertFalse(vodProviderJpaRepository.findById(8L).orElseThrow().isSubscribed());
+        assertFalse(vodProviderSubscriptionJpaRepository.existsByProviderId(8L));
     }
 
     @Test

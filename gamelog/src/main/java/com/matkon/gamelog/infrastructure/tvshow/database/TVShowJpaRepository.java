@@ -26,7 +26,7 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
             "WHERE (:provider IS NULL OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p " +
             "WHERE tp.id = t.id AND p.id = :provider)) " +
             "AND (:subscribed = false OR EXISTS (SELECT 1 FROM TVShowEntity ts JOIN ts.vodProviders ps " +
-            "WHERE ts.id = t.id AND ps.subscribed = true)) " +
+            "WHERE ts.id = t.id AND ps.id IN (SELECT s.providerId FROM VodProviderSubscriptionEntity s))) " +
             "GROUP BY t.trackingType")
     List<TrackingTypeCount> countByTrackingType(@Param("provider") Long provider, @Param("subscribed") boolean subscribed);
 
@@ -52,7 +52,7 @@ public interface TVShowJpaRepository extends JpaRepository<TVShowEntity, Long> {
               AND (:provider IS NULL OR EXISTS (SELECT 1 FROM TVShowEntity tp JOIN tp.vodProviders p
                               WHERE tp.id = t.id AND p.id = :provider))
               AND (:subscribed = false OR EXISTS (SELECT 1 FROM TVShowEntity ts JOIN ts.vodProviders ps
-                              WHERE ts.id = t.id AND ps.subscribed = true))
+                              WHERE ts.id = t.id AND ps.id IN (SELECT s.providerId FROM VodProviderSubscriptionEntity s)))
               AND (:trackingType IS NULL OR t.trackingType = :trackingType)
             """;
 

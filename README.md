@@ -27,7 +27,7 @@ Full-stack app and a learning playground for **Hexagonal Architecture** (Ports &
 - **Overview:** now playing, library counts, upcoming and just released wishlist games, play time stats (hours, completions per year), recently updated.
 - **Library:** status tabs (Wishlist, Playing, Completed, Online, Dropped), search, sorting, grid or list view.
 - **Editing with autosave:** status, rating 0-5, platform, play time, completion date, notes, favorite.
-- **Game page** with IGDB details.
+- **Game page:** key art, trailer and videos, screenshots, time to beat, genres, developers and publishers, game modes, release dates.
 
 ### TV shows
 
@@ -38,7 +38,7 @@ Full-stack app and a learning playground for **Hexagonal Architecture** (Ports &
 ### Movies
 
 - **Watchlist:** where to watch and genre filters (counts filter each other), search, coming soon.
-- **Movie page:** Polish and original title, release dates, runtime, genres, streaming services, refresh from TMDB.
+- **Movie page:** Polish and original title, release dates, runtime, genres, streaming services.
 
 ### Everywhere
 
@@ -46,7 +46,15 @@ Full-stack app and a learning playground for **Hexagonal Architecture** (Ports &
 - **Remove with undo.**
 - **Where to watch:** streaming services from TMDB (JustWatch data), main services as filter chips, the rest under More.
 - **My services:** mark the streaming services you pay for, then filter movies and TV shows to what you can watch on them.
-- **Sync** refreshes metadata from IGDB and TMDB (all entries or one status) without touching your ratings or notes.
+- **Sync** refreshes metadata from IGDB and TMDB (all entries or one status) without touching ratings or notes. Only an admin runs it, for every library at once.
+
+### Accounts
+
+- **Login** with a username and password. Sessions are kept in PostgreSQL for 30 days.
+- **A library per user:** games, TV shows, movies and streaming services are separate for every account.
+- **Admin panel:** create accounts, set the role (Admin or User), block, set a new password, delete an account with its library, and sync for everyone.
+- **Account page:** change your own password, which logs you out on other devices.
+- The first admin account is created on the first start from `ADMIN_USERNAME` and `ADMIN_PASSWORD`. There is no self registration.
 
 ## Screenshots
 
@@ -61,7 +69,7 @@ Full-stack app and a learning playground for **Hexagonal Architecture** (Ports &
 ```
 gamelog/                  backend (Spring Boot) and docker-compose.yml
 gamelog-frontend-v2/      frontend (React, Vite, TypeScript)
-gamelog-frontend/         old frontend (Create React App), kept as reference only
+gamelog-frontend/         old frontend (Create React App), no longer run, kept as reference only
 ```
 
 ### Backend
@@ -70,7 +78,7 @@ gamelog-frontend/         old frontend (Create React App), kept as reference onl
 com.matkon.gamelog
 ├── api               REST controllers, request/response DTOs
 ├── domain            pure business logic, no framework code
-│   └── game | tvshow | movie
+│   └── game | tvshow | movie | user
 │       ├── model
 │       ├── service   domain services
 │       └── ports
@@ -84,6 +92,7 @@ com.matkon.gamelog
 - The domain talks to the outside world only through **ports** (`ports/out`), implemented in `infrastructure`.
 - Layer rules are enforced by **ArchUnit** tests.
 - Schema changes go through **Flyway** migrations. Genres and streaming services are dictionaries keyed by TMDB id.
+- **Spring Security** with a session cookie and CSRF protection for the SPA. Hibernate `@TenantId` limits every query and update to the logged in user, and sync runs across all users.
 
 ### API contract
 
@@ -101,7 +110,7 @@ com.matkon.gamelog
 
 | Area | Technologies |
 |---|---|
-| Backend | Java 21, Spring Boot 4 (Web MVC, Data JPA, Validation, Cache), Caffeine, MapStruct, Lombok |
+| Backend | Java 21, Spring Boot 4 (Web MVC, Data JPA, Security, Validation, Cache), Spring Session JDBC, Caffeine, MapStruct, Lombok |
 | Database | PostgreSQL 15, Flyway |
 | API | REST, springdoc-openapi (OpenAPI 3.0, Swagger UI) |
 | Frontend | React 19, TypeScript, Vite, TanStack Router and Query, Tailwind CSS 4, shadcn/ui, openapi-fetch |

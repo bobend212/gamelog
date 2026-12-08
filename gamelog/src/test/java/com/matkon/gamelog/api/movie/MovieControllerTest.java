@@ -3,6 +3,7 @@ package com.matkon.gamelog.api.movie;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.matkon.gamelog.IntegrationTest;
 import com.matkon.gamelog.infrastructure.common.database.VodProviderJpaRepository;
+import com.matkon.gamelog.infrastructure.common.database.VodProviderSubscriptionJpaRepository;
 import com.matkon.gamelog.infrastructure.movie.database.GenreJpaRepository;
 import com.matkon.gamelog.infrastructure.movie.database.MovieEntity;
 import com.matkon.gamelog.infrastructure.movie.database.MovieJpaRepository;
@@ -47,7 +48,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -71,6 +71,9 @@ class MovieControllerTest {
     @Autowired
     VodProviderJpaRepository vodProviderJpaRepository;
 
+    @Autowired
+    VodProviderSubscriptionJpaRepository vodProviderSubscriptionJpaRepository;
+
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
         wiremockProperties(registry);
@@ -90,7 +93,7 @@ class MovieControllerTest {
     void setUp() {
         wireMockServer.resetAll();
         movieJpaRepository.deleteAll();
-        subscribeOnly(vodProviderJpaRepository);
+        subscribeOnly(vodProviderSubscriptionJpaRepository);
 
         MovieEntity me1 = createMovie(1L, "Wiedźmin", "The Wither", LocalDate.of(2015, 5, 19),
                 "Released", "/1s4OrFrEOpP3Pb89ETNxSDQyvQX.jpg", Set.of("Horror", "Fantasy"), Set.of(8L, 1899L));
@@ -567,7 +570,7 @@ class MovieControllerTest {
 
     @Test
     void getMoviesTest_shouldFilterByAnyOfTheSubscribedServices() throws Exception {
-        subscribeOnly(vodProviderJpaRepository, 119L, 337L);
+        subscribeOnly(vodProviderSubscriptionJpaRepository, 119L, 337L);
 
         mockMvc.perform(get(MOVIES_API_URL).param("subscribed", "true"))
                 .andExpect(status().isOk())
@@ -582,7 +585,7 @@ class MovieControllerTest {
 
     @Test
     void getMovieGenresTest_shouldCountOnlyMoviesOnTheSubscribedServices() throws Exception {
-        subscribeOnly(vodProviderJpaRepository, 119L);
+        subscribeOnly(vodProviderSubscriptionJpaRepository, 119L);
 
         mockMvc.perform(get(MOVIES_API_URL + "/genres").param("subscribed", "true"))
                 .andExpect(status().isOk())
@@ -635,26 +638,6 @@ class MovieControllerTest {
                 .andExpect(jsonPath("$.vodProviders[0].name").value("Nowy VOD"));
 
         assertEquals("/nowy.png", vodProviderJpaRepository.findById(99998L).orElseThrow().getLogoPath());
-    }
-
-    @Test
-    void syncSingleMovieTest_shouldRefreshGenres() throws Exception {
-        wireMockServer.stubFor(WireMock.get(urlPathMatching("/movie/\\d+"))
-                .withQueryParam("append_to_response", equalTo(SAVE_DETAILS))
-                .willReturn(aResponse()
-                        .withHeader("Content-Type", "application/json")
-                        .withBodyFile("wiremock/tmdb_get_movie_save_response.json")));
-        Long movieId = findByTitle("Jurassic World: Odrodzenie").orElseThrow().getId();
-
-        mockMvc.perform(patch("/api/sync/movies/{movieId}", movieId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fieldChanges[?(@.fieldName == 'Genres')].oldValue").value("[Akcja]"))
-                .andExpect(jsonPath("$.fieldChanges[?(@.fieldName == 'Genres')].newValue")
-                        .value("[Animacja, Familijny, Fantasy, Komedia, Przygodowy]"));
-
-        mockMvc.perform(get(MOVIES_API_URL).param("genre", "16"))
-                .andExpect(jsonPath("$.totalElements").value(1))
-                .andExpect(jsonPath("$.content[0].id").value(movieId));
     }
 
     @Test

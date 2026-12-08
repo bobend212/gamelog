@@ -20,6 +20,23 @@ public class IgdbGameDetails {
 
     private List<IgdbScreenshot> screenshots;
 
+    private List<IgdbArtwork> artworks;
+
+    private List<IgdbVideo> videos;
+
+    private List<IgdbName> genres;
+
+    private List<IgdbName> themes;
+
+    @JsonProperty("game_modes")
+    private List<IgdbName> gameModes;
+
+    @JsonProperty("player_perspectives")
+    private List<IgdbName> playerPerspectives;
+
+    @JsonProperty("involved_companies")
+    private List<IgdbInvolvedCompany> involvedCompanies;
+
     @JsonProperty("release_dates")
     private List<IgdbReleaseDate> releaseDates;
 }

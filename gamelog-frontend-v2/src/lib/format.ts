@@ -50,3 +50,7 @@ export function countdown(days: number) {
 export function igdbCover(url: string) {
   return url.replace(/\/t_[^/]+\//, "/t_cover_big_2x/");
 }
+
+export function igdbScreenshot(url: string, size: "thumbnail" | "full") {
+  return size === "thumbnail" ? url.replace(/\/t_[^/]+\//, "/t_screenshot_big/") : url;
+}

@@ -6,6 +6,7 @@ import com.matkon.gamelog.domain.common.model.ContentLanguage;
 import com.matkon.gamelog.domain.common.model.PageResult;
 import com.matkon.gamelog.domain.common.model.SortDirection;
 import com.matkon.gamelog.domain.common.model.VodProviderCount;
+import com.matkon.gamelog.domain.common.ports.out.UserScopePort;
 import com.matkon.gamelog.domain.common.sync.FieldDifference;
 import com.matkon.gamelog.domain.common.sync.FieldSync;
 import com.matkon.gamelog.domain.common.sync.SyncResult;
@@ -23,7 +24,6 @@ import com.matkon.gamelog.domain.movie.ports.in.GetSingleMovieUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.SaveMovieUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.SearchMoviesUseCase;
 import com.matkon.gamelog.domain.movie.ports.in.SyncAllMoviesUseCase;
-import com.matkon.gamelog.domain.movie.ports.in.SyncSingleMovieUseCase;
 import com.matkon.gamelog.domain.movie.ports.out.MovieInfoPort;
 import com.matkon.gamelog.domain.movie.ports.out.MoviePersistencePort;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +45,7 @@ import java.util.function.Function;
 @Service
 @RequiredArgsConstructor
 public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
-        SearchMoviesUseCase, DeleteMovieUseCase, SaveMovieUseCase, SyncSingleMovieUseCase, SyncAllMoviesUseCase,
+        SearchMoviesUseCase, DeleteMovieUseCase, SaveMovieUseCase, SyncAllMoviesUseCase,
         GetMovieProvidersUseCase, GetMovieGenresUseCase {
 
     private static final List<FieldSync<Movie, ?>> SYNCED_FIELDS = List.of(
@@ -65,6 +65,7 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
 
     private final MoviePersistencePort moviePersistencePort;
     private final MovieInfoPort movieInfoPort;
+    private final UserScopePort userScopePort;
 
     @Override
     public PageResult<Movie> getMovies(int page, int size, String search, Long provider, boolean subscribed, Long genre,
@@ -85,14 +86,14 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
     }
 
     @Override
-    @Cacheable(value = "single_movie", key = "#id + '-' + #language")
+    @Cacheable(value = "single_movie")
     public Movie getSingleMovie(Long id, ContentLanguage language) {
         Movie movie = findExistingMovie(id);
         return movieInfoPort.getSingleMovieDetails(movie, language);
     }
 
     @Override
-    @Cacheable(value = "movies_search_results", key = "#query")
+    @Cacheable(value = "movies_search_results")
     public List<Movie> searchMovies(String query) {
         List<Movie> results = movieInfoPort.searchMovies(query);
         Map<Long, Long> ownedIds = moviePersistencePort.findByTmdbIds(results.stream().map(Movie::getTmdbId).toList()).stream()
@@ -126,24 +127,11 @@ public class MovieService implements GetMoviesUseCase, GetSingleMovieUseCase,
 
     @Override
     @CacheEvict(value = "single_movie", allEntries = true)
-    public SyncResult syncSingleMovie(Long movieId) {
-        Movie localMovie = findExistingMovie(movieId);
-        Movie latestMovieData = movieInfoPort.getSaveMovieDetails(localMovie.getTmdbId());
-
-        List<FieldDifference> changes = SYNCED_FIELDS.stream()
-                .map(field -> field.sync(localMovie, latestMovieData, latestMovieData.getTitle()))
-                .flatMap(Optional::stream)
-                .toList();
-
-        if (!changes.isEmpty()) {
-            moviePersistencePort.save(localMovie);
-        }
-        return new SyncResult(1, changes.isEmpty() ? 0 : 1, changes);
+    public SyncResult syncAllMovies() {
+        return userScopePort.acrossAllUsers(this::syncMovies);
     }
 
-    @Override
-    @CacheEvict(value = "single_movie", allEntries = true)
-    public SyncResult syncAllMovies() {
+    private SyncResult syncMovies() {
         List<Movie> movies = moviePersistencePort.findAll();
         Map<Long, Movie> latestByTmdbId = movieInfoPort.getMoviesDetails(movies.stream().map(Movie::getTmdbId).toList());
 

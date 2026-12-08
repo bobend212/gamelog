@@ -16,6 +16,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.TenantId;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -31,6 +32,9 @@ public class GameEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @TenantId
+    private Long userId;
 
     @Enumerated(EnumType.STRING)
     private GameStatus status = GameStatus.WISHLIST;

@@ -8,6 +8,7 @@ import com.matkon.gamelog.domain.game.ports.out.GamePersistencePort;
 import com.matkon.gamelog.infrastructure.game.database.GameEntity;
 import com.matkon.gamelog.infrastructure.game.database.GameJpaRepository;
 import com.matkon.gamelog.infrastructure.integration.igdb.IgdbTokenService;
+import com.matkon.gamelog.infrastructure.user.database.UserJpaRepository;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +18,8 @@ import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,17 +40,21 @@ import static com.matkon.gamelog.IntegrationTestHelper.GAMES_API_URL;
 import static com.matkon.gamelog.IntegrationTestHelper.IGDB_API_PATH;
 import static com.matkon.gamelog.IntegrationTestHelper.IGDB_TOKEN_PATH;
 import static com.matkon.gamelog.IntegrationTestHelper.RESPONSE_FILES_PATH;
+import static com.matkon.gamelog.IntegrationTestHelper.familyUser;
 import static com.matkon.gamelog.IntegrationTestHelper.readJsonFile;
 import static com.matkon.gamelog.IntegrationTestHelper.startWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.stopWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.wireMockServer;
 import static com.matkon.gamelog.IntegrationTestHelper.wiremockProperties;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -70,6 +77,12 @@ class GameControllerTest {
 
     @Autowired
     IgdbTokenService igdbTokenService;
+
+    @Autowired
+    UserJpaRepository userJpaRepository;
+
+    @Autowired
+    UserDetailsService userDetailsService;
 
     @DynamicPropertySource
     static void configure(DynamicPropertyRegistry registry) {
@@ -254,6 +267,22 @@ class GameControllerTest {
     }
 
     @Test
+    void updateGameTest_longNotesShouldBeSaved() throws Exception {
+        GameEntity witcher = findByTitle("The Witcher 3").orElseThrow();
+        String notes = "Side quests worth doing. ".repeat(80);
+
+        mockMvc.perform(patch(GAMES_API_URL + "/{id}", witcher.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"notes": "%s"}
+                                """.formatted(notes)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.notes").value(notes));
+
+        assertEquals(notes, gameJpaRepository.findById(witcher.getId()).orElseThrow().getNotes());
+    }
+
+    @Test
     void updateGameTest_partialUpdateKeepsOmittedFields() throws Exception {
         GameEntity witcher = findByTitle("The Witcher 3").orElseThrow();
 
@@ -334,6 +363,22 @@ class GameControllerTest {
         mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "added later"))
                 .andExpect(jsonPath("$[0].libraryId").value(savedId))
                 .andExpect(jsonPath("$[0].libraryStatus").value("WISHLIST"));
+    }
+
+    @Test
+    void searchGamesTest_shouldMarkOnlyGamesOfTheSearchingUser() throws Exception {
+        UserDetails family = familyUser(userJpaRepository, userDetailsService);
+        Long witcherId = findByTitle("The Witcher 3").orElseThrow().getId();
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
+                .withRequestBody(containing("search \"witcher per user\";"))
+                .willReturn(okJson("""
+                        [{"id": 1001, "name": "The Witcher 3"}]
+                        """)));
+
+        mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "witcher per user"))
+                .andExpect(jsonPath("$[0].libraryId").value(witcherId));
+        mockMvc.perform(get(GAMES_API_URL + "/search").param("query", "witcher per user").with(user(family)))
+                .andExpect(jsonPath("$[0].libraryId").isEmpty());
     }
 
     @Test
@@ -617,17 +662,63 @@ class GameControllerTest {
     void getGameDetailsTest() throws Exception {
         GameEntity witcher = findByTitle("The Witcher 3").orElseThrow();
         stubIgdbGames("where id = 1001;", "wiremock/igdb_game_details_response.json");
+        stubIgdbTimeToBeat("wiremock/igdb_time_to_beat_response.json");
 
         mockMvc.perform(get(GAMES_API_URL + "/details/{id}", witcher.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.game.title").value("The Witcher 3"))
                 .andExpect(jsonPath("$.details.summary").value("Open world action RPG."))
+                .andExpect(jsonPath("$.details.storyline").value("Geralt of Rivia searches for his adopted daughter."))
+                .andExpect(jsonPath("$.details.igdbUrl").value("https://www.igdb.com/games/the-witcher-3-wild-hunt"))
                 .andExpect(jsonPath("$.details.igdbLastUpdated").value("2023-11-14"))
-                .andExpect(jsonPath("$.details.additionalImageUrl").value("https://images.igdb.com/igdb/image/upload/t_1080p/sc8oqa.jpg"))
+                .andExpect(jsonPath("$.details.additionalImageUrl").value("https://images.igdb.com/igdb/image/upload/t_1080p/ar3lzk.jpg"))
                 .andExpect(jsonPath("$.details.releaseDates[0].platform").value("PC (Microsoft Windows)"))
                 .andExpect(jsonPath("$.details.releaseDates[1].platform").value("PlayStation 4"))
                 .andExpect(jsonPath("$.details.releaseDates[0].releases[0].date").value("2015-05-19"))
-                .andExpect(jsonPath("$.details.releaseDates[0].releases[0].status").value("FULL_RELEASE"));
+                .andExpect(jsonPath("$.details.releaseDates[0].releases[0].status").value("FULL_RELEASE"))
+                .andExpect(jsonPath("$.details.genres", contains("Role-playing (RPG)", "Adventure")))
+                .andExpect(jsonPath("$.details.themes", contains("Action", "Open world")))
+                .andExpect(jsonPath("$.details.gameModes", contains("Single player")))
+                .andExpect(jsonPath("$.details.perspectives", contains("Third person")))
+                .andExpect(jsonPath("$.details.developers", contains("CD Projekt RED")))
+                .andExpect(jsonPath("$.details.publishers", contains("WB Games")))
+                .andExpect(jsonPath("$.details.trailerKey").value("launch100"))
+                .andExpect(jsonPath("$.details.videos[*].key", contains("gameplay300", "diary200", "launch100")))
+                .andExpect(jsonPath("$.details.videos[0].name").value("Gameplay Trailer"))
+                .andExpect(jsonPath("$.details.screenshots", contains(
+                        "https://images.igdb.com/igdb/image/upload/t_1080p/sc8oqa.jpg",
+                        "https://images.igdb.com/igdb/image/upload/t_1080p/sc8oqb.jpg")))
+                .andExpect(jsonPath("$.details.timeToBeat.mainStory").value(38))
+                .andExpect(jsonPath("$.details.timeToBeat.mainExtras").value(72))
+                .andExpect(jsonPath("$.details.timeToBeat.completionist").value(162))
+                .andExpect(jsonPath("$.details.timeToBeat.submissions").value(43));
+    }
+
+    @Test
+    void getGameDetailsTest_implausibleTimeToBeatShouldBeLeftOut() throws Exception {
+        GameEntity witcher = findByTitle("The Witcher 3").orElseThrow();
+        stubIgdbGames("where id = 1001;", "wiremock/igdb_game_details_response.json");
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/game_time_to_beats"))
+                .willReturn(okJson("""
+                        [{"game_id": 1001, "hastily": 5918400, "normally": 23577840, "completely": 1162800, "count": 8}]
+                        """)));
+
+        mockMvc.perform(get(GAMES_API_URL + "/details/{id}", witcher.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.details.timeToBeat").value(nullValue()));
+    }
+
+    @Test
+    void getGameDetailsTest_withoutTimeToBeatShouldReturnNull() throws Exception {
+        GameEntity witcher = findByTitle("The Witcher 3").orElseThrow();
+        stubIgdbGames("where id = 1001;", "wiremock/igdb_game_details_response.json");
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/game_time_to_beats"))
+                .willReturn(okJson("[]")));
+
+        mockMvc.perform(get(GAMES_API_URL + "/details/{id}", witcher.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.details.timeToBeat").value(nullValue()))
+                .andExpect(jsonPath("$.details.genres", contains("Role-playing (RPG)", "Adventure")));
     }
 
     @Test
@@ -701,6 +792,14 @@ class GameControllerTest {
     private void stubIgdbGames(String queryFragment, String bodyFile) {
         wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
                 .withRequestBody(containing(queryFragment))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile(bodyFile)));
+    }
+
+    private void stubIgdbTimeToBeat(String bodyFile) {
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/game_time_to_beats"))
+                .withRequestBody(containing("where game_id = 1001;"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBodyFile(bodyFile)));

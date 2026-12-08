@@ -173,6 +173,19 @@ describe("games library", () => {
   });
 });
 
+const noExtras = {
+  genres: [],
+  themes: [],
+  gameModes: [],
+  perspectives: [],
+  developers: [],
+  publishers: [],
+  trailerKey: null,
+  videos: [],
+  screenshots: [],
+  timeToBeat: null,
+};
+
 describe("game details", () => {
   it("shows IGDB details and lets the entry be edited", async () => {
     const api = mockLibrary([deadSpace]);
@@ -189,6 +202,7 @@ describe("game details", () => {
             releaseDates: [
               { platform: "PC", releases: [{ date: "2023-01-27", status: "FULL_RELEASE" }] },
             ],
+            ...noExtras,
           },
         }),
       ),
@@ -200,6 +214,9 @@ describe("game details", () => {
       await screen.findByRole("heading", { name: "Dead Space", level: 1 }),
     ).toBeInTheDocument();
     expect(screen.getByText("A sci-fi survival horror remake.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Trailer" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Time to beat" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Details" })).not.toBeInTheDocument();
     const releases = screen.getByRole("table");
     expect(
       within(releases).getByRole("row", { name: "PC 27 Jan 2023 Full release" }),
@@ -214,5 +231,96 @@ describe("game details", () => {
 
     await waitFor(() => expect(api.patches).toEqual([{ id: 6, body: { rating: 5 } }]));
     expect(within(entry).getByText("5.0 of 5")).toBeInTheDocument();
+
+    await userEvent.click(within(entry).getByRole("button", { name: "Switch" }));
+
+    await waitFor(() =>
+      expect(api.patches.at(-1)).toEqual({ id: 6, body: { platform: "Switch" } }),
+    );
+  });
+
+  it("shows genres, time to beat, details, videos and screenshots from IGDB", async () => {
+    mockLibrary([deadSpace]);
+    server.use(
+      http.get("*/api/games/details/:id", () =>
+        HttpResponse.json({
+          game: deadSpace,
+          details: {
+            storyline: null,
+            summary: null,
+            igdbLastUpdated: null,
+            additionalImageUrl: null,
+            igdbUrl: null,
+            releaseDates: [],
+            genres: ["Shooter", "Adventure"],
+            themes: ["Horror", "Science fiction"],
+            gameModes: ["Single player"],
+            perspectives: ["Third person"],
+            developers: ["Motive Studio"],
+            publishers: ["Electronic Arts", "EA Play"],
+            trailerKey: "launch1",
+            videos: [
+              { key: "launch1", name: "Launch Trailer" },
+              { key: "story2", name: null },
+            ],
+            screenshots: [
+              "https://images.igdb.com/igdb/image/upload/t_1080p/sc1.jpg",
+              "https://images.igdb.com/igdb/image/upload/t_1080p/sc2.jpg",
+            ],
+            timeToBeat: { mainStory: 12, mainExtras: null, completionist: 24, submissions: 1 },
+          },
+        }),
+      ),
+    );
+
+    renderApp("/games/library/6");
+
+    const genres = await screen.findByRole("list", { name: "Genres" });
+    expect(
+      within(genres)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Shooter", "Adventure"]);
+
+    const timeToBeat = screen.getByRole("region", { name: "Time to beat" });
+    expect(within(timeToBeat).getByText("Main story").nextSibling).toHaveTextContent("12 h");
+    expect(within(timeToBeat).getByText("Completionist").nextSibling).toHaveTextContent("24 h");
+    expect(within(timeToBeat).queryByText("Main + extras")).not.toBeInTheDocument();
+    expect(within(timeToBeat).getByText("Average of 1 player report on IGDB.")).toBeInTheDocument();
+
+    const facts = screen.getByRole("region", { name: "Details" });
+    expect(within(facts).getByText("Developer").nextSibling).toHaveTextContent("Motive Studio");
+    expect(within(facts).getByText("Publishers").nextSibling).toHaveTextContent(
+      "Electronic Arts, EA Play",
+    );
+    expect(within(facts).getByText("Themes").nextSibling).toHaveTextContent(
+      "Horror, Science fiction",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Trailer" }));
+    expect(await screen.findByTitle("Dead Space trailer")).toHaveAttribute(
+      "src",
+      "https://www.youtube-nocookie.com/embed/launch1?autoplay=1",
+    );
+    await userEvent.keyboard("{Escape}");
+
+    const videos = screen.getByRole("region", { name: "Videos" });
+    await userEvent.click(within(videos).getByRole("button", { name: "Play Video" }));
+    expect(await screen.findByTitle("Dead Space: Video")).toHaveAttribute(
+      "src",
+      "https://www.youtube-nocookie.com/embed/story2?autoplay=1",
+    );
+    await userEvent.keyboard("{Escape}");
+
+    const images = screen.getByRole("region", { name: "Images" });
+    expect(images.querySelector("img")).toHaveAttribute(
+      "src",
+      "https://images.igdb.com/igdb/image/upload/t_screenshot_big/sc1.jpg",
+    );
+    await userEvent.click(within(images).getByRole("button", { name: "Open image 2 of 2" }));
+    expect(await screen.findByAltText("Dead Space, still 2")).toHaveAttribute(
+      "src",
+      "https://images.igdb.com/igdb/image/upload/t_1080p/sc2.jpg",
+    );
   });
 });

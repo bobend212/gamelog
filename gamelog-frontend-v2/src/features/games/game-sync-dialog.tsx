@@ -14,7 +14,7 @@ export function GameSyncDialog() {
   return (
     <SyncDialog
       source="IGDB"
-      description="Refreshes titles, release dates and covers. Your ratings, notes and play time stay as they are."
+      description="Refreshes titles, release dates and covers in every library. Ratings, notes and play time stay as they are."
       noun={{ one: "game", many: "games" }}
       first={first}
       options={options}

@@ -105,6 +105,14 @@ class OpenApiContractTest {
     }
 
     @Test
+    void authContractRequiresEveryProperty() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(SCHEMAS + "CurrentUserResponse.required", containsInAnyOrder("id", "username", "role")))
+                .andExpect(jsonPath(SCHEMAS + "LoginRequest.required", containsInAnyOrder("username", "password")));
+    }
+
+    @Test
     void gameUpdateRequestKeepsPropertiesOptionalAndClearableOnesNullable() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())

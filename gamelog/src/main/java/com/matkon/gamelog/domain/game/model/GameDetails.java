@@ -22,4 +22,14 @@ public class GameDetails {
     private String additionalImageUrl;
     private String igdbUrl;
     private List<PlatformReleaseDates> releaseDates;
+    private List<String> genres;
+    private List<String> themes;
+    private List<String> gameModes;
+    private List<String> perspectives;
+    private List<String> developers;
+    private List<String> publishers;
+    private String trailerKey;
+    private List<GameVideo> videos;
+    private List<String> screenshots;
+    private TimeToBeat timeToBeat;
 }

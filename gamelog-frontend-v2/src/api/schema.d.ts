@@ -4,6 +4,58 @@
  */
 
 export interface paths {
+    "/api/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change your own password, logs out your other sessions */
+        put: operations["changePassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the role of a user and block or unblock them, ends their sessions on a change */
+        put: operations["updateAccess"];
+        post?: never;
+        /** Delete a user with their whole library */
+        delete: operations["deleteUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set a new password for a user and end their sessions */
+        put: operations["setPassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tv-shows/{tmdbId}": {
         parameters: {
             query?: never;
@@ -49,6 +101,58 @@ export interface paths {
         put?: never;
         /** [IGDB API] Save game - by externalId */
         post: operations["saveGame"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log out and end the session */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log in with username and password and start a session */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get every user with the size of their library */
+        get: operations["getUsers"];
+        put?: never;
+        /** Create a user account */
+        post: operations["createUser"];
         delete?: never;
         options?: never;
         head?: never;
@@ -174,23 +278,6 @@ export interface paths {
         head?: never;
         /** [TMDB API] Sync all movies */
         patch: operations["syncMovies"];
-        trace?: never;
-    };
-    "/api/sync/movies/{movieId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** [TMDB API] Sync single movie - by movieId */
-        patch: operations["syncSingleMovie"];
         trace?: never;
     };
     "/api/sync/games": {
@@ -534,6 +621,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the logged in user */
+        get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/movies/{movieId}": {
         parameters: {
             query?: never;
@@ -555,6 +659,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ChangePasswordRequest: {
+            currentPassword: string;
+            newPassword: string;
+        };
+        UserAccessRequest: {
+            /** @enum {string} */
+            role: "ADMIN" | "USER";
+            enabled?: boolean;
+        };
+        UserPasswordRequest: {
+            password: string;
+        };
         SeasonResponse: {
             /** Format: int64 */
             id: number;
@@ -665,6 +781,23 @@ export interface components {
             imageUrl: string | null;
             /** Format: int32 */
             playTime: number | null;
+        };
+        LoginRequest: {
+            username: string;
+            password: string;
+        };
+        CurrentUserResponse: {
+            /** Format: int64 */
+            id: number;
+            username: string;
+            /** @enum {string} */
+            role: "ADMIN" | "USER";
+        };
+        CreateUserRequest: {
+            username: string;
+            password: string;
+            /** @enum {string} */
+            role: "ADMIN" | "USER";
         };
         FieldChange: {
             title: string;
@@ -898,10 +1031,24 @@ export interface components {
             additionalImageUrl: string | null;
             igdbUrl: string | null;
             releaseDates: components["schemas"]["PlatformReleaseDates"][];
+            genres: string[];
+            themes: string[];
+            gameModes: string[];
+            perspectives: string[];
+            developers: string[];
+            publishers: string[];
+            trailerKey: string | null;
+            videos: components["schemas"]["GameVideo"][];
+            screenshots: string[];
+            timeToBeat: components["schemas"]["TimeToBeat"] | null;
         };
         GameDetailsResponse: {
             game: components["schemas"]["GameResponse"];
             details: components["schemas"]["ExternalDetails"] | null;
+        };
+        GameVideo: {
+            key: string;
+            name: string | null;
         };
         PlatformReleaseDates: {
             platform: string;
@@ -911,6 +1058,16 @@ export interface components {
             /** Format: date */
             date: string;
             status: string | null;
+        };
+        TimeToBeat: {
+            /** Format: int32 */
+            mainStory: number | null;
+            /** Format: int32 */
+            mainExtras: number | null;
+            /** Format: int32 */
+            completionist: number | null;
+            /** Format: int32 */
+            submissions: number;
         };
         DashboardResponse: {
             stats: components["schemas"]["GameStats"];
@@ -962,6 +1119,24 @@ export interface components {
             /** Format: int64 */
             hours: number;
         };
+        AdminUserResponse: {
+            /** Format: int64 */
+            id: number;
+            username: string;
+            /** @enum {string} */
+            role: "ADMIN" | "USER";
+            enabled: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastLoginAt: string | null;
+            /** Format: int64 */
+            games: number;
+            /** Format: int64 */
+            movies: number;
+            /** Format: int64 */
+            tvShows: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -971,6 +1146,145 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password changed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request - Your current password is wrong. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserAccessRequest"];
+            };
+        };
+        responses: {
+            /** @description Access updated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request - You cannot change your own access. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found - User was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description User deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request - You cannot delete your own account. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found - User was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password set */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad request - You cannot reset your own password here. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found - User was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     saveTVShow: {
         parameters: {
             query?: {
@@ -1092,6 +1406,106 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["GameResponse"];
                 };
+            };
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Logged out */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Logged in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CurrentUserResponse"];
+                };
+            };
+            /** @description Invalid username or password */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CurrentUserResponse"];
+                };
+            };
+        };
+    };
+    getUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successfully retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminUserResponse"][];
+                };
+            };
+        };
+    };
+    createUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUserRequest"];
+            };
+        };
+        responses: {
+            /** @description User created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict - Username already taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1286,28 +1700,6 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successfully retrieved */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SyncResponse"];
-                };
-            };
-        };
-    };
-    syncSingleMovie: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                movieId: number;
-            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1845,6 +2237,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DashboardResponse"];
+                };
+            };
+        };
+    };
+    me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successfully retrieved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CurrentUserResponse"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CurrentUserResponse"];
                 };
             };
         };
