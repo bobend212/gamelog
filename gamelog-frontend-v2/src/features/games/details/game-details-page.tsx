@@ -2,11 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ExternalLink, Heart, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
+import { BackdropGallery } from "@/components/backdrop-gallery";
 import { Page } from "@/components/layout/page";
 import { LoadError } from "@/components/load-error";
+import { TrailerButton } from "@/components/trailer-button";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate } from "@/lib/format";
+import { VideoGallery } from "@/components/video-gallery";
+import { formatDate, igdbScreenshot } from "@/lib/format";
 import { GameCover } from "../game-cover";
 import { GameEntryForm } from "../game-entry-form";
 import { useRemoveGame } from "../mutations";
@@ -16,6 +19,7 @@ import type { Game, GameDetails } from "../types";
 import { useGameEntry } from "../use-game-entry";
 
 type ExternalDetails = NonNullable<GameDetails["details"]>;
+type TimeToBeat = NonNullable<ExternalDetails["timeToBeat"]>;
 
 export function GameDetailsPage({ id }: { id: number }) {
   const { data, isPending, isError, refetch } = useQuery(gameDetailsQuery(id));
@@ -46,9 +50,13 @@ function GameDetailsContent({ game, details }: { game: Game; details: ExternalDe
   return (
     <>
       <div className="flex flex-col">
-        <div className="h-44 overflow-hidden rounded-2xl bg-muted md:h-64">
+        <div className="h-44 overflow-hidden rounded-2xl bg-muted md:h-72">
           {details?.additionalImageUrl && (
-            <img src={details.additionalImageUrl} alt="" className="size-full object-cover" />
+            <img
+              src={details.additionalImageUrl}
+              alt=""
+              className="size-full object-cover object-[center_25%]"
+            />
           )}
         </div>
         <div className="flex flex-wrap items-end gap-5 px-2 md:gap-6">
@@ -75,13 +83,32 @@ function GameDetailsContent({ game, details }: { game: Game; details: ExternalDe
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            {details?.igdbUrl && (
-              <Button variant="outline" size="lg" className="self-start" asChild>
-                <a href={details.igdbUrl} target="_blank" rel="noreferrer">
-                  View on IGDB
-                  <ExternalLink aria-hidden />
-                </a>
-              </Button>
+            {details && details.genres.length > 0 && (
+              <ul aria-label="Genres" className="flex flex-wrap gap-1.5">
+                {details.genres.map((genre) => (
+                  <li
+                    key={genre}
+                    className="rounded-full border px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+                  >
+                    {genre}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {(details?.trailerKey || details?.igdbUrl) && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {details.trailerKey && (
+                  <TrailerButton videoKey={details.trailerKey} title={game.title} />
+                )}
+                {details.igdbUrl && (
+                  <Button variant="outline" size="lg" asChild>
+                    <a href={details.igdbUrl} target="_blank" rel="noreferrer">
+                      View on IGDB
+                      <ExternalLink aria-hidden />
+                    </a>
+                  </Button>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -90,7 +117,7 @@ function GameDetailsContent({ game, details }: { game: Game; details: ExternalDe
       <div className="flex flex-wrap items-start gap-8">
         <div className="flex min-w-0 flex-[2_1_480px] flex-col gap-8">
           {details ? (
-            <IgdbDetails details={details} />
+            <IgdbDetails details={details} title={game.title} />
           ) : (
             <p className="rounded-2xl border border-dashed p-5 text-sm text-muted-foreground">
               IGDB has no extra details for this game.
@@ -103,7 +130,7 @@ function GameDetailsContent({ game, details }: { game: Game; details: ExternalDe
   );
 }
 
-function IgdbDetails({ details }: { details: ExternalDetails }) {
+function IgdbDetails({ details, title }: { details: ExternalDetails; title: string }) {
   const [storyOpen, setStoryOpen] = useState(false);
 
   return (
@@ -134,6 +161,10 @@ function IgdbDetails({ details }: { details: ExternalDetails }) {
           </button>
         </section>
       )}
+      {details.timeToBeat && <TimeToBeatSection timeToBeat={details.timeToBeat} />}
+      <GameFacts details={details} />
+      <VideoGallery videos={details.videos} title={title} />
+      <BackdropGallery backdrops={details.screenshots} title={title} imageUrl={igdbScreenshot} />
       {details.releaseDates.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold tracking-tight">Release dates</h2>
@@ -172,6 +203,72 @@ function IgdbDetails({ details }: { details: ExternalDetails }) {
         </section>
       )}
     </>
+  );
+}
+
+const ttbColumns = ["", "grid-cols-1", "grid-cols-2", "grid-cols-3"];
+
+function TimeToBeatSection({ timeToBeat }: { timeToBeat: TimeToBeat }) {
+  const headingId = useId();
+  const items = [
+    { label: "Main story", hours: timeToBeat.mainStory },
+    { label: "Main + extras", hours: timeToBeat.mainExtras },
+    { label: "Completionist", hours: timeToBeat.completionist },
+  ].filter((item) => item.hours != null);
+  const reports = timeToBeat.submissions;
+
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-3">
+      <h2 id={headingId} className="text-xl font-semibold tracking-tight">
+        Time to beat
+      </h2>
+      <dl
+        className={`grid gap-px overflow-hidden rounded-2xl border bg-border ${ttbColumns[items.length]}`}
+      >
+        {items.map((item) => (
+          <div key={item.label} className="flex min-w-0 flex-col gap-1 bg-card px-4 py-3.5">
+            <dt className="text-[12.5px] text-muted-foreground">{item.label}</dt>
+            <dd className="text-2xl font-semibold tracking-tight">{item.hours} h</dd>
+          </div>
+        ))}
+      </dl>
+      {reports > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Average of {reports} player {reports === 1 ? "report" : "reports"} on IGDB.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function GameFacts({ details }: { details: ExternalDetails }) {
+  const headingId = useId();
+  const facts = [
+    { label: ["Developer", "Developers"], values: details.developers },
+    { label: ["Publisher", "Publishers"], values: details.publishers },
+    { label: ["Game mode", "Game modes"], values: details.gameModes },
+    { label: ["Perspective", "Perspectives"], values: details.perspectives },
+    { label: ["Theme", "Themes"], values: details.themes },
+  ].filter((fact) => fact.values.length > 0);
+
+  if (facts.length === 0) return null;
+
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-3">
+      <h2 id={headingId} className="text-xl font-semibold tracking-tight">
+        Details
+      </h2>
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-4 rounded-2xl border bg-card p-5 sm:grid-cols-2">
+        {facts.map(({ label, values }) => (
+          <div key={label[0]} className="flex min-w-0 flex-col gap-1">
+            <dt className="text-[12.5px] text-muted-foreground">
+              {values.length === 1 ? label[0] : label[1]}
+            </dt>
+            <dd className="text-sm leading-relaxed font-medium">{values.join(", ")}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -223,7 +320,7 @@ function EntryPanel({ initial }: { initial: Game }) {
 function DetailsSkeleton() {
   return (
     <div className="flex flex-col gap-6">
-      <Skeleton className="h-44 rounded-2xl md:h-64" />
+      <Skeleton className="h-44 rounded-2xl md:h-72" />
       <Skeleton className="h-10 w-2/3" />
       <Skeleton className="h-40 rounded-2xl" />
     </div>

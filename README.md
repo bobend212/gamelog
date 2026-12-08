@@ -27,7 +27,7 @@ Full-stack app and a learning playground for **Hexagonal Architecture** (Ports &
 - **Overview:** now playing, library counts, upcoming and just released wishlist games, play time stats (hours, completions per year), recently updated.
 - **Library:** status tabs (Wishlist, Playing, Completed, Online, Dropped), search, sorting, grid or list view.
 - **Editing with autosave:** status, rating 0-5, platform, play time, completion date, notes, favorite.
-- **Game page** with IGDB details.
+- **Game page:** key art, trailer and videos, screenshots, time to beat, genres, developers and publishers, game modes, release dates.
 
 ### TV shows
 

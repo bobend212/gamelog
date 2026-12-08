@@ -46,6 +46,8 @@ import static com.matkon.gamelog.IntegrationTestHelper.startWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.stopWireMock;
 import static com.matkon.gamelog.IntegrationTestHelper.wireMockServer;
 import static com.matkon.gamelog.IntegrationTestHelper.wiremockProperties;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -262,6 +264,22 @@ class GameControllerTest {
                                 {"notes": "This should fail"}
                                 """))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void updateGameTest_longNotesShouldBeSaved() throws Exception {
+        GameEntity witcher = findByTitle("The Witcher 3").orElseThrow();
+        String notes = "Side quests worth doing. ".repeat(80);
+
+        mockMvc.perform(patch(GAMES_API_URL + "/{id}", witcher.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"notes": "%s"}
+                                """.formatted(notes)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.notes").value(notes));
+
+        assertEquals(notes, gameJpaRepository.findById(witcher.getId()).orElseThrow().getNotes());
     }
 
     @Test
@@ -644,17 +662,63 @@ class GameControllerTest {
     void getGameDetailsTest() throws Exception {
         GameEntity witcher = findByTitle("The Witcher 3").orElseThrow();
         stubIgdbGames("where id = 1001;", "wiremock/igdb_game_details_response.json");
+        stubIgdbTimeToBeat("wiremock/igdb_time_to_beat_response.json");
 
         mockMvc.perform(get(GAMES_API_URL + "/details/{id}", witcher.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.game.title").value("The Witcher 3"))
                 .andExpect(jsonPath("$.details.summary").value("Open world action RPG."))
+                .andExpect(jsonPath("$.details.storyline").value("Geralt of Rivia searches for his adopted daughter."))
+                .andExpect(jsonPath("$.details.igdbUrl").value("https://www.igdb.com/games/the-witcher-3-wild-hunt"))
                 .andExpect(jsonPath("$.details.igdbLastUpdated").value("2023-11-14"))
-                .andExpect(jsonPath("$.details.additionalImageUrl").value("https://images.igdb.com/igdb/image/upload/t_1080p/sc8oqa.jpg"))
+                .andExpect(jsonPath("$.details.additionalImageUrl").value("https://images.igdb.com/igdb/image/upload/t_1080p/ar3lzk.jpg"))
                 .andExpect(jsonPath("$.details.releaseDates[0].platform").value("PC (Microsoft Windows)"))
                 .andExpect(jsonPath("$.details.releaseDates[1].platform").value("PlayStation 4"))
                 .andExpect(jsonPath("$.details.releaseDates[0].releases[0].date").value("2015-05-19"))
-                .andExpect(jsonPath("$.details.releaseDates[0].releases[0].status").value("FULL_RELEASE"));
+                .andExpect(jsonPath("$.details.releaseDates[0].releases[0].status").value("FULL_RELEASE"))
+                .andExpect(jsonPath("$.details.genres", contains("Role-playing (RPG)", "Adventure")))
+                .andExpect(jsonPath("$.details.themes", contains("Action", "Open world")))
+                .andExpect(jsonPath("$.details.gameModes", contains("Single player")))
+                .andExpect(jsonPath("$.details.perspectives", contains("Third person")))
+                .andExpect(jsonPath("$.details.developers", contains("CD Projekt RED")))
+                .andExpect(jsonPath("$.details.publishers", contains("WB Games")))
+                .andExpect(jsonPath("$.details.trailerKey").value("launch100"))
+                .andExpect(jsonPath("$.details.videos[*].key", contains("gameplay300", "diary200", "launch100")))
+                .andExpect(jsonPath("$.details.videos[0].name").value("Gameplay Trailer"))
+                .andExpect(jsonPath("$.details.screenshots", contains(
+                        "https://images.igdb.com/igdb/image/upload/t_1080p/sc8oqa.jpg",
+                        "https://images.igdb.com/igdb/image/upload/t_1080p/sc8oqb.jpg")))
+                .andExpect(jsonPath("$.details.timeToBeat.mainStory").value(38))
+                .andExpect(jsonPath("$.details.timeToBeat.mainExtras").value(72))
+                .andExpect(jsonPath("$.details.timeToBeat.completionist").value(162))
+                .andExpect(jsonPath("$.details.timeToBeat.submissions").value(43));
+    }
+
+    @Test
+    void getGameDetailsTest_implausibleTimeToBeatShouldBeLeftOut() throws Exception {
+        GameEntity witcher = findByTitle("The Witcher 3").orElseThrow();
+        stubIgdbGames("where id = 1001;", "wiremock/igdb_game_details_response.json");
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/game_time_to_beats"))
+                .willReturn(okJson("""
+                        [{"game_id": 1001, "hastily": 5918400, "normally": 23577840, "completely": 1162800, "count": 8}]
+                        """)));
+
+        mockMvc.perform(get(GAMES_API_URL + "/details/{id}", witcher.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.details.timeToBeat").value(nullValue()));
+    }
+
+    @Test
+    void getGameDetailsTest_withoutTimeToBeatShouldReturnNull() throws Exception {
+        GameEntity witcher = findByTitle("The Witcher 3").orElseThrow();
+        stubIgdbGames("where id = 1001;", "wiremock/igdb_game_details_response.json");
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/game_time_to_beats"))
+                .willReturn(okJson("[]")));
+
+        mockMvc.perform(get(GAMES_API_URL + "/details/{id}", witcher.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.details.timeToBeat").value(nullValue()))
+                .andExpect(jsonPath("$.details.genres", contains("Role-playing (RPG)", "Adventure")));
     }
 
     @Test
@@ -728,6 +792,14 @@ class GameControllerTest {
     private void stubIgdbGames(String queryFragment, String bodyFile) {
         wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/games"))
                 .withRequestBody(containing(queryFragment))
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBodyFile(bodyFile)));
+    }
+
+    private void stubIgdbTimeToBeat(String bodyFile) {
+        wireMockServer.stubFor(WireMock.post(urlEqualTo(IGDB_API_PATH + "/game_time_to_beats"))
+                .withRequestBody(containing("where game_id = 1001;"))
                 .willReturn(aResponse()
                         .withHeader("Content-Type", "application/json")
                         .withBodyFile(bodyFile)));

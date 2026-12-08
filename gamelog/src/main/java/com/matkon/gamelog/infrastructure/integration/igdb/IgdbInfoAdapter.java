@@ -5,6 +5,7 @@ import com.matkon.gamelog.domain.game.model.GameDetails;
 import com.matkon.gamelog.domain.game.ports.out.GameInfoPort;
 import com.matkon.gamelog.infrastructure.integration.igdb.dto.IgdbGame;
 import com.matkon.gamelog.infrastructure.integration.igdb.dto.IgdbGameDetails;
+import com.matkon.gamelog.infrastructure.integration.igdb.dto.IgdbTimeToBeat;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -104,6 +105,17 @@ public class IgdbInfoAdapter implements GameInfoPort {
                        updated_at,
                        url,
                        screenshots.image_id,
+                       artworks.image_id,
+                       artworks.artwork_type,
+                       videos.name,
+                       videos.video_id,
+                       genres.name,
+                       themes.name,
+                       game_modes.name,
+                       player_perspectives.name,
+                       involved_companies.company.name,
+                       involved_companies.developer,
+                       involved_companies.publisher,
                        release_dates.date,
                        release_dates.platform.name,
                        release_dates.status.name;
@@ -120,6 +132,18 @@ public class IgdbInfoAdapter implements GameInfoPort {
             return null;
         }
 
-        return mapper.mapIgdbGameDetailsDtoToGameDetails(response[0]);
+        GameDetails details = mapper.mapIgdbGameDetailsDtoToGameDetails(response[0]);
+        details.setTimeToBeat(mapper.mapTimeToBeat(getTimeToBeat(externalId)));
+        return details;
+    }
+
+    private IgdbTimeToBeat getTimeToBeat(Long externalId) {
+        IgdbTimeToBeat[] response = restClient.post()
+                .uri("/game_time_to_beats")
+                .body("fields hastily, normally, completely, count; where game_id = %d;".formatted(externalId))
+                .retrieve()
+                .body(IgdbTimeToBeat[].class);
+
+        return response == null || response.length == 0 ? null : response[0];
     }
 }

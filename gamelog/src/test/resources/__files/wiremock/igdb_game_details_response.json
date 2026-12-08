@@ -8,6 +8,89 @@
     "screenshots": [
       {
         "image_id": "sc8oqa"
+      },
+      {
+        "image_id": "sc8oqb"
+      }
+    ],
+    "artworks": [
+      {
+        "image_id": "ar3lze",
+        "artwork_type": 1
+      },
+      {
+        "image_id": "ar3lzk",
+        "artwork_type": 2
+      }
+    ],
+    "videos": [
+      {
+        "id": 100,
+        "name": "Launch Trailer",
+        "video_id": "launch100"
+      },
+      {
+        "id": 300,
+        "name": "Gameplay Trailer",
+        "video_id": "gameplay300"
+      },
+      {
+        "id": 200,
+        "name": "Developer Diary",
+        "video_id": "diary200"
+      },
+      {
+        "id": 400,
+        "name": "Removed Trailer"
+      }
+    ],
+    "genres": [
+      {
+        "name": "Role-playing (RPG)"
+      },
+      {
+        "name": "Adventure"
+      }
+    ],
+    "themes": [
+      {
+        "name": "Action"
+      },
+      {
+        "name": "Open world"
+      }
+    ],
+    "game_modes": [
+      {
+        "name": "Single player"
+      }
+    ],
+    "player_perspectives": [
+      {
+        "name": "Third person"
+      }
+    ],
+    "involved_companies": [
+      {
+        "company": {
+          "name": "WB Games"
+        },
+        "developer": false,
+        "publisher": true
+      },
+      {
+        "company": {
+          "name": "Saber Interactive"
+        },
+        "developer": false,
+        "publisher": false
+      },
+      {
+        "company": {
+          "name": "CD Projekt RED"
+        },
+        "developer": true,
+        "publisher": false
       }
     ],
     "release_dates": [

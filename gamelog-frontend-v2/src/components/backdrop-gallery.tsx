@@ -4,7 +4,20 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { tmdbImage } from "@/lib/tmdb";
 
-export function BackdropGallery({ backdrops, title }: { backdrops: string[]; title: string }) {
+type ImageSize = "thumbnail" | "full";
+
+const tmdbBackdrop = (path: string, size: ImageSize) =>
+  tmdbImage(path, size === "thumbnail" ? "w780" : "w1280");
+
+export function BackdropGallery({
+  backdrops,
+  title,
+  imageUrl = tmdbBackdrop,
+}: {
+  backdrops: string[];
+  title: string;
+  imageUrl?: (path: string, size: ImageSize) => string;
+}) {
   const headingId = useId();
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
@@ -34,7 +47,7 @@ export function BackdropGallery({ backdrops, title }: { backdrops: string[]; tit
               className="block cursor-pointer overflow-hidden rounded-xl outline-ring focus-visible:outline-2"
             >
               <img
-                src={tmdbImage(path, "w780")}
+                src={imageUrl(path, "thumbnail")}
                 alt=""
                 loading="lazy"
                 className="aspect-video w-64 bg-muted object-cover md:w-80"
@@ -57,7 +70,7 @@ export function BackdropGallery({ backdrops, title }: { backdrops: string[]; tit
           </DialogTitle>
           {current && (
             <img
-              src={tmdbImage(current, "w1280")}
+              src={imageUrl(current, "full")}
               alt={`${title}, still ${index + 1}`}
               className="aspect-video w-full rounded-lg bg-muted object-cover"
             />

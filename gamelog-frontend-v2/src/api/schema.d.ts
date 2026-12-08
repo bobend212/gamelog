@@ -1031,10 +1031,24 @@ export interface components {
             additionalImageUrl: string | null;
             igdbUrl: string | null;
             releaseDates: components["schemas"]["PlatformReleaseDates"][];
+            genres: string[];
+            themes: string[];
+            gameModes: string[];
+            perspectives: string[];
+            developers: string[];
+            publishers: string[];
+            trailerKey: string | null;
+            videos: components["schemas"]["GameVideo"][];
+            screenshots: string[];
+            timeToBeat: components["schemas"]["TimeToBeat"] | null;
         };
         GameDetailsResponse: {
             game: components["schemas"]["GameResponse"];
             details: components["schemas"]["ExternalDetails"] | null;
+        };
+        GameVideo: {
+            key: string;
+            name: string | null;
         };
         PlatformReleaseDates: {
             platform: string;
@@ -1044,6 +1058,16 @@ export interface components {
             /** Format: date */
             date: string;
             status: string | null;
+        };
+        TimeToBeat: {
+            /** Format: int32 */
+            mainStory: number | null;
+            /** Format: int32 */
+            mainExtras: number | null;
+            /** Format: int32 */
+            completionist: number | null;
+            /** Format: int32 */
+            submissions: number;
         };
         DashboardResponse: {
             stats: components["schemas"]["GameStats"];

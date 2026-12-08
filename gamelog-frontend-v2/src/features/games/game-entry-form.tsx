@@ -10,7 +10,7 @@ import { gameStatuses } from "./status";
 import type { Game, GameStatus, GameUpdate } from "./types";
 import { useAutosave } from "./use-game-entry";
 
-const platforms = ["PS5", "PS4", "Xbox Series X/S", "Xbox One", "PC", "Mobile"];
+const platforms = ["PS5", "PS4", "Xbox Series X/S", "Xbox One", "Switch", "PC", "Mobile"];
 
 const labelClass = "text-[13px] font-semibold text-muted-foreground";
 

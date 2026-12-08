@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
+import { EmptyLibrary } from "@/components/empty-library";
 import { FilterChips } from "@/components/filter-chips";
 import { Page, PageHeader } from "@/components/layout/page";
 import {
@@ -75,6 +76,7 @@ function TVLibraryPage() {
   const language = useContentLanguage();
   const library = useInfiniteQuery(tvLibraryQuery(filters, language));
   const stats = useQuery(tvStatsQuery(filters.provider));
+  const allStats = useQuery(tvStatsQuery());
   const providers = useQuery(tvProvidersQuery(filters.type));
   const services = useQuery(servicesQuery);
   const showMyServices =
@@ -160,6 +162,8 @@ function TVLibraryPage() {
         </div>
       ) : library.isError ? (
         <LoadError onRetry={() => library.refetch()} />
+      ) : shows.length === 0 && allStats.data?.total === 0 ? (
+        <EmptyLibrary library="tv" />
       ) : shows.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-14 text-center">
           <p className="text-lg font-semibold">No TV shows match</p>

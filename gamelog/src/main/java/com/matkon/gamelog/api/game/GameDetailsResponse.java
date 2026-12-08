@@ -13,7 +13,17 @@ public record GameDetailsResponse(GameResponse game, @Nullable ExternalDetails d
             @Nullable LocalDate igdbLastUpdated,
             @Nullable String additionalImageUrl,
             @Nullable String igdbUrl,
-            List<PlatformReleaseDates> releaseDates
+            List<PlatformReleaseDates> releaseDates,
+            List<String> genres,
+            List<String> themes,
+            List<String> gameModes,
+            List<String> perspectives,
+            List<String> developers,
+            List<String> publishers,
+            @Nullable String trailerKey,
+            List<GameVideo> videos,
+            List<String> screenshots,
+            @Nullable TimeToBeat timeToBeat
     ) {
     }
 
@@ -21,5 +31,16 @@ public record GameDetailsResponse(GameResponse game, @Nullable ExternalDetails d
     }
 
     public record ReleaseInfo(LocalDate date, @Nullable String status) {
+    }
+
+    public record GameVideo(String key, @Nullable String name) {
+    }
+
+    public record TimeToBeat(
+            @Nullable Integer mainStory,
+            @Nullable Integer mainExtras,
+            @Nullable Integer completionist,
+            int submissions
+    ) {
     }
 }

@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { createFileRoute } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useState } from "react";
+import { EmptyLibrary } from "@/components/empty-library";
 import { Page, PageHeader } from "@/components/layout/page";
 import {
   defaultSortDir,
@@ -125,6 +126,8 @@ function LibraryPage() {
         <LibrarySkeleton />
       ) : library.isError ? (
         <LoadError onRetry={() => library.refetch()} />
+      ) : games.length === 0 && stats.data?.stats.totalGames === 0 ? (
+        <EmptyLibrary library="games" />
       ) : games.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-6 py-14 text-center">
           <p className="text-lg font-semibold">No games match</p>
