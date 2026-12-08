@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { formatDate, todayIso } from "@/lib/format";
-import { aTVPage, aTVShow, type TVShowFixture, tvStats } from "@/test/fixtures";
+import { aTVPage, aTVShow, disneyPlus, type TVShowFixture, tvStats } from "@/test/fixtures";
 import { renderApp } from "@/test/render-app";
 import { server } from "@/test/server";
 
@@ -20,6 +20,7 @@ const theBear = aTVShow({
   totalWatchedEpisodes: 20,
   nextEpisode: "S03:E03",
   nextEpisodeAired: true,
+  vodProviders: [disneyPlus],
 });
 const ringsOfPower = aTVShow({
   id: 2,
@@ -100,6 +101,7 @@ describe("TV shows overview", () => {
     expect(bear).toHaveAttribute("href", "/tv-shows/library/1");
     expect(within(bear).getByText("Next S03E03")).toBeInTheDocument();
     expect(within(bear).getByText("20 of 28 episodes")).toBeInTheDocument();
+    expect(within(bear).getByText("On Disney Plus")).toBeInTheDocument();
     const rings = within(watching).getByRole("link", { name: /The Rings of Power/ });
     expect(within(rings).getByText("Next S03E01 · date TBA")).toBeInTheDocument();
     expect(within(watching).queryByRole("link", { name: /See all/ })).not.toBeInTheDocument();

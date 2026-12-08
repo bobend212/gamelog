@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { LoadError } from "@/components/load-error";
 import { ProgressBar } from "@/components/progress-bar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ProviderLogos } from "@/components/vod-providers";
 import { localizedTitle, useContentLanguage } from "@/lib/content-language";
 import { timeAgo } from "@/lib/format";
 import { tvByTypeQuery } from "../queries";
@@ -61,7 +62,10 @@ function WatchingCard({ show }: { show: TVShowListItem }) {
       params={{ showId: show.id }}
       className="flex h-full gap-5 rounded-2xl border bg-card p-4 transition-colors hover:border-muted-foreground/40"
     >
-      <TVPoster posterPath={show.posterPath} className="w-24 shrink-0 md:w-28" />
+      <span className="relative h-fit w-24 shrink-0 md:w-28">
+        <TVPoster posterPath={show.posterPath} className="w-full" />
+        <ProviderLogos providers={show.vodProviders} />
+      </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-1">
         <h3 className="text-lg leading-snug font-semibold tracking-tight md:text-xl">{title}</h3>
         <p className="text-sm text-muted-foreground">
